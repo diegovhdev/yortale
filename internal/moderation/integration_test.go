@@ -16,7 +16,7 @@ func TestModerationIntegration(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
 	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool))
-	storySvc := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), users)
+	storySvc := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), users, nil)
 	svc := NewService(NewRepository(pool), storySvc, users)
 
 	must := func(err error) {

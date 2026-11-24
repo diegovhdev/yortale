@@ -27,9 +27,16 @@ type StoryForm struct {
 	Status        string
 	Genres        []Genre
 	Languages     []Language
-	keepLanguage  string            // el idioma guardado de la historia; se ofrece aunque esté inactivo
-	Errors        map[string]string // error por campo, por ejemplo Errors["title"]
-	General       string            // error que no pertenece a un campo concreto
+	// Story es la historia que se edita (vacía al crear), para mostrar su portada actual.
+	Story         Story
+	CoversEnabled bool // si se pueden subir portadas (ver Service.CoversEnabled)
+	RemoveCover   bool // el autor marcó «Quitar la portada»
+	// CoverLost indica que el autor eligió una portada, pero el formulario volvió con errores
+	// en otros campos y la imagen no se subió.
+	CoverLost    bool
+	keepLanguage string            // el idioma guardado de la historia; se ofrece aunque esté inactivo
+	Errors       map[string]string // error por campo, por ejemplo Errors["title"]
+	General      string            // error que no pertenece a un campo concreto
 }
 
 // storyChoices son las listas completas de la base de datos (con los géneros e idiomas
@@ -39,8 +46,9 @@ type storyChoices struct {
 	Languages []Language
 }
 
-func newStoryForm(c storyChoices) StoryForm {
+func newStoryForm(c storyChoices, coversEnabled bool) StoryForm {
 	return StoryForm{
+		CoversEnabled: coversEnabled,
 		Action:        "/stories",
 		IsNew:         true,
 		CancelURL:     "/my/stories",
@@ -53,8 +61,10 @@ func newStoryForm(c storyChoices) StoryForm {
 	}
 }
 
-func editStoryForm(s Story, c storyChoices) StoryForm {
+func editStoryForm(s Story, c storyChoices, coversEnabled bool) StoryForm {
 	f := StoryForm{
+		Story:         s,
+		CoversEnabled: coversEnabled,
 		Action:        s.EditURL(),
 		CancelURL:     s.URL(),
 		Title:         s.Title,
@@ -88,7 +98,16 @@ func (f StoryForm) Input() StoryInput {
 		Warnings:      f.Warnings,
 		Tags:          f.Tags,
 		Status:        f.Status,
+		RemoveCover:   f.RemoveCover,
 	}
+}
+
+// CoverTitle es el título de la portada generada que se ve en el formulario cuando no hay portada.
+func (f StoryForm) CoverTitle() string {
+	if title := strings.TrimSpace(f.Title); title != "" {
+		return title
+	}
+	return "Tu historia"
 }
 
 // LanguageOptions son los idiomas del <select>: los activos y el que la historia ya tenía.

@@ -38,12 +38,12 @@ const (
 
 type storyStore interface {
 	Create(ctx context.Context, p StoryParams) (Story, error)
-	Update(ctx context.Context, id int64, p StoryParams) (Story, error)
+	Update(ctx context.Context, id int64, p StoryParams) (story Story, oldCover string, err error)
 	Get(ctx context.Context, id int64) (Story, error)
 	ListPublished(ctx context.Context, f ExploreFilter, limit, offset int) ([]Story, error)
 	ListByAuthor(ctx context.Context, authorID int64) ([]Story, error)
 	ListPublishedByAuthor(ctx context.Context, authorID int64) ([]Story, error)
-	Delete(ctx context.Context, id, authorID int64) error
+	Delete(ctx context.Context, id, authorID int64) (coverURL string, err error)
 	ListGenres(ctx context.Context) ([]Genre, error)
 	CreateGenre(ctx context.Context, g Genre) error
 	UpdateGenre(ctx context.Context, g Genre) error
@@ -78,14 +78,20 @@ type Service struct {
 	chapters  chapterStore
 	languages languageStore
 	authors   authorStore
+	covers    CoverStore // nil si no hay servicio de imágenes configurado
 
 	genreCache    cached[Genre]
 	languageCache cached[Language]
 }
 
-func NewService(stories storyStore, chapters chapterStore, languages languageStore, authors authorStore) *Service {
-	return &Service{stories: stories, chapters: chapters, languages: languages, authors: authors}
+// NewService crea el servicio. covers puede ser nil: entonces las historias se guardan sin
+// portada y el formulario no ofrece subirla.
+func NewService(stories storyStore, chapters chapterStore, languages languageStore, authors authorStore, covers CoverStore) *Service {
+	return &Service{stories: stories, chapters: chapters, languages: languages, authors: authors, covers: covers}
 }
+
+// CoversEnabled dice si se pueden subir portadas.
+func (s *Service) CoversEnabled() bool { return s.covers != nil }
 
 // cached guarda en memoria una lista que cambia poco (géneros, idiomas) durante cacheTTL.
 type cached[T any] struct {
@@ -135,8 +141,10 @@ type StoryInput struct {
 	Language      string
 	ContentRating string
 	Warnings      []string
-	Tags          []string // nombres, uno por valor o varios separados por comas
-	Status        string   // se ignora al crear: toda historia empieza como borrador
+	Tags          []string     // nombres, uno por valor o varios separados por comas
+	Status        string       // se ignora al crear: toda historia empieza como borrador
+	Cover         *CoverUpload // la imagen elegida; nil si no se eligió ninguna
+	RemoveCover   bool         // al editar, quitar la portada (si además se elige una, gana la nueva)
 }
 
 // Genres devuelve todos los géneros, activos o no, desde la memoria mientras no pase cacheTTL
@@ -155,14 +163,28 @@ func (s *Service) Languages(ctx context.Context) ([]Language, error) {
 func (s *Service) Create(ctx context.Context, authorID int64, in StoryInput) (Story, error) {
 	in.Status = StatusDraft
 	p, err := s.validateStory(ctx, in, Story{})
-	if err != nil {
+	var verrs auth.ValidationErrors
+	if err != nil && !errors.As(err, &verrs) {
 		return Story{}, err
 	}
+	cover := s.checkCover(in.Cover, &verrs)
+	if len(verrs) > 0 {
+		return Story{}, verrs
+	}
+
 	p.AuthorID = authorID
-	return saveWithUniqueSlug(Slugify(p.Title), func(slug string) (Story, error) {
+	if p.CoverURL, err = s.uploadCover(ctx, cover); err != nil {
+		return Story{}, err
+	}
+	story, err := saveWithUniqueSlug(Slugify(p.Title), func(slug string) (Story, error) {
 		p.Slug = slug
 		return s.stories.Create(ctx, p)
 	})
+	if err != nil {
+		s.deleteCover(ctx, p.CoverURL)
+		return Story{}, err
+	}
+	return story, nil
 }
 
 // Update valida los datos y actualiza la historia, que debe ser del autor.
@@ -184,19 +206,85 @@ func (s *Service) Update(ctx context.Context, authorID, id int64, in StoryInput)
 		}
 		verrs["status"] = "Publica al menos un capítulo antes de sacar la historia del borrador."
 	}
+	cover := s.checkCover(in.Cover, &verrs)
 	if len(verrs) > 0 {
 		return Story{}, verrs
 	}
 
 	p.AuthorID = authorID
-	if p.Title == current.Title {
-		p.Slug = current.Slug
-		return s.stories.Update(ctx, id, p)
+	p.ChangeCover = cover != nil || in.RemoveCover
+	if p.CoverURL, err = s.uploadCover(ctx, cover); err != nil {
+		return Story{}, err
 	}
-	return saveWithUniqueSlug(Slugify(p.Title), func(slug string) (Story, error) {
+	save := func(slug string) (Story, error) {
 		p.Slug = slug
-		return s.stories.Update(ctx, id, p)
-	})
+		story, oldCover, err := s.stories.Update(ctx, id, p)
+		if err == nil && p.ChangeCover && oldCover != p.CoverURL {
+			s.deleteCover(ctx, oldCover)
+		}
+		return story, err
+	}
+	var story Story
+	if p.Title == current.Title {
+		story, err = save(current.Slug)
+	} else {
+		story, err = saveWithUniqueSlug(Slugify(p.Title), save)
+	}
+	if err != nil {
+		s.deleteCover(ctx, p.CoverURL)
+		return Story{}, err
+	}
+	return story, nil
+}
+
+// checkCover comprueba la imagen elegida y devuelve sus bytes, o nil si no se eligió ninguna o
+// no sirve (entonces deja el motivo en verrs, que crea si hace falta).
+func (s *Service) checkCover(c *CoverUpload, verrs *auth.ValidationErrors) []byte {
+	if c == nil {
+		return nil
+	}
+	msg := "Ahora mismo no se pueden subir portadas. Guarda la historia sin ella y añádela más tarde."
+	var data []byte
+	if s.covers != nil {
+		data, msg = readCover(c)
+	}
+	if msg != "" {
+		if *verrs == nil {
+			*verrs = auth.ValidationErrors{}
+		}
+		(*verrs)[coverField] = msg
+		return nil
+	}
+	return data
+}
+
+// uploadCover sube la portada ya comprobada y devuelve su URL ("" si no hay). Si el servicio de
+// imágenes falla, el error va al campo de la portada, para que el autor pueda reintentar o
+// guardar sin ella sin perder lo demás.
+func (s *Service) uploadCover(ctx context.Context, data []byte) (string, error) {
+	if data == nil {
+		return "", nil
+	}
+	url, err := s.covers.Upload(ctx, coverDir, data, storedCoverWidth, storedCoverHeight)
+	if err != nil {
+		slog.Error("subir portada", "err", err)
+		return "", auth.ValidationErrors{coverField: "No pudimos subir la portada. Inténtalo de nuevo en un momento, o guarda la historia sin ella."}
+	}
+	return url, nil
+}
+
+// deleteCover borra una portada que ya no se usa. Si falla solo se registra: la historia ya
+// está guardada, y una imagen huérfana no se ve en ningún sitio.
+func (s *Service) deleteCover(ctx context.Context, url string) {
+	if url == "" || s.covers == nil {
+		return
+	}
+	// Se borra aunque el autor haya cerrado la página: la historia ya no apunta a la imagen.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 15*time.Second)
+	defer cancel()
+	if err := s.covers.Delete(ctx, url); err != nil {
+		slog.Error("borrar portada", "url", url, "err", err)
+	}
 }
 
 // saveWithUniqueSlug prueba base, base-2, base-3... hasta que el slug no choque con otra
@@ -481,7 +569,12 @@ func (s *Service) StoryPage(ctx context.Context, viewer *auth.User, id int64) (S
 }
 
 func (s *Service) Delete(ctx context.Context, authorID, id int64) error {
-	return s.stories.Delete(ctx, id, authorID)
+	cover, err := s.stories.Delete(ctx, id, authorID)
+	if err != nil {
+		return err
+	}
+	s.deleteCover(ctx, cover)
+	return nil
 }
 
 func (s *Service) ByAuthor(ctx context.Context, authorID int64) ([]Story, error) {

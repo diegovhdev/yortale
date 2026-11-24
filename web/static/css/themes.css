@@ -90,6 +90,23 @@
 
   --color-success: var(--color-sage-300);
   --color-success-soft: var(--color-sage-900);
+
+  /* Portadas generadas de las historias sin imagen: seis degradados de la paleta (de arriba
+     abajo), elegidos por el id de la historia (cover-tone-0 … cover-tone-5 en app.css). */
+  --color-cover-0-from: var(--color-ember-700);
+  --color-cover-0-to: var(--color-plum-900);
+  --color-cover-1-from: var(--color-plum-600);
+  --color-cover-1-to: var(--color-umber-900);
+  --color-cover-2-from: var(--color-umber-600);
+  --color-cover-2-to: var(--color-ember-950);
+  --color-cover-3-from: var(--color-ember-600);
+  --color-cover-3-to: var(--color-ember-950);
+  --color-cover-4-from: var(--color-plum-800);
+  --color-cover-4-to: var(--color-ember-900);
+  --color-cover-5-from: var(--color-sage-800);
+  --color-cover-5-to: var(--color-umber-950);
+  --color-cover-text: var(--color-umber-50);
+  --color-cover-frame: oklch(1 0 0 / 0.22);
 }
 
 /* Tipografía, espaciado y forma. */

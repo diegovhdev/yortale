@@ -9,14 +9,19 @@ import (
 templ StoryPage(v StoryView) {
 	@components.Layout(v.Story.Title) {
 		<article class="story">
-			<h1>{ v.Story.Title }</h1>
-			<p>
-				por{ " " }
-				@authorLink(v.Story, true)
-			</p>
-			@storyMeta(v.Story)
-			@storyWarnings(v.Story)
-			@storyTags(v.Story.Tags, 0)
+			<header class="story-header">
+				@storyCover(v.Story, "(max-width: 40rem) 9rem, 13rem", v.Story.CoverAlt(), false)
+				<div>
+					<h1>{ v.Story.Title }</h1>
+					<p>
+						por{ " " }
+						@authorLink(v.Story, true)
+					</p>
+					@storyMeta(v.Story)
+					@storyWarnings(v.Story)
+					@storyTags(v.Story.Tags, 0)
+				</div>
+			</header>
 			if v.Story.IsDraft() {
 				<p class="notice">Esta historia es un borrador: solo tú puedes verla. Se publica al publicar su primer capítulo.</p>
 			}

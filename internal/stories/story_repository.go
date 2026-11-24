@@ -27,7 +27,7 @@ const storyColumns = `s.id, s.author_id, u.username::text, coalesce(nullif(u.dis
 		FROM story_genres sg JOIN genres g ON g.id = sg.genre_id WHERE sg.story_id = s.id),
 	(SELECT coalesce(json_agg(json_build_object('name', t.name, 'slug', t.slug) ORDER BY st.position), '[]')
 		FROM story_tags st JOIN tags t ON t.id = st.tag_id WHERE st.story_id = s.id),
-	s.kind, s.title, s.slug, coalesce(s.synopsis, ''), s.language, l.name, s.content_rating, s.warnings, s.status,
+	s.kind, s.title, s.slug, coalesce(s.synopsis, ''), coalesce(s.cover_url, ''), s.language, l.name, s.content_rating, s.warnings, s.status,
 	s.published_at, s.last_chapter_at, s.reads_count,
 	(SELECT count(*) FROM chapters c WHERE c.story_id = s.id AND c.is_published),
 	s.hidden_at, coalesce(s.hidden_reason, ''), s.created_at, s.updated_at`
@@ -40,7 +40,7 @@ const storyJoins = `
 func scanStory(row pgx.Row) (Story, error) {
 	var s Story
 	err := row.Scan(&s.ID, &s.AuthorID, &s.AuthorUsername, &s.AuthorName,
-		&s.Genres, &s.Tags, &s.Kind, &s.Title, &s.Slug, &s.Synopsis, &s.Language, &s.LanguageName, &s.ContentRating, &s.Warnings, &s.Status,
+		&s.Genres, &s.Tags, &s.Kind, &s.Title, &s.Slug, &s.Synopsis, &s.CoverURL, &s.Language, &s.LanguageName, &s.ContentRating, &s.Warnings, &s.Status,
 		&s.PublishedAt, &s.LastChapterAt, &s.ReadsCount, &s.ChapterCount,
 		&s.HiddenAt, &s.HiddenReason, &s.CreatedAt, &s.UpdatedAt)
 	return s, err
@@ -64,6 +64,10 @@ type StoryParams struct {
 	ContentRating string
 	Warnings      []string
 	Status        string
+	// CoverURL es la portada que se guarda. Al actualizar solo se usa si ChangeCover es true;
+	// si no, la historia conserva la que tiene.
+	CoverURL    string
+	ChangeCover bool
 }
 
 // slugConstraint es el nombre que PostgreSQL genera para UNIQUE (author_id, slug).
@@ -72,15 +76,15 @@ const slugConstraint = "stories_author_id_slug_key"
 // Create inserta una historia con sus géneros y tags. Devuelve ErrSlugTaken si el autor ya usa ese slug.
 func (r *StoryRepository) Create(ctx context.Context, p StoryParams) (Story, error) {
 	const q = `
-		INSERT INTO stories (author_id, title, slug, synopsis, language, content_rating, status, kind, warnings, published_at)
-		VALUES ($1, $2, $3, nullif($4, ''), $5, $6, $7, $8, $9, CASE WHEN $7 <> 'draft' THEN now() END)
+		INSERT INTO stories (author_id, title, slug, synopsis, language, content_rating, status, kind, warnings, cover_url, published_at)
+		VALUES ($1, $2, $3, nullif($4, ''), $5, $6, $7, $8, $9, nullif($10, ''), CASE WHEN $7 <> 'draft' THEN now() END)
 		RETURNING id`
 
 	var s Story
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
 		var id int64
 		err := tx.QueryRow(ctx, q,
-			p.AuthorID, p.Title, p.Slug, p.Synopsis, p.Language, p.ContentRating, p.Status, p.Kind, p.Warnings).Scan(&id)
+			p.AuthorID, p.Title, p.Slug, p.Synopsis, p.Language, p.ContentRating, p.Status, p.Kind, p.Warnings, p.CoverURL).Scan(&id)
 		if err != nil {
 			return err
 		}
@@ -98,36 +102,43 @@ func (r *StoryRepository) Create(ctx context.Context, p StoryParams) (Story, err
 
 // Update modifica la historia id, sus géneros y sus tags si pertenece a p.AuthorID; si no, devuelve ErrNotFound.
 // published_at se fija la primera vez que la historia deja de ser borrador.
-func (r *StoryRepository) Update(ctx context.Context, id int64, p StoryParams) (Story, error) {
+// También devuelve la portada que tenía antes, para que el servicio borre la imagen si cambió:
+// la subconsulta bloquea la fila (FOR UPDATE) y lee el valor anterior en la misma sentencia.
+func (r *StoryRepository) Update(ctx context.Context, id int64, p StoryParams) (Story, string, error) {
 	const q = `
-		UPDATE stories SET
+		UPDATE stories s SET
 			title = $3, slug = $4, synopsis = nullif($5, ''),
 			language = $6, content_rating = $7, status = $8, kind = $9, warnings = $10,
-			published_at = CASE WHEN $8 <> 'draft' THEN coalesce(published_at, now()) ELSE published_at END
-		WHERE id = $1 AND author_id = $2`
+			cover_url = CASE WHEN $12 THEN nullif($11, '') ELSE old.cover_url END,
+			published_at = CASE WHEN $8 <> 'draft' THEN coalesce(s.published_at, now()) ELSE s.published_at END
+		FROM (SELECT id, cover_url FROM stories WHERE id = $1 AND author_id = $2 FOR UPDATE) old
+		WHERE s.id = old.id
+		RETURNING coalesce(old.cover_url, '')`
 
 	var s Story
+	var oldCover string
 	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
-		tag, err := tx.Exec(ctx, q, id, p.AuthorID,
-			p.Title, p.Slug, p.Synopsis, p.Language, p.ContentRating, p.Status, p.Kind, p.Warnings)
+		err := tx.QueryRow(ctx, q, id, p.AuthorID,
+			p.Title, p.Slug, p.Synopsis, p.Language, p.ContentRating, p.Status, p.Kind, p.Warnings,
+			p.CoverURL, p.ChangeCover).Scan(&oldCover)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
 		if err != nil {
 			return err
-		}
-		if tag.RowsAffected() == 0 {
-			return ErrNotFound
 		}
 		s, err = saveRelations(ctx, tx, id, p)
 		return err
 	})
 	switch {
 	case errors.Is(err, ErrNotFound):
-		return Story{}, ErrNotFound
+		return Story{}, "", ErrNotFound
 	case database.UniqueViolation(err) == slugConstraint:
-		return Story{}, ErrSlugTaken
+		return Story{}, "", ErrSlugTaken
 	case err != nil:
-		return Story{}, fmt.Errorf("actualizar historia: %w", err)
+		return Story{}, "", fmt.Errorf("actualizar historia: %w", err)
 	}
-	return s, nil
+	return s, oldCover, nil
 }
 
 // saveRelations reemplaza los géneros y los tags de la historia, dentro de la transacción de
@@ -308,16 +319,18 @@ func (r *StoryRepository) ListPublishedByAuthor(ctx context.Context, authorID in
 	return stories, nil
 }
 
-// Delete borra la historia si pertenece al autor. Sus capítulos, comentarios, etc. se borran en cascada.
-func (r *StoryRepository) Delete(ctx context.Context, id, authorID int64) error {
-	tag, err := r.db.Exec(ctx, `DELETE FROM stories WHERE id = $1 AND author_id = $2`, id, authorID)
-	if err != nil {
-		return fmt.Errorf("borrar historia: %w", err)
+// Delete borra la historia si pertenece al autor y devuelve su portada, para borrar la imagen.
+// Sus capítulos, comentarios, etc. se borran en cascada.
+func (r *StoryRepository) Delete(ctx context.Context, id, authorID int64) (coverURL string, err error) {
+	const q = `DELETE FROM stories WHERE id = $1 AND author_id = $2 RETURNING coalesce(cover_url, '')`
+	err = r.db.QueryRow(ctx, q, id, authorID).Scan(&coverURL)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return "", ErrNotFound
+	case err != nil:
+		return "", fmt.Errorf("borrar historia: %w", err)
 	}
-	if tag.RowsAffected() == 0 {
-		return ErrNotFound
-	}
-	return nil
+	return coverURL, nil
 }
 
 // ListGenres devuelve todos los géneros, activos o no, por nombre.

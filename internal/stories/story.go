@@ -26,15 +26,18 @@ type Story struct {
 	Title          string
 	Slug           string
 	Synopsis       string
-	Language       string // code de languages
-	LanguageName   string
-	ContentRating  string
-	Warnings       []string // valores de ContentWarnings, en su orden; al menos uno
-	Status         string
-	PublishedAt    *time.Time // primera vez que dejó de ser borrador
-	LastChapterAt  *time.Time
-	ReadsCount     int64
-	ChapterCount   int // solo capítulos publicados
+	// CoverURL es la portada subida (la URL de Cloudinary sin transformación; ver CoverSrc), o
+	// "" si no tiene: entonces se muestra una portada generada con el título.
+	CoverURL      string
+	Language      string // code de languages
+	LanguageName  string
+	ContentRating string
+	Warnings      []string // valores de ContentWarnings, en su orden; al menos uno
+	Status        string
+	PublishedAt   *time.Time // primera vez que dejó de ser borrador
+	LastChapterAt *time.Time
+	ReadsCount    int64
+	ChapterCount  int // solo capítulos publicados
 	// HiddenAt no es nil si la moderación la ocultó: entonces solo la ven el autor y el equipo.
 	HiddenAt     *time.Time
 	HiddenReason string

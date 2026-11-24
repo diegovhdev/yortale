@@ -1,0 +1,138 @@
+package stories
+
+import "strconv"
+
+// storyCover es la portada de una historia: la imagen subida o, si no tiene, una generada con
+// su título y su autor. sizes le dice al navegador cuánto ocupa en pantalla, para que elija
+// entre cover_sm (200 px de ancho) y cover_lg (600 px). alt vacío la marca como decorativa,
+// para las tarjetas, donde el título ya está al lado. lazy retrasa la descarga hasta que se
+// acerca a la pantalla: sí en los listados, no en la página de la historia, donde se ve al entrar.
+templ storyCover(s Story, sizes, alt string, lazy bool) {
+	if s.HasCover() {
+		<img
+			class="cover"
+			src={ s.CoverSrc() }
+			srcset={ s.CoverSrcset() }
+			sizes={ sizes }
+			alt={ alt }
+			width="200"
+			height="300"
+			decoding="async"
+			if lazy {
+				loading="lazy"
+			}
+		/>
+	} else {
+		@generatedCover(s.Title, s.AuthorName, s.CoverTone())
+	}
+}
+
+// generatedCover es la portada de las historias sin imagen: el título sobre un degradado de la
+// paleta, enmarcado como un libro. No es una imagen (no se descarga nada) y el tamaño del texto
+// sigue al de la portada (unidades cqi en app.css), así que sirve igual en una tarjeta que en
+// la página de la historia. Es decorativa: el título ya está escrito al lado.
+//
+// El texto va en un div interior porque las unidades cqi de un elemento se miden contra su
+// contenedor ancestro, no contra él mismo: el relleno en cqi tiene que ir dentro de la portada.
+templ generatedCover(title, author, tone string) {
+	<div class={ "cover", "cover-generated", tone } aria-hidden="true">
+		<div class="cover-generated-text">
+			<span class="cover-title">{ title }</span>
+			if author != "" {
+				<span class="cover-author">{ author }</span>
+			}
+		</div>
+	</div>
+}
+
+// coverPicker es el campo de portada del formulario de historia. Sin JS es un campo de archivo
+// (y, si la historia ya tiene portada, una casilla para quitarla). Con JS, el componente
+// coverPicker de Alpine (web/static/js/cover-picker.js) muestra la imagen elegida antes de
+// subirla y rechaza las que pesan demasiado sin esperar al servidor.
+//
+// El campo de archivo lleva hx-preserve: si el formulario vuelve con errores en otros campos,
+// htmx conserva el mismo elemento y la imagen sigue elegida. Por eso no lleva directivas de
+// Alpine (el componente escucha los cambios desde el fieldset).
+templ coverPicker(f StoryForm) {
+	<fieldset
+		class="cover-field"
+		x-data="coverPicker"
+		data-max-bytes={ strconv.Itoa(maxCoverBytes) }
+		data-current={ strconv.FormatBool(f.Story.HasCover()) }
+		data-removed={ strconv.FormatBool(f.RemoveCover) }
+		data-error={ strconv.FormatBool(f.Errors[coverField] != "") }
+		@change="changed($event)"
+		if f.Errors[coverField] != "" {
+			aria-describedby="cover-error"
+		}
+	>
+		<legend>Portada (opcional)</legend>
+		<div class="cover-field-row">
+			<div class="cover-field-preview">
+				<template x-if="preview">
+					<img class="cover" :src="preview" alt="Vista previa de la portada elegida"/>
+				</template>
+				if f.Story.HasCover() {
+					<img
+						class="cover"
+						src={ f.Story.CoverSrc() }
+						srcset={ f.Story.CoverSrcset() }
+						sizes="8rem"
+						alt="Portada actual"
+						width="200"
+						height="300"
+						:hidden="preview || removed"
+					/>
+				}
+				<div
+					hidden?={ f.Story.HasCover() }
+					:hidden="preview || (hasCurrent && !removed)"
+				>
+					@generatedCover(f.CoverTitle(), "", coverToneClass(f.Story.ID))
+				</div>
+			</div>
+			<div class="cover-field-controls">
+				<label for={ coverField }>
+					if f.Story.HasCover() {
+						Cambiar la imagen
+					} else {
+						Elegir una imagen
+					}
+				</label>
+				<input
+					type="file"
+					id={ coverField }
+					name={ coverField }
+					accept={ coverAccept }
+					hx-preserve
+					if f.Errors[coverField] != "" {
+						aria-invalid="true"
+					}
+				/>
+				<small class="hint">
+					JPG, PNG o WebP de hasta { strconv.Itoa(maxCoverBytes>>20) } MB. Se muestra en
+					proporción 2:3 (por ejemplo, 600 × 900 píxeles); si la imagen tiene otra forma, se
+					recorta centrándola en lo más importante.
+				</small>
+				<p x-cloak x-show="preview">
+					<button type="button" @click="clear()">Quitar esta imagen</button>
+				</p>
+				if f.Story.HasCover() {
+					<label>
+						<input type="checkbox" name={ removeCoverField } value="1" checked?={ f.RemoveCover } x-model="removed"/>
+						Quitar la portada actual y usar la generada
+					</label>
+				}
+				if f.CoverLost {
+					<small class="notice" x-show="!preview">
+						La portada que elegiste no se subió porque había errores en el formulario. Vuelve a elegirla.
+					</small>
+				}
+				<small class="error" role="status" x-cloak x-show="problem" x-text="problem"></small>
+				if f.Errors[coverField] != "" {
+					<small id="cover-error" class="error">{ f.Errors[coverField] }</small>
+				}
+			</div>
+		</div>
+	</fieldset>
+}

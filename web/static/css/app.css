@@ -291,14 +291,14 @@ form[action$="/delete"] button:hover {
 
 /* El primer enlace de un bloque de acciones es la acción principal (salvo en las tarjetas,
    donde habría un botón naranja por historia). */
-:not(.story-card) > p.actions > a:first-child {
+:not(.story-card-body) > p.actions > a:first-child {
   background: var(--color-brand-primary);
   border-color: var(--color-brand-primary);
   color: var(--color-brand-on-primary);
   font-weight: 650;
 }
 
-:not(.story-card) > p.actions > a:first-child:hover {
+:not(.story-card-body) > p.actions > a:first-child:hover {
   background: var(--color-brand-primary-hover);
   color: var(--color-brand-on-primary);
 }
@@ -319,9 +319,14 @@ form[action$="/delete"] button:hover {
   margin: 1.5rem 0;
 }
 
+/* La tarjeta es la portada a la izquierda y los datos a la derecha. La portada, real o
+   generada, hace de lomo del libro. */
 .story-card {
-  position: relative;
-  padding: 1.25rem 1.25rem 1.25rem 1.5rem;
+  display: grid;
+  grid-template-columns: 6rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+  padding: 1.25rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-lg);
@@ -329,18 +334,18 @@ form[action$="/delete"] button:hover {
   transition: border-color 0.15s, transform 0.15s;
 }
 
-/* Franja de color a la izquierda, como el lomo de un libro. */
-.story-card::before {
-  content: "";
-  position: absolute;
-  inset: 1rem auto 1rem 0;
-  width: 3px;
-  border-radius: 0 3px 3px 0;
-  background: linear-gradient(var(--color-ember-500), var(--color-plum-500));
-}
-
 .story-card:hover {
   border-color: var(--color-border-strong);
+}
+
+.story-card-cover {
+  display: block;
+  border-radius: var(--radius-sm);
+  transition: transform 0.15s;
+}
+
+.story-card:hover .story-card-cover {
+  transform: translateY(-2px);
 }
 
 .story-card h2 {
@@ -361,12 +366,163 @@ form[action$="/delete"] button:hover {
   margin-bottom: 0.5rem;
 }
 
-.story-card > p:not(.meta):not(.actions) {
+.story-card-body > p:not(.meta):not(.actions) {
   color: var(--color-text-muted);
 }
 
 .story-card .actions {
   margin: 0.75rem 0 0;
+}
+
+/* Portadas: la imagen subida (cover_sm/cover_lg de Cloudinary) o la generada, siempre en 2:3. */
+
+.cover {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  background: var(--color-surface-raised);
+  box-shadow: 0 1px 2px oklch(0 0 0 / 0.4), 0 6px 16px -8px oklch(0 0 0 / 0.6);
+}
+
+/* Portada generada: título en serif sobre un degradado, con un marco fino como el de una
+   cubierta. La portada es el contenedor (container-type) y su texto va en un div interior
+   posicionado encima: así el relleno y las letras, en cqi (% del ancho de la portada), tienen
+   el mismo aspecto en una tarjeta de 6rem que en la página de la historia. El relleno no puede
+   ir en la propia portada, porque las unidades cqi de un elemento se miden contra su
+   contenedor ancestro y, sin ninguno, contra la ventana. */
+.cover-generated {
+  container-type: inline-size;
+  position: relative;
+  overflow: hidden;
+  color: var(--color-cover-text);
+  background:
+    radial-gradient(circle at 85% 10%, oklch(1 0 0 / 0.14), transparent 45%),
+    linear-gradient(160deg, var(--cover-from), var(--cover-to));
+}
+
+.cover-generated-text {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 14cqi 11cqi 11cqi;
+}
+
+.cover-generated::before {
+  content: "";
+  position: absolute;
+  inset: 5cqi;
+  border: 1px solid var(--color-cover-frame);
+  border-radius: 2px;
+  pointer-events: none;
+}
+
+/* Lomo: una sombra a la izquierda, como en un libro de tapa dura. */
+.cover-generated::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: 6cqi;
+  background: linear-gradient(90deg, oklch(0 0 0 / 0.3), transparent);
+  pointer-events: none;
+}
+
+.cover-title {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 6;
+  overflow: hidden;
+  font-family: var(--font-serif);
+  font-size: 13cqi;
+  font-weight: 650;
+  line-height: 1.15;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+
+.cover-author {
+  overflow: hidden;
+  font-size: 8.5cqi;
+  letter-spacing: 0.04em;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  opacity: 0.8;
+}
+
+.cover-tone-0 { --cover-from: var(--color-cover-0-from); --cover-to: var(--color-cover-0-to); }
+.cover-tone-1 { --cover-from: var(--color-cover-1-from); --cover-to: var(--color-cover-1-to); }
+.cover-tone-2 { --cover-from: var(--color-cover-2-from); --cover-to: var(--color-cover-2-to); }
+.cover-tone-3 { --cover-from: var(--color-cover-3-from); --cover-to: var(--color-cover-3-to); }
+.cover-tone-4 { --cover-from: var(--color-cover-4-from); --cover-to: var(--color-cover-4-to); }
+.cover-tone-5 { --cover-from: var(--color-cover-5-from); --cover-to: var(--color-cover-5-to); }
+
+/* Cabecera de la página de una historia: portada y datos lado a lado. */
+.story-header {
+  display: grid;
+  grid-template-columns: 13rem minmax(0, 1fr);
+  gap: 1.75rem;
+  align-items: start;
+  margin-bottom: 1.5rem;
+}
+
+.story-header h1 {
+  margin-top: 0;
+}
+
+/* Campo de portada del formulario de historia; separado del siguiente como los demás fieldset. */
+.cover-field {
+  margin-bottom: 1.25rem;
+}
+
+.cover-field-row {
+  display: grid;
+  grid-template-columns: 8rem minmax(0, 1fr);
+  gap: 1.25rem;
+  align-items: start;
+}
+
+.cover-field-controls > label:first-child {
+  display: block;
+  margin-bottom: 0.4rem;
+  font-weight: 600;
+}
+
+.cover-field-controls input[type="file"] {
+  max-width: 100%;
+  margin-bottom: 0.5rem;
+}
+
+.cover-field-controls small {
+  display: block;
+  margin-bottom: 0.5rem;
+}
+
+.cover-field-controls .hint {
+  color: var(--color-text-subtle);
+}
+
+.cover-field-controls p {
+  margin: 0 0 0.5rem;
+}
+
+.cover-field-controls button {
+  padding: 0.35rem 0.9rem;
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.cover-field-controls button:hover {
+  border-color: var(--color-brand-primary);
+  background: var(--color-surface-raised);
+  color: var(--color-link-hover);
 }
 
 /* Búsqueda */
@@ -416,7 +572,7 @@ form[action$="/delete"] button:hover {
 
 /* Página de una historia y perfil de autor */
 
-.story > h1 + p,
+.story-header h1 + p,
 .author-profile > h1 + p {
   color: var(--color-text-muted);
 }
@@ -608,6 +764,11 @@ form[action$="/delete"] button:hover {
 
 /* Alpine quita x-cloak al iniciar; sin JS, lo marcado con x-cloak no se ve nunca. */
 [x-cloak] {
+  display: none !important;
+}
+
+/* El atributo hidden debe ganar a los display de las clases (por ejemplo .cover). */
+[hidden] {
   display: none !important;
 }
 
@@ -892,6 +1053,28 @@ form[action$="/delete"] button:hover {
   form[id$="-form"],
   .search {
     padding: 1rem;
+  }
+
+  .story-card {
+    grid-template-columns: 4.5rem minmax(0, 1fr);
+    gap: 1rem;
+    padding: 1rem;
+  }
+
+  /* En el móvil la portada va encima de los datos, centrada. */
+  .story-header {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1.25rem;
+  }
+
+  .story-header > .cover {
+    width: 9rem;
+    margin-inline: auto;
+  }
+
+  .cover-field-row {
+    grid-template-columns: 6rem minmax(0, 1fr);
+    gap: 1rem;
   }
 
   .chapter-content {

@@ -21,12 +21,14 @@ templ EditStoryPage(f StoryForm) {
 	}
 }
 
-// StoryFormFragment sirve para crear y para editar; f.Action indica a dónde se envía.
+// StoryFormFragment sirve para crear y para editar; f.Action indica a dónde se envía. Va como
+// multipart/form-data por la portada (htmx respeta el enctype del formulario).
 templ StoryFormFragment(f StoryForm) {
 	<form
 		id="story-form"
 		action={ templ.URL(f.Action) }
 		method="post"
+		enctype="multipart/form-data"
 		hx-post={ f.Action }
 		hx-target="this"
 		hx-swap="outerHTML"
@@ -61,6 +63,9 @@ templ StoryFormFragment(f StoryForm) {
 				<small class="word-count" :class="{ short: words < min }" aria-live="polite" x-text="label()"></small>
 			</template>
 		</div>
+		if f.CoversEnabled {
+			@coverPicker(f)
+		}
 		@components.Radios(components.RadioProps{
 			Legend:  "Tipo",
 			Name:    "kind",

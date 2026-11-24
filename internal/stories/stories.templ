@@ -89,30 +89,37 @@ templ MyStoriesPage(user *auth.User, stories []Story) {
 
 // storyCard es una historia dentro de un listado. showAuthor añade el «por …» (sobra en
 // «Mis historias» y en el perfil del autor); authorActions, los enlaces para editarla.
+// La portada también enlaza a la historia, pero fuera del orden del teclado y oculta a los
+// lectores de pantalla, porque el título ya es ese mismo enlace.
 templ storyCard(s Story, showAuthor, authorActions bool) {
 	<li class="story-card">
-		<h2><a href={ templ.URL(s.URL()) }>{ s.Title }</a></h2>
-		if showAuthor {
-			<p>
-				por{ " " }
-				@authorLink(s, false)
-			</p>
-		}
-		@storyMeta(s)
-		if s.IsHidden() {
-			<p class="error">Oculta por moderación{ hiddenReasonSuffix(s) }</p>
-		}
-		@storyWarnings(s)
-		@storyTags(s.CardTags(), s.HiddenTagCount())
-		if s.Synopsis != "" {
-			<p>{ excerpt(s.Synopsis, 300) }</p>
-		}
-		if authorActions {
-			<p class="actions">
-				<a href={ templ.URL(s.NewChapterURL()) }>Nuevo capítulo</a>
-				<a href={ templ.URL(s.EditURL()) }>Editar</a>
-			</p>
-		}
+		<a class="story-card-cover" href={ templ.URL(s.URL()) } tabindex="-1" aria-hidden="true">
+			@storyCover(s, "(max-width: 40rem) 4.5rem, 6rem", "", true)
+		</a>
+		<div class="story-card-body">
+			<h2><a href={ templ.URL(s.URL()) }>{ s.Title }</a></h2>
+			if showAuthor {
+				<p>
+					por{ " " }
+					@authorLink(s, false)
+				</p>
+			}
+			@storyMeta(s)
+			if s.IsHidden() {
+				<p class="error">Oculta por moderación{ hiddenReasonSuffix(s) }</p>
+			}
+			@storyWarnings(s)
+			@storyTags(s.CardTags(), s.HiddenTagCount())
+			if s.Synopsis != "" {
+				<p>{ excerpt(s.Synopsis, 300) }</p>
+			}
+			if authorActions {
+				<p class="actions">
+					<a href={ templ.URL(s.NewChapterURL()) }>Nuevo capítulo</a>
+					<a href={ templ.URL(s.EditURL()) }>Editar</a>
+				</p>
+			}
+		</div>
 	</li>
 }
 

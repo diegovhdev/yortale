@@ -242,6 +242,48 @@ func storyFormValues(r *http.Request, f *StoryForm) {
 	f.Warnings = r.PostForm[warningsField]
 	f.Tags = r.PostForm[tagsField]
 	f.Status = r.PostFormValue("status")
+	f.RemoveCover = r.PostFormValue(removeCoverField) != ""
+}
+
+// storyUploadTimeout es lo que puede tardar en llegar y responderse el formulario de historia,
+// que puede traer una portada: el ReadTimeout del servidor (15 s) cortaría una imagen de unos
+// MB subida desde un móvil con mala conexión.
+const storyUploadTimeout = 2 * time.Minute
+
+// parseStoryForm lee el formulario de historia, que llega como multipart/form-data por la
+// portada, y devuelve la imagen elegida (nil si no hay). ok es false si ya se respondió con un
+// error. Quien lo llama debe llamar a cleanup, que borra los temporales de la subida.
+func parseStoryForm(w http.ResponseWriter, r *http.Request) (cover *CoverUpload, cleanup func(), ok bool) {
+	rc := http.NewResponseController(w)
+	deadline := time.Now().Add(storyUploadTimeout)
+	_ = rc.SetReadDeadline(deadline) // si el servidor no lo permite, quedan los plazos generales
+	_ = rc.SetWriteDeadline(deadline)
+
+	cleanup = func() {}
+	r.Body = http.MaxBytesReader(w, r.Body, maxStoryFormBytes)
+	err := r.ParseMultipartForm(maxStoryFormBytes)
+	if r.MultipartForm != nil {
+		cleanup = func() { _ = r.MultipartForm.RemoveAll() }
+	}
+	var tooBig *http.MaxBytesError
+	switch {
+	case errors.As(err, &tooBig):
+		cleanup()
+		http.Error(w, "El formulario es demasiado grande: la portada puede pesar como mucho 5 MB.", http.StatusRequestEntityTooLarge)
+		return nil, nil, false
+	case err != nil && !errors.Is(err, http.ErrNotMultipart):
+		cleanup()
+		http.Error(w, "Formulario inválido", http.StatusBadRequest)
+		return nil, nil, false
+	}
+
+	file, header, err := r.FormFile(coverField)
+	if err != nil {
+		// http.ErrMissingFile: no se eligió imagen (o el formulario no es multipart).
+		return nil, cleanup, true
+	}
+	removeTemp := cleanup // cleanup es el valor de retorno: el cierre no puede llamarse a sí mismo
+	return &CoverUpload{File: file, Size: header.Size}, func() { file.Close(); removeTemp() }, true
 }
 
 // storyChoices carga los géneros y los idiomas del formulario de historia.
@@ -264,27 +306,30 @@ func (h *Handler) New(w http.ResponseWriter, r *http.Request) {
 		fail(w, err, "listar géneros e idiomas")
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, NewStoryPage(newStoryForm(choices)))
+	httpx.Render(w, r, http.StatusOK, NewStoryPage(newStoryForm(choices, h.stories.CoversEnabled())))
 }
 
 // POST /stories
 func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario inválido", http.StatusBadRequest)
+	cover, cleanup, ok := parseStoryForm(w, r)
+	if !ok {
 		return
 	}
+	defer cleanup()
 	user := auth.CurrentUser(r.Context())
 	choices, err := h.storyChoices(r)
 	if err != nil {
 		fail(w, err, "listar géneros e idiomas")
 		return
 	}
-	form := newStoryForm(choices)
+	form := newStoryForm(choices, h.stories.CoversEnabled())
 	storyFormValues(r, &form)
+	in := form.Input()
+	in.Cover = cover
 
-	story, err := h.stories.Create(r.Context(), user.ID, form.Input())
+	story, err := h.stories.Create(r.Context(), user.ID, in)
 	if err != nil {
-		h.renderStoryFormError(w, r, err, form, "crear historia")
+		h.renderStoryFormError(w, r, err, form, cover != nil, "crear historia")
 		return
 	}
 	httpx.Redirect(w, r, story.URL())
@@ -308,7 +353,7 @@ func (h *Handler) Edit(w http.ResponseWriter, r *http.Request) {
 		fail(w, err, "listar géneros e idiomas")
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, EditStoryPage(editStoryForm(story, choices)))
+	httpx.Render(w, r, http.StatusOK, EditStoryPage(editStoryForm(story, choices, h.stories.CoversEnabled())))
 }
 
 // POST /stories/{id}/edit
@@ -318,10 +363,11 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		notFound(w)
 		return
 	}
-	if err := r.ParseForm(); err != nil {
-		http.Error(w, "Formulario inválido", http.StatusBadRequest)
+	cover, cleanup, ok := parseStoryForm(w, r)
+	if !ok {
 		return
 	}
+	defer cleanup()
 	user := auth.CurrentUser(r.Context())
 	story, err := h.stories.ForAuthor(r.Context(), user.ID, id)
 	if err != nil {
@@ -333,12 +379,14 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 		fail(w, err, "listar géneros e idiomas")
 		return
 	}
-	form := editStoryForm(story, choices)
+	form := editStoryForm(story, choices, h.stories.CoversEnabled())
 	storyFormValues(r, &form)
+	in := form.Input()
+	in.Cover = cover
 
-	story, err = h.stories.Update(r.Context(), user.ID, id, form.Input())
+	story, err = h.stories.Update(r.Context(), user.ID, id, in)
 	if err != nil {
-		h.renderStoryFormError(w, r, err, form, "actualizar historia")
+		h.renderStoryFormError(w, r, err, form, cover != nil, "actualizar historia")
 		return
 	}
 	httpx.Redirect(w, r, story.URL())
@@ -346,7 +394,9 @@ func (h *Handler) Update(w http.ResponseWriter, r *http.Request) {
 
 // renderStoryFormError vuelve a mostrar el formulario: 422 con los errores por campo,
 // o 500 con un mensaje general. Un 404 (historia ajena o borrada) se responde como tal.
-func (h *Handler) renderStoryFormError(w http.ResponseWriter, r *http.Request, err error, form StoryForm, msg string) {
+// sentCover indica que el autor eligió una portada: el navegador no la conserva al mostrar el
+// formulario de nuevo (salvo con htmx, ver coverPicker), así que se le pide que la vuelva a elegir.
+func (h *Handler) renderStoryFormError(w http.ResponseWriter, r *http.Request, err error, form StoryForm, sentCover bool, msg string) {
 	status := http.StatusUnprocessableEntity
 	var verrs auth.ValidationErrors
 	switch {
@@ -360,6 +410,7 @@ func (h *Handler) renderStoryFormError(w http.ResponseWriter, r *http.Request, e
 		form.General = genericError
 		status = http.StatusInternalServerError
 	}
+	form.CoverLost = sentCover && form.Errors[coverField] == ""
 
 	switch {
 	case httpx.IsHTMX(r):

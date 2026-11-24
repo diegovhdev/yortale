@@ -13,6 +13,7 @@ import (
 	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/comments"
 	"github.com/diegovhdev/yortale/internal/moderation"
+	"github.com/diegovhdev/yortale/internal/platform/cloudinary"
 	"github.com/diegovhdev/yortale/internal/platform/config"
 	"github.com/diegovhdev/yortale/internal/platform/database"
 	"github.com/diegovhdev/yortale/internal/server"
@@ -50,7 +51,11 @@ func run() error {
 	users := auth.NewUserRepository(pool)
 	sessions := auth.NewSessionRepository(pool)
 	authService := auth.NewService(users, sessions)
-	storyService := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), authService)
+	covers, err := coverStore(cfg)
+	if err != nil {
+		return err
+	}
+	storyService := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), authService, covers)
 	commentService := comments.NewService(comments.NewRepository(pool), storyService)
 	modService := moderation.NewService(moderation.NewRepository(pool), storyService, authService)
 
@@ -91,6 +96,21 @@ func run() error {
 	shutdownCtx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 	return srv.Shutdown(shutdownCtx)
+}
+
+// coverStore crea el cliente de Cloudinary para las portadas. Sin CLOUDINARY_URL devuelve nil
+// (una interfaz nil, no un puntero nil dentro de ella): la aplicación funciona, pero no deja
+// subir portadas.
+func coverStore(cfg config.Config) (stories.CoverStore, error) {
+	if cfg.CloudinaryURL == "" {
+		slog.Warn("falta CLOUDINARY_URL: no se podrán subir portadas")
+		return nil, nil
+	}
+	client, err := cloudinary.New(cfg.CloudinaryURL, cfg.CloudinaryFolder)
+	if err != nil {
+		return nil, err
+	}
+	return client, nil
 }
 
 // cleanupSessions borra cada hora las sesiones expiradas.

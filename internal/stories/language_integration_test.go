@@ -15,7 +15,7 @@ func TestLanguagesIntegration(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
 	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool))
-	svc := NewService(NewStoryRepository(pool), NewChapterRepository(pool), NewLanguageRepository(pool), users)
+	svc := NewService(NewStoryRepository(pool), NewChapterRepository(pool), NewLanguageRepository(pool), users, nil)
 	author := createUser(t, pool, "autora")
 	admin := &auth.User{Role: auth.RoleAdmin}
 
