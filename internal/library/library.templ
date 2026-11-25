@@ -1,0 +1,204 @@
+package library
+
+import (
+	"strconv"
+
+	"github.com/diegovhdev/yortale/internal/stories"
+	"github.com/diegovhdev/yortale/web/components"
+)
+
+templ LibraryPage(v View) {
+	@components.Layout("Mi biblioteca") {
+		<h1>Mi biblioteca</h1>
+		<p class="hint">
+			Las historias que sigues, con las actualizadas más recientemente arriba. Te mostramos
+			cuántos capítulos te faltan por leer en cada una y cuáles se publicaron desde tu última
+			lectura. Solo tú ves tu biblioteca.
+		</p>
+		if len(v.Entries) == 0 && v.Page == 1 {
+			<p>
+				Aún no has guardado ninguna historia. <a href="/stories">Explora</a> y pulsa
+				«Añadir a mi biblioteca» en las que quieras seguir.
+			</p>
+		} else if len(v.Entries) == 0 {
+			<p>No hay más historias. <a href="/library">Volver a la primera página</a>.</p>
+		} else {
+			<ul class="story-list">
+				for _, e := range v.Entries {
+					@entryCard(e)
+				}
+			</ul>
+		}
+		if v.Page > 1 || v.HasNext {
+			<nav class="pagination">
+				if v.Page > 1 {
+					<a href={ templ.URL(v.PageURL(v.Page - 1)) } rel="prev">← Anterior</a>
+				}
+				<span>Página { strconv.Itoa(v.Page) }</span>
+				if v.HasNext {
+					<a href={ templ.URL(v.PageURL(v.Page + 1)) } rel="next">Siguiente →</a>
+				}
+			</nav>
+		}
+	}
+}
+
+// entryCard es una historia de la biblioteca: la tarjeta de siempre, con el progreso del
+// lector y el enlace para seguir leyendo. Quitarla con htmx sustituye la tarjeta por un aviso
+// (RemovedEntry); si falla, el error va a su párrafo .error.
+templ entryCard(e Entry) {
+	<li class="story-card library-entry">
+		<a class="story-card-cover" href={ templ.URL(e.Story.URL()) } tabindex="-1" aria-hidden="true">
+			@stories.StoryCover(e.Story, "(max-width: 40rem) 4.5rem, 6rem")
+		</a>
+		<div class="story-card-body">
+			<h2><a href={ templ.URL(e.Story.URL()) }>{ e.Story.Title }</a></h2>
+			<p>
+				por{ " " }
+				@stories.AuthorLink(e.Story)
+			</p>
+			@stories.StoryMeta(e.Story)
+			@progressLine(e)
+			<div class="actions">
+				@nextLink(e)
+				<form
+					method="post"
+					action={ templ.URL(ButtonState{StoryID: e.Story.ID}.RemoveURL()) }
+					hx-post={ ButtonState{StoryID: e.Story.ID}.RemoveURL() }
+					hx-target="closest li"
+					hx-swap="outerHTML"
+					hx-status:5xx={ "target:#" + entryErrorID(e.Story.ID) + " swap:innerHTML" }
+					hx-disable="find button"
+				>
+					<input type="hidden" name="next" value="/library"/>
+					<input type="hidden" name="view" value={ fromLibrary }/>
+					<button type="submit" aria-label={ "Quitar " + e.Story.Title + " de mi biblioteca" }>Quitar</button>
+				</form>
+			</div>
+			<p class="error" id={ entryErrorID(e.Story.ID) } role="alert"></p>
+		</div>
+	</li>
+}
+
+func entryErrorID(storyID int64) string {
+	return "library-error-" + strconv.FormatInt(storyID, 10)
+}
+
+// progressLine dice por dónde va el lector.
+templ progressLine(e Entry) {
+	<p class="library-progress">
+		if !e.Started {
+			Aún no la has empezado.
+		} else if e.UpToDate() {
+			<span class="library-up-to-date">Estás al día.</span>
+			if e.LastRead != nil {
+				Último leído: { e.LastRead.Title }.
+			}
+		} else {
+			@unreadBadges(e)
+			if e.LastRead != nil {
+				Ibas por { e.LastRead.Title }.
+			}
+		}
+	</p>
+}
+
+// unreadBadges son los capítulos sin leer y, si alguno se publicó desde la última lectura,
+// cuántos son nuevos (destacados aparte).
+templ unreadBadges(e Entry) {
+	<span class="library-unread">{ e.UnreadLabel() }</span>
+	if e.New > 0 {
+		{ " " }
+		<span class="library-new">{ e.NewLabel() }</span>
+	}
+}
+
+// nextLink es la acción principal de la tarjeta: empezar, seguir o releer el último capítulo.
+templ nextLink(e Entry) {
+	if e.NextURL() != "" {
+		<a href={ templ.URL(e.NextURL()) }>
+			if !e.Started {
+				Empezar a leer
+			} else if e.Next != nil {
+				{ "Seguir leyendo: " + e.Next.Title }
+			} else {
+				Volver al último leído
+			}
+		</a>
+	}
+}
+
+// RemovedEntry sustituye a la tarjeta al quitar la historia con htmx. «Deshacer» es un
+// formulario normal: vuelve a guardarla y recarga la biblioteca, con la tarjeta en su sitio.
+templ RemovedEntry(b ButtonState) {
+	<li class="notice library-removed">
+		<form method="post" action={ templ.URL(b.AddURL()) }>
+			Quitada de tu biblioteca. Tu progreso de lectura se conserva.
+			<input type="hidden" name="next" value="/library"/>
+			<button type="submit">Deshacer</button>
+		</form>
+	</li>
+}
+
+// Button es el botón de la página de la historia y del final de cada capítulo. Con htmx se
+// sustituye a sí mismo por el estado nuevo; sin JS, el servidor vuelve a b.Next.
+templ Button(b ButtonState) {
+	<form
+		class="library-button"
+		method="post"
+		action={ templ.URL(b.Action()) }
+		hx-post={ b.Action() }
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disable="find button"
+	>
+		<input type="hidden" name="next" value={ b.Next }/>
+		if b.InLibrary {
+			<span class="library-saved">✓ En tu biblioteca</span>
+			<button type="submit">Quitar</button>
+			<small class="hint"><a href="/library">Ver mi biblioteca</a></small>
+		} else {
+			<button type="submit" class="library-add">Añadir a mi biblioteca</button>
+			<small class="hint">Para seguirla: verás sus capítulos nuevos en tu biblioteca.</small>
+		}
+		if b.Error != "" {
+			<small class="error" role="alert">{ b.Error }</small>
+		}
+	</form>
+}
+
+// LoginPrompt sustituye al botón para los visitantes. next es la página en la que están.
+templ LoginPrompt(next string) {
+	<p class="library-button">
+		<a href={ templ.URL("/login?next=" + queryEscape(next)) }>Inicia sesión</a> para añadirla a tu biblioteca.
+	</p>
+}
+
+// ContinueReading es la sección «Seguir leyendo» de la página de inicio: las historias
+// empezadas con capítulos sin leer. No dibuja nada si no hay ninguna.
+templ ContinueReading(entries []Entry) {
+	if len(entries) > 0 {
+		<section class="continue-reading">
+			<h2>Seguir leyendo</h2>
+			<ul>
+				for _, e := range entries {
+					<li>
+						<a class="continue-cover" href={ templ.URL(e.NextURL()) } tabindex="-1" aria-hidden="true">
+							@stories.StoryCover(e.Story, "4rem")
+						</a>
+						<div>
+							<a href={ templ.URL(e.NextURL()) }><strong>{ e.Story.Title }</strong></a>
+							<span>
+								@unreadBadges(e)
+							</span>
+							if e.Next != nil {
+								<small>{ "Sigue: " + e.Next.Title }</small>
+							}
+						</div>
+					</li>
+				}
+			</ul>
+			<p><a href="/library">Ver toda mi biblioteca</a></p>
+		</section>
+	}
+}

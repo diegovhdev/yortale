@@ -202,8 +202,9 @@ func (r *ChapterRepository) Create(ctx context.Context, storyID int64, p Chapter
 	return c, nil
 }
 
-// Update modifica el capítulo. published_at guarda la primera publicación y no cambia
-// si el capítulo se despublica y se vuelve a publicar. Publicar un borrador lo coloca justo
+// Update modifica el capítulo. published_at es la última vez que pasó de borrador a publicado:
+// si se despublica y se vuelve a publicar, cambia, para que la biblioteca lo cuente como
+// capítulo nuevo (igual que last_chapter_at sube la historia en «actualizadas»). Publicar un borrador lo coloca justo
 // detrás del último publicado; despublicar uno que no es el último devuelve ErrNotLastPublished.
 func (r *ChapterRepository) Update(ctx context.Context, id int64, p ChapterParams) (Chapter, error) {
 	var c Chapter
@@ -236,7 +237,7 @@ func (r *ChapterRepository) Update(ctx context.Context, id int64, p ChapterParam
 		const q = `
 			UPDATE chapters c SET
 				title = $2, content = $3, word_count = $4, is_published = $5::bool,
-				published_at = CASE WHEN $5::bool THEN coalesce(published_at, now()) ELSE published_at END
+				published_at = CASE WHEN $5::bool AND NOT c.is_published THEN now() ELSE c.published_at END
 			WHERE id = $1
 			RETURNING ` + chapterColumns
 		c, err = scanChapter(tx.QueryRow(ctx, q, id, p.Title, p.Content, p.WordCount, p.Publish))

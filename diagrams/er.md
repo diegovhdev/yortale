@@ -16,8 +16,8 @@ Una relación `|o` significa que la clave foránea admite `NULL`.
 | Historias | `stories`, `chapters` | En uso |
 | Interacción | `comments` | En uso (solo comentarios en capítulos) |
 | Interacción | `story_ratings` | Planificada |
-| Biblioteca | `reading_progress` | En uso (registra las lecturas) |
-| Biblioteca | `reading_lists`, `reading_list_items` | Planificada |
+| Biblioteca | `reading_progress` | En uso (registra las lecturas; da el progreso de la biblioteca) |
+| Biblioteca | `reading_lists`, `reading_list_items` | En uso (solo la lista `library`; `favorites` y `custom`, planificadas) |
 | Notificaciones | `notifications` | Planificada |
 | Moderación | `reports`, `moderation_actions` | En uso |
 

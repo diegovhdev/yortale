@@ -18,6 +18,7 @@ import (
 type Handler struct {
 	stories  *Service
 	comments CommentSection
+	library  LibraryButton
 }
 
 // CommentSection dibuja los comentarios al pie de un capítulo. Lo cumple *comments.Handler:
@@ -27,8 +28,24 @@ type CommentSection interface {
 	ChapterSection(r *http.Request, v ChapterView) templ.Component
 }
 
-func NewHandler(stories *Service, comments CommentSection) *Handler {
-	return &Handler{stories: stories, comments: comments}
+// LibraryButton dibuja el botón para guardar la historia en la biblioteca del lector, en la
+// página de la historia y al final de cada capítulo. Lo cumple *library.Handler, por la misma
+// razón que CommentSection. Si falla, no dibuja nada: el botón no debe impedir leer.
+type LibraryButton interface {
+	StoryButton(r *http.Request, s Story) templ.Component
+}
+
+// NewHandler crea el handler. library puede ser nil (en las pruebas): entonces no hay botón.
+func NewHandler(stories *Service, comments CommentSection, library LibraryButton) *Handler {
+	return &Handler{stories: stories, comments: comments, library: library}
+}
+
+// libraryButton es el botón de biblioteca para s, o nada si no hay biblioteca.
+func (h *Handler) libraryButton(r *http.Request, s Story) templ.Component {
+	if h.library == nil {
+		return templ.NopComponent
+	}
+	return h.library.StoryButton(r, s)
 }
 
 const genericError = "Algo salió mal. Inténtalo de nuevo en un momento."
@@ -227,7 +244,7 @@ func (h *Handler) Show(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, view.Story.URL(), http.StatusMovedPermanently)
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, StoryPage(view))
+	httpx.Render(w, r, http.StatusOK, StoryPage(view, h.libraryButton(r, view.Story)))
 }
 
 // ---------- Crear y editar ----------

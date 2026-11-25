@@ -1315,3 +1315,136 @@ a.comment-author:hover {
   font-weight: 600;
   font-size: 0.85rem;
 }
+
+/* Biblioteca del lector */
+
+/* Botón de la historia y del final de cada capítulo: el botón, su estado y una pista, en una fila. */
+.library-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 1.25rem 0;
+}
+
+.library-button .hint {
+  margin: 0;
+}
+
+.library-button .error {
+  flex-basis: 100%;
+}
+
+/* «Quitar» es secundario; «Añadir» conserva el aspecto del botón principal. */
+.library-button button:not(.library-add),
+.library-removed button {
+  padding: 0.35rem 0.85rem;
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.library-button button:not(.library-add):hover,
+.library-removed button:hover {
+  background: var(--color-umber-700);
+}
+
+.library-saved,
+.library-up-to-date {
+  color: var(--color-success);
+  font-weight: 600;
+}
+
+/* Contador de capítulos sin leer. */
+.library-unread {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border: 1px solid var(--color-brand-soft-border);
+  border-radius: var(--radius-full);
+  background: var(--color-brand-soft);
+  color: var(--color-ember-100);
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+/* Capítulos publicados desde la última lectura: más llamativo que «sin leer». */
+.library-new {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.library-progress {
+  font-size: 0.9rem;
+}
+
+/* En las tarjetas de la biblioteca, «Seguir leyendo» sí es la acción principal. */
+.library-entry .actions > a:first-child {
+  background: var(--color-brand-primary);
+  border-color: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-weight: 650;
+}
+
+.library-entry .actions > a:first-child:hover {
+  background: var(--color-brand-primary-hover);
+  color: var(--color-brand-on-primary);
+}
+
+.library-entry .error:empty {
+  display: none;
+}
+
+.library-removed form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1rem;
+}
+
+/* «Seguir leyendo» en el inicio: portadas pequeñas con el título y lo que falta por leer. */
+.continue-reading ul {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+  gap: 0.75rem;
+  list-style: none;
+  padding: 0;
+  margin: 1rem 0;
+}
+
+.continue-reading li {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  gap: 0.75rem;
+  align-items: start;
+  padding: 0.75rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+}
+
+.continue-reading li > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.3rem;
+  min-width: 0;
+}
+
+.continue-reading li strong {
+  overflow-wrap: anywhere;
+}
+
+.continue-reading small {
+  color: var(--color-text-muted);
+}
+
+.continue-cover {
+  display: block;
+}

@@ -7,7 +7,9 @@ import (
 )
 
 // comments es la sección de comentarios que dibuja el paquete comments (ver CommentSection).
-templ ChapterPage(v ChapterView, comments templ.Component) {
+// libraryButton es el botón de la biblioteca (ver LibraryButton): al acabar un capítulo es
+// cuando el lector decide si quiere seguir la historia.
+templ ChapterPage(v ChapterView, libraryButton templ.Component, comments templ.Component) {
 	@components.Layout(v.Chapter.Title + " · " + v.Story.Title) {
 		<article class="chapter">
 			<p>
@@ -28,6 +30,7 @@ templ ChapterPage(v ChapterView, comments templ.Component) {
 				}
 			</div>
 			@chapterNav(v)
+			@libraryButton
 			@storyFlags(v.Story, v.IsStaff, v.CanReport(), v.Chapter.ReportURL())
 		</article>
 		@comments

@@ -8,6 +8,7 @@ import (
 	"github.com/diegovhdev/yortale/internal/comments"
 	"github.com/diegovhdev/yortale/internal/home"
 	"github.com/diegovhdev/yortale/internal/legal"
+	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/moderation"
 	"github.com/diegovhdev/yortale/internal/platform/middleware"
 	"github.com/diegovhdev/yortale/internal/stories"
@@ -18,6 +19,7 @@ type Deps struct {
 	Auth          *auth.Service
 	Stories       *stories.Service
 	Comments      *comments.Service
+	Library       *library.Service
 	Moderation    *moderation.Service
 	SecureCookies bool
 }
@@ -26,7 +28,9 @@ func NewRouter(d Deps) http.Handler {
 	mux := http.NewServeMux()
 	authHandler := auth.NewHandler(d.Auth, d.SecureCookies)
 	commentHandler := comments.NewHandler(d.Comments)
-	storyHandler := stories.NewHandler(d.Stories, commentHandler)
+	libraryHandler := library.NewHandler(d.Library)
+	storyHandler := stories.NewHandler(d.Stories, commentHandler, libraryHandler)
+	homeHandler := home.NewHandler(d.Stories, d.Library)
 	modHandler := moderation.NewHandler(d.Moderation)
 
 	// member envuelve las rutas que exigen sesión iniciada; staff, las del equipo de moderación,
@@ -38,7 +42,7 @@ func NewRouter(d Deps) http.Handler {
 	}
 	admin := func(h http.HandlerFunc) http.Handler { return auth.RequireRole(auth.RoleAdmin)(h) }
 
-	mux.HandleFunc("GET /{$}", home.Home)
+	mux.HandleFunc("GET /{$}", homeHandler.Home)
 
 	mux.HandleFunc("GET /register", authHandler.ShowRegister)
 	mux.HandleFunc("POST /register", authHandler.Register)
@@ -62,6 +66,13 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("GET /stories/{id}/delete", member(storyHandler.ConfirmDelete))
 	mux.Handle("POST /stories/{id}/delete", member(storyHandler.Delete))
 	mux.Handle("GET /my/stories", member(storyHandler.MyStories))
+
+	// Biblioteca del lector. Añadir y quitar van bajo la historia; no hay GET en esas rutas,
+	// así que no compiten con /stories/{id}/{slug}. «remove» y no «delete», porque los
+	// formularios que acaban en /delete se pintan como acción destructiva.
+	mux.Handle("GET /library", member(libraryHandler.Show))
+	mux.Handle("POST /stories/{id}/library", member(libraryHandler.Add))
+	mux.Handle("POST /stories/{id}/library/remove", member(libraryHandler.Remove))
 
 	// Tags. /tags/{slug} acepta cualquier forma del nombre y redirige a su slug.
 	mux.HandleFunc("GET /tags/{slug}", storyHandler.ShowTag)

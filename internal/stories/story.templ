@@ -6,7 +6,8 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-templ StoryPage(v StoryView) {
+// libraryButton es el botón de la biblioteca del lector (ver LibraryButton).
+templ StoryPage(v StoryView, libraryButton templ.Component) {
 	@components.Layout(v.Story.Title) {
 		<article class="story">
 			<header class="story-header">
@@ -33,6 +34,7 @@ templ StoryPage(v StoryView) {
 					}
 				</div>
 			}
+			@libraryButton
 			if v.IsAuthor {
 				<p class="actions">
 					<a href={ templ.URL(v.Story.NewChapterURL()) }>Nuevo capítulo</a>
@@ -239,6 +241,34 @@ templ storyTags(tags []Tag, hidden int) {
 			}
 		</ul>
 	}
+}
+
+// ---------- Componentes para otras features ----------
+// Envuelven los componentes internos de las tarjetas para que library y home dibujen las
+// historias igual que aquí, sin repetir el marcado.
+
+// StoryCards es una lista de tarjetas de historia, con su autor.
+templ StoryCards(stories []Story) {
+	<ul class="story-list">
+		for _, s := range stories {
+			@storyCard(s, true, false)
+		}
+	</ul>
+}
+
+// StoryCover es la portada de s en una tarjeta: decorativa (el título va al lado) y con carga diferida.
+templ StoryCover(s Story, sizes string) {
+	@storyCover(s, sizes, "", true)
+}
+
+// AuthorLink enlaza al perfil del autor de s.
+templ AuthorLink(s Story) {
+	@authorLink(s, false)
+}
+
+// StoryMeta es la línea de datos de s (tipo, géneros, estado, capítulos…).
+templ StoryMeta(s Story) {
+	@storyMeta(s)
 }
 
 templ ConfirmDeletePage(c ConfirmDelete) {

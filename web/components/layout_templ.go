@@ -190,7 +190,7 @@ func Layout(title string) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" defer></script></head><body><header><a href=\"/\"><strong>YorTale</strong></a><nav><a href=\"/stories\">Explorar</a> <a href=\"/stories/new\">Escribir</a> <a href=\"/my/stories\">Mis historias</a></nav></header><main>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 13, "\" defer></script></head><body><header><a href=\"/\"><strong>YorTale</strong></a><nav><a href=\"/stories\">Explorar</a> <a href=\"/library\">Biblioteca</a> <a href=\"/stories/new\">Escribir</a> <a href=\"/my/stories\">Mis historias</a></nav></header><main>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

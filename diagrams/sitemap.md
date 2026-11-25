@@ -32,6 +32,7 @@ flowchart TD
         chapter["Capítulo y comentarios<br/>/stories/{id}/{slug}/chapters/{id}"]
         tag["Tag<br/>/tags/{slug}"]
         author["Perfil del autor<br/>/users/{username}"]
+        library["Mi biblioteca<br/>/library"]
     end
 
     subgraph comentarios["Comentarios (sin JS)"]
@@ -74,6 +75,9 @@ flowchart TD
     end
 
     home --> explore
+    home --> library
+    home -->|"seguir leyendo"| chapter
+    home -->|"actualizadas"| story
     home --> myStories
     home --> login
     home --> register
@@ -87,6 +91,10 @@ flowchart TD
     story --> tag
     story --> author
     chapter --> commentEdit
+    story --> library
+    chapter --> library
+    library --> story
+    library --> chapter
     chapter --> commentDelete
 
     myStories --> newStory
@@ -125,7 +133,7 @@ flowchart TD
     classDef admin fill:#ece4f7,stroke:#6c4fa3,color:#2a1d45
 
     class home,register,login,explore,story,chapter,tag,author,terms,privacy publico
-    class settings,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
+    class settings,library,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
     class editStory,deleteStory,newChapter,editChapter,deleteChapter autor
     class queue,modLog,modStory,modUser moderacion
     class genres,editGenre,languages,editLanguage admin
@@ -133,13 +141,16 @@ flowchart TD
 
 Notas:
 
-- La cabecera de todas las páginas enlaza a Inicio, Explorar, Escribir (`/stories/new`) y Mis historias,
+- La cabecera de todas las páginas enlaza a Inicio, Explorar, Biblioteca, Escribir (`/stories/new`) y Mis historias,
   y el pie a Términos y Privacidad. No se dibujan esas flechas desde cada página para que el diagrama se lea.
 - Editar y borrar un comentario tienen página propia solo para quien navega sin JavaScript; con htmx se
   hacen dentro del capítulo. Borrar un comentario lo puede hacer quien lo escribió, el autor de la historia
   o la moderación.
 - `/stories/{id}` (sin slug) y `/comments/{id}` no son páginas: redirigen a la historia y al comentario
   dentro de su capítulo.
+- Añadir una historia a la biblioteca o quitarla (`POST /stories/{id}/library` y `…/library/remove`) se
+  hace desde la historia, desde el final de cada capítulo y, para quitarla, desde la propia biblioteca.
+  A los visitantes se les ofrece iniciar sesión en su lugar.
 - Crear cuenta e Iniciar sesión enlazan entre sí, y Crear cuenta enlaza a Términos y Privacidad.
 - Los enlaces a Géneros e Idiomas están en la barra de todas las páginas de moderación, pero solo los ven los
   administradores.
@@ -157,6 +168,7 @@ flowchart LR
     comment["Comentario"]
     author["Perfil del autor"]
     tag["Tag"]
+    library["Biblioteca"]
 
     explore -->|"tarjeta de historia"| story
     explore -->|"autor"| author
@@ -172,4 +184,6 @@ flowchart LR
     story -->|"género o tipo"| explore
     chapter -->|"comentarios"| comment
     comment -->|"quien comenta"| author
+    story -->|"añadir a la biblioteca"| library
+    library -->|"seguir leyendo"| chapter
 ```

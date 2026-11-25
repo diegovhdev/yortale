@@ -43,6 +43,7 @@ type storyStore interface {
 	ListPublished(ctx context.Context, f ExploreFilter, limit, offset int) ([]Story, error)
 	ListByAuthor(ctx context.Context, authorID int64) ([]Story, error)
 	ListPublishedByAuthor(ctx context.Context, authorID int64) ([]Story, error)
+	ListPublishedByIDs(ctx context.Context, ids []int64) ([]Story, error)
 	Delete(ctx context.Context, id, authorID int64) (coverURL string, err error)
 	ListGenres(ctx context.Context) ([]Genre, error)
 	CreateGenre(ctx context.Context, g Genre) error
@@ -612,6 +613,23 @@ func (s *Service) Explore(ctx context.Context, f ExploreFilter) (stories []Story
 		return stories[:explorePageSize], true, nil
 	}
 	return stories, false, nil
+}
+
+// RecentlyUpdated devuelve las n historias publicadas con un capítulo nuevo más reciente,
+// para la página de inicio.
+func (s *Service) RecentlyUpdated(ctx context.Context, n int) ([]Story, error) {
+	return s.stories.ListPublished(ctx, ExploreFilter{Sort: SortUpdated}, n, 0)
+}
+
+// PublishedByIDs devuelve las historias de ids que cualquiera puede ver (publicadas y no
+// ocultas), en el orden de ids. La usa la biblioteca para dibujar las que guardó el lector:
+// una historia que vuelve a borrador o que la moderación oculta deja de salir, sin que se
+// pierda de su lista.
+func (s *Service) PublishedByIDs(ctx context.Context, ids []int64) ([]Story, error) {
+	if len(ids) == 0 {
+		return nil, nil
+	}
+	return s.stories.ListPublishedByIDs(ctx, ids)
 }
 
 // ---------- Tags ----------

@@ -1,30 +1,50 @@
 package home
 
 import (
-	"github.com/diegovhdev/yortale/internal/auth"
+	"github.com/diegovhdev/yortale/internal/library"
+	"github.com/diegovhdev/yortale/internal/stories"
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-// HomePage es temporal: solo sirve para comprobar que la sesión funciona.
-templ HomePage(user *auth.User) {
+// HomePage es el inicio: «Seguir leyendo» para quien tiene sesión y las historias
+// actualizadas recientemente para todos.
+templ HomePage(v View) {
 	@components.Layout("Inicio") {
-		if user != nil {
-			<h1>Hola, { user.Name() }</h1>
-			<p>Iniciaste sesión como <strong>{ user.Username }</strong> ({ user.Email }).</p>
-			<p><a href="/stories">Explora historias</a> o <a href="/my/stories">sigue escribiendo las tuyas</a>.</p>
-			<p><a href={ templ.URL(user.ProfileURL()) }>Ver tu perfil público</a> · <a href="/settings/profile">Editar perfil</a></p>
-			if user.IsStaff() {
-				<p><a href="/moderation">Panel de moderación</a></p>
-			}
-			<form action="/logout" method="post">
-				<button type="submit">Cerrar sesión</button>
-			</form>
+		if v.User != nil {
+			<h1>Hola, { v.User.Name() }</h1>
+			<p class="actions">
+				<a href="/library">Mi biblioteca</a>
+				<a href="/stories">Explorar</a>
+				<a href="/my/stories">Mis historias</a>
+				<a href={ templ.URL(v.User.ProfileURL()) }>Mi perfil público</a>
+				<a href="/settings/profile">Editar perfil</a>
+				if v.User.IsStaff() {
+					<a href="/moderation">Panel de moderación</a>
+				}
+			</p>
+			@library.ContinueReading(v.Continue)
 		} else {
 			<h1>Bienvenido a YorTale</h1>
 			<p>
-				<a href="/login">Inicia sesión</a> o <a href="/register">crea una cuenta</a>.
+				Lee y publica novelas, relatos y fanfics.
+				<a href="/login">Inicia sesión</a> o <a href="/register">crea una cuenta</a> para
+				guardar historias en tu biblioteca y seguir por donde ibas.
 			</p>
-			<p><a href="/stories">Explora las historias publicadas</a>.</p>
+			<p class="actions"><a href="/stories">Explorar historias</a></p>
+		}
+		<section>
+			<h2>Actualizadas recientemente</h2>
+			if len(v.Recent) == 0 {
+				<p>Todavía no hay historias publicadas. <a href="/stories/new">¡Escribe la primera!</a></p>
+			} else {
+				@stories.StoryCards(v.Recent)
+				<p><a href="/stories?sort=updated">Ver más</a></p>
+			}
+		</section>
+		if v.User != nil {
+			<form action="/logout" method="post">
+				<button type="submit">Cerrar sesión</button>
+			</form>
 		}
 	}
 }

@@ -319,6 +319,24 @@ func (r *StoryRepository) ListPublishedByAuthor(ctx context.Context, authorID in
 	return stories, nil
 }
 
+// ListPublishedByIDs devuelve las historias de ids que no son borradores ni están ocultas, en
+// el mismo orden que ids. Las que no cumplen eso (o ya no existen) simplemente no salen.
+func (r *StoryRepository) ListPublishedByIDs(ctx context.Context, ids []int64) ([]Story, error) {
+	const q = `SELECT ` + storyColumns + ` FROM stories s` + storyJoins + `
+		WHERE s.id = ANY ($1::bigint[]) AND s.status <> 'draft' AND s.hidden_at IS NULL
+		ORDER BY array_position($1::bigint[], s.id)`
+
+	rows, err := r.db.Query(ctx, q, ids)
+	if err != nil {
+		return nil, fmt.Errorf("listar historias por id: %w", err)
+	}
+	stories, err := collectStories(rows)
+	if err != nil {
+		return nil, fmt.Errorf("listar historias por id: %w", err)
+	}
+	return stories, nil
+}
+
 // Delete borra la historia si pertenece al autor y devuelve su portada, para borrar la imagen.
 // Sus capítulos, comentarios, etc. se borran en cascada.
 func (r *StoryRepository) Delete(ctx context.Context, id, authorID int64) (coverURL string, err error) {
