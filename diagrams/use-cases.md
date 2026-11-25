@@ -1,0 +1,187 @@
+# Diagrama de casos de uso
+
+Sale de las rutas de [`internal/server/routes.go`](../internal/server/routes.go) y de las reglas de permisos
+de cada servicio. Si se añade o se quita una funcionalidad, o cambia quién puede usarla, hay que actualizar
+este archivo (y, si es una página nueva, también [`sitemap.md`](sitemap.md)).
+
+Mermaid no tiene diagramas de casos de uso UML, así que se dibujan como diagrama de flujo: los actores son
+rectángulos, los casos de uso son óvalos dentro del sistema, una línea une al actor con lo que puede hacer y
+las flechas punteadas son relaciones `«include»` (siempre ocurre) y `«extend»` (ocurre a veces).
+
+## Actores
+
+Cada actor puede hacer todo lo del anterior, más lo suyo (generalización).
+
+```mermaid
+flowchart LR
+    visitante["«actor»<br/>Visitante<br/>(sin cuenta)"]
+    lector["«actor»<br/>Lector<br/>(usuario registrado)"]
+    autor["«actor»<br/>Autor<br/>(usuario que escribe)"]
+    moderador["«actor»<br/>Moderador"]
+    admin["«actor»<br/>Administrador"]
+
+    lector -->|"hereda de"| visitante
+    autor -->|"hereda de"| lector
+    moderador -->|"hereda de"| lector
+    admin -->|"hereda de"| moderador
+```
+
+- **Visitante:** cualquiera, sin iniciar sesión. Lee todo lo publicado.
+- **Lector:** tiene cuenta. No es un rol aparte: es cualquier usuario con sesión.
+- **Autor:** el mismo usuario cuando escribe. Solo es autor *de sus propias* historias: sobre las ajenas es
+  un lector más.
+- **Moderador y administrador:** roles de `users.role`. El administrador puede todo lo del moderador.
+
+## Lectura y cuenta
+
+```mermaid
+flowchart LR
+    visitante["«actor»<br/>Visitante"]
+    lector["«actor»<br/>Lector"]
+
+    subgraph sistema["YorTale: lectura y cuenta"]
+        explorar(["Explorar y buscar historias<br/>(texto, géneros, tipo, tags,<br/>advertencias, fechas)"])
+        verHistoria(["Ver una historia"])
+        leer(["Leer un capítulo"])
+        verTag(["Ver historias de un tag"])
+        verPerfil(["Ver perfil de un autor"])
+        verComentarios(["Ver comentarios"])
+        legal(["Consultar términos y privacidad"])
+        registrarse(["Crear una cuenta"])
+        login(["Iniciar sesión"])
+
+        logout(["Cerrar sesión"])
+        editarPerfil(["Editar su perfil<br/>(nombre y descripción)"])
+        progreso(["Registrar el progreso<br/>de lectura"])
+        comentar(["Comentar un capítulo"])
+        responder(["Responder a un comentario"])
+        editarComentario(["Editar o borrar<br/>su comentario"])
+        guardar(["Añadir o quitar una historia<br/>de su biblioteca"])
+        biblioteca(["Ver su biblioteca<br/>(sin leer y nuevos)"])
+        seguir(["Seguir leyendo<br/>desde el inicio"])
+        reportar(["Reportar una historia<br/>o un capítulo"])
+    end
+
+    visitante --- explorar & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
+    lector --- logout & editarPerfil & comentar & editarComentario & guardar & biblioteca & seguir & reportar
+
+    leer -.->|"«include»"| verComentarios
+    leer -.->|"«include» si hay sesión"| progreso
+    responder -.->|"«extend»"| comentar
+    seguir -.->|"«include»"| progreso
+    biblioteca -.->|"«include»"| progreso
+```
+
+## Escritura
+
+```mermaid
+flowchart LR
+    autor["«actor»<br/>Autor"]
+
+    subgraph sistema["YorTale: escritura"]
+        misHistorias(["Ver sus historias<br/>(también borradores)"])
+        crear(["Crear una historia"])
+        editar(["Editar una historia"])
+        borrar(["Borrar una historia"])
+        portada(["Subir o quitar la portada"])
+        clasificar(["Elegir géneros, tags,<br/>idioma y advertencias"])
+        nuevoCap(["Escribir un capítulo"])
+        editarCap(["Editar un capítulo"])
+        publicar(["Publicar un capítulo"])
+        despublicar(["Devolver el último capítulo<br/>a borrador"])
+        ordenar(["Reordenar capítulos"])
+        borrarCap(["Borrar un capítulo"])
+        moderarComentarios(["Borrar comentarios<br/>en sus historias"])
+    end
+
+    autor --- misHistorias & crear & editar & borrar & nuevoCap & editarCap & ordenar & borrarCap & moderarComentarios
+
+    crear -.->|"«include»"| clasificar
+    editar -.->|"«include»"| clasificar
+    portada -.->|"«extend»"| crear
+    portada -.->|"«extend»"| editar
+    publicar -.->|"«extend»"| nuevoCap
+    publicar -.->|"«extend»"| editarCap
+    despublicar -.->|"«extend»"| editarCap
+```
+
+- Una historia nueva empieza como borrador y se publica al publicar su primer capítulo.
+- Para publicar, el capítulo necesita al menos 100 palabras y la historia una sinopsis de al menos 20.
+- Los capítulos publicados van siempre antes que los borradores: publicar coloca el capítulo detrás del
+  último publicado, y solo el último publicado puede volver a borrador.
+
+## Moderación y administración
+
+```mermaid
+flowchart LR
+    lector["«actor»<br/>Lector"]
+    moderador["«actor»<br/>Moderador"]
+    admin["«actor»<br/>Administrador"]
+
+    subgraph sistema["YorTale: moderación y administración"]
+        reportar(["Reportar una historia<br/>o un capítulo"])
+        cola(["Revisar la cola de reportes"])
+        revisarHistoria(["Revisar una historia reportada"])
+        ocultar(["Ocultar o volver a mostrar<br/>una historia"])
+        descartar(["Descartar reportes"])
+        revisarCuenta(["Revisar una cuenta"])
+        suspender(["Suspender o reactivar<br/>una cuenta"])
+        registro(["Consultar el registro<br/>de moderación"])
+        borrarComentario(["Borrar cualquier comentario"])
+        registrarAccion(["Registrar la acción<br/>en moderation_actions"])
+
+        roles(["Cambiar el rol de una cuenta"])
+        generos(["Gestionar géneros"])
+        idiomas(["Gestionar idiomas"])
+    end
+
+    lector --- reportar
+    moderador --- cola & revisarHistoria & ocultar & descartar & revisarCuenta & suspender & registro & borrarComentario
+    admin --- roles & generos & idiomas
+
+    reportar -.->|"aparece en"| cola
+    revisarHistoria -.->|"«extend»"| cola
+    ocultar -.->|"«include»"| registrarAccion
+    descartar -.->|"«include»"| registrarAccion
+    suspender -.->|"«include»"| registrarAccion
+    roles -.->|"«include»"| registrarAccion
+```
+
+- Un moderador solo suspende a usuarios normales, y como mucho 30 días. Un administrador suspende también a
+  moderadores, de forma indefinida si hace falta. Nadie actúa sobre sí mismo ni suspende a un administrador.
+- Un administrador cambia los roles de las demás cuentas, nunca el suyo, para que siempre quede uno.
+- Los géneros y los idiomas no se borran: se desactivan, y las historias que ya los tienen los conservan.
+- Borrar comentarios de otros todavía no queda en `moderation_actions`.
+
+## Resumen
+
+| Caso de uso | Actor | Ruta |
+|---|---|---|
+| Explorar y buscar historias | Visitante | `GET /stories` |
+| Ver una historia | Visitante | `GET /stories/{id}/{slug}` |
+| Leer un capítulo (y ver sus comentarios) | Visitante | `GET /stories/{id}/{slug}/chapters/{id}` |
+| Ver historias de un tag | Visitante | `GET /tags/{slug}` |
+| Ver perfil de un autor | Visitante | `GET /users/{username}` |
+| Consultar términos y privacidad | Visitante | `GET /terms`, `GET /privacy` |
+| Crear una cuenta | Visitante | `/register` |
+| Iniciar y cerrar sesión | Visitante / Lector | `/login`, `POST /logout` |
+| Editar su perfil | Lector | `/settings/profile` |
+| Comentar o responder | Lector | `POST /chapters/{id}/comments` |
+| Editar o borrar su comentario | Lector | `/comments/{id}/edit`, `/comments/{id}/delete` |
+| Añadir o quitar de su biblioteca | Lector | `POST /stories/{id}/library`, `…/library/remove` |
+| Ver su biblioteca | Lector | `GET /library` |
+| Seguir leyendo | Lector | `GET /` |
+| Reportar una historia o un capítulo | Lector | `/reports/new` |
+| Ver sus historias | Autor | `GET /my/stories` |
+| Crear, editar o borrar una historia (con portada) | Autor | `/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete` |
+| Escribir, editar o borrar un capítulo | Autor | `/stories/{id}/chapters/new`, `/chapters/{id}/edit`, `/chapters/{id}/delete` |
+| Publicar o reordenar capítulos | Autor | `POST /chapters/{id}/publish`, `POST /chapters/{id}/move` |
+| Revisar la cola y el registro | Moderador | `GET /moderation`, `GET /moderation/log` |
+| Ocultar una historia o descartar reportes | Moderador | `/moderation/stories/{id}/…` |
+| Suspender o reactivar una cuenta | Moderador | `/moderation/users/{username}/…` |
+| Cambiar el rol de una cuenta | Administrador | `POST /moderation/users/{username}/role` |
+| Gestionar géneros e idiomas | Administrador | `/admin/genres`, `/admin/languages` |
+
+**Planificados, sin construir:** marcar favoritos, valorar historias, comentar en la historia (no en un
+capítulo), seguir a autores, recibir notificaciones y reportar comentarios. El esquema ya tiene sus tablas
+(ver [`er.md`](er.md)).

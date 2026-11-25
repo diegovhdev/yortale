@@ -1,0 +1,160 @@
+# Diagrama de arquitectura
+
+Sale de [`cmd/server/main.go`](../cmd/server/main.go), [`internal/server/routes.go`](../internal/server/routes.go)
+y de los imports de cada paquete (`go list -f '{{.ImportPath}}: {{.Imports}}' ./internal/...`). Si se añade
+una feature, un servicio externo o una dependencia entre features, hay que actualizar este archivo.
+
+YorTale es un **monolito** en Go que renderiza HTML en el servidor (templ) y lo mejora en el navegador con
+htmx y Alpine.js. No hay API JSON ni aplicación de página única: cada página funciona sin JavaScript.
+
+## Vista general: componentes y servicios externos
+
+```mermaid
+flowchart LR
+    subgraph cliente["Navegador"]
+        html["HTML renderizado en el servidor"]
+        htmx["htmx 4<br/>formularios y fragmentos"]
+        alpine["Alpine.js 3<br/>componentes pequeños"]
+    end
+
+    subgraph servidor["Servidor Go (un solo binario)"]
+        mux["net/http ServeMux<br/>+ middleware"]
+        features["Features<br/>handler → service → repository"]
+        templ["Plantillas templ"]
+        static["/static/<br/>css y js con go:embed"]
+    end
+
+    subgraph externos["Servicios externos"]
+        neon[("PostgreSQL en Neon<br/>pgx/v5")]
+        cdnApi["Cloudinary<br/>Upload API (REST)"]
+        cdn["Cloudinary CDN<br/>cover_sm / cover_lg, f_auto"]
+    end
+
+    html -- "GET / POST" --> mux
+    htmx -- "hx-post / hx-get<br/>(HX-Request: true)" --> mux
+    html -- "css, js" --> static
+    mux --> features
+    features --> templ
+    templ -- "página completa o fragmento" --> html
+    features -- "SQL" --> neon
+    features -- "subir y borrar portadas" --> cdnApi
+    html -- "imágenes de portada" --> cdn
+    cdnApi -.-|"originales"| cdn
+```
+
+- **Navegador.** Recibe HTML ya renderizado. htmx envía los formularios y sustituye solo el fragmento que
+  cambia; Alpine.js da interactividad local (selector de géneros y tags, vista previa de portada,
+  reordenar capítulos). Sin JavaScript, los mismos formularios hacen un POST normal y una redirección 303.
+- **Servidor Go.** Un único proceso con la librería estándar (`net/http`, sin framework). Los archivos
+  estáticos van dentro del binario (`go:embed`) y se sirven fuera de la cadena de sesión.
+- **PostgreSQL (Neon).** Única fuente de datos. La búsqueda usa `tsvector` y `pg_trgm` de PostgreSQL, sin
+  motor de búsqueda aparte. El esquema está en [`db/schema.sql`](../db/schema.sql) y el modelo relacional en
+  [`er.md`](er.md).
+- **Cloudinary.** El servidor sube y borra las portadas con su API REST. Las páginas enlazan directamente a
+  la CDN de Cloudinary, que entrega cada tamaño en el formato que acepte el navegador; las imágenes no pasan
+  por el servidor. Sin `CLOUDINARY_URL`, la aplicación funciona con portadas generadas.
+
+## Recorrido de una petición
+
+```mermaid
+flowchart TB
+    req(["Petición HTTP"])
+    logger["middleware.Logger<br/>registra método, ruta, estado y duración"]
+    staticCheck{"¿/static/?"}
+    staticH["web.StaticHandler<br/>archivos embebidos"]
+    csrf["http.CrossOriginProtection<br/>rechaza POST de otros sitios"]
+    load["auth.LoadUser<br/>cookie yortale_session → *auth.User en el contexto"]
+    mux["ServeMux<br/>rutas de routes.go"]
+    guard["auth.RequireUser / RequireRole<br/>(solo en rutas protegidas)"]
+    handler["Handler de la feature<br/>lee el formulario, elige página o fragmento"]
+    service["Service<br/>reglas de negocio, validación, permisos"]
+    repo["Repository<br/>SQL con pgx"]
+    db[("PostgreSQL")]
+    render["httpx.Render<br/>templ → buffer → gzip"]
+    redirect["httpx.Redirect<br/>303, o HX-Redirect con htmx"]
+    resp(["Respuesta"])
+
+    req --> logger --> staticCheck
+    staticCheck -- "sí" --> staticH --> resp
+    staticCheck -- "no" --> csrf --> load --> mux --> guard --> handler
+    handler --> service --> repo --> db
+    handler -- "GET, o error de validación (422)" --> render --> resp
+    handler -- "POST correcto" --> redirect --> resp
+```
+
+## Paquetes y dependencias
+
+Organizado por **features**: cada paquete de `internal/` reúne el handler, el servicio, el repositorio y
+las plantillas de una funcionalidad. `cmd/server/main.go` crea los repositorios, los servicios y el router
+a mano (sin contenedor de dependencias), y `internal/server/routes.go` es el único sitio que conoce todas
+las features.
+
+```mermaid
+flowchart TB
+    main["cmd/server<br/>main.go: conecta todo"]
+    server["internal/server<br/>routes.go"]
+
+    subgraph feat["Features (internal/)"]
+        home["home<br/>inicio"]
+        legal["legal<br/>términos y privacidad"]
+        library["library<br/>biblioteca del lector"]
+        comments["comments<br/>comentarios"]
+        moderation["moderation<br/>reportes y moderación"]
+        stories["stories<br/>historias, capítulos, tags,<br/>géneros, idiomas, perfiles"]
+        auth["auth<br/>cuentas y sesiones"]
+    end
+
+    subgraph plat["Compartido sin lógica de negocio"]
+        platform["internal/platform<br/>config, database, httpx,<br/>middleware, cloudinary"]
+        web["web<br/>components (Layout, Field)<br/>y static"]
+    end
+
+    main --> server
+    server --> home & legal & library & comments & moderation & stories & auth
+
+    home --> library & stories & auth
+    library --> stories & auth
+    comments --> stories & auth
+    moderation --> stories & auth
+    legal --> auth
+    stories --> auth
+
+    comments -. "implementa stories.CommentSection" .-> stories
+    library -. "implementa stories.LibraryButton" .-> stories
+    auth -. "*auth.Service implementa<br/>el authorStore de stories" .-> stories
+
+    feat --> platform & web
+```
+
+- Las flechas continuas son imports. Van siempre hacia abajo: `auth` no importa ninguna feature, y
+  `platform` no importa ninguna.
+- Las flechas punteadas son **inversiones de dependencia**. `stories` necesita dibujar los comentarios y
+  el botón de biblioteca bajo cada capítulo, pero no puede importar `comments` ni `library` (que ya lo
+  importan a él): declara una interfaz pequeña y `main.go`/`routes.go` le pasan la implementación. Del mismo
+  modo, `stories` busca autores a través de una interfaz que cumple `*auth.Service`.
+- `moderation` escribe directamente las columnas de moderación de otras tablas (`stories.hidden_*`,
+  `users.suspended_*`, `users.role`) para que el cambio y su registro en `moderation_actions` vayan en
+  la misma transacción.
+
+## Capas dentro de una feature
+
+```mermaid
+flowchart LR
+    handler["handler.go<br/>HTTP: formularios, estado,<br/>página o fragmento"]
+    templ["*.templ + forms.go<br/>páginas y estado de formularios"]
+    service["service.go<br/>reglas de negocio"]
+    iface["interfaces pequeñas<br/>(store, storyFinder…)"]
+    repo["*_repository.go<br/>único sitio con SQL"]
+    errs["errors.go<br/>errores centinela"]
+
+    handler --> service
+    handler --> templ
+    service --> iface
+    repo -. "cumple" .-> iface
+    repo --> errs
+    service --> errs
+```
+
+El servicio depende de interfaces, no de los repositorios concretos, así que se puede probar con
+implementaciones en memoria. Las pruebas de integración usan PostgreSQL real con un esquema temporal
+(`internal/platform/dbtest`).
