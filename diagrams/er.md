@@ -137,7 +137,8 @@ erDiagram
         bigint reads_count "desnormalizado"
         timestamptz hidden_at "oculta por moderación"
         text hidden_reason
-        tsvector search "generado"
+        text tag_names "desnormalizado, para la búsqueda"
+        tsvector search "generado: título, sinopsis y tags"
         timestamptz created_at
         timestamptz updated_at
     }

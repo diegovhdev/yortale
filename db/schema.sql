@@ -131,9 +131,13 @@ CREATE TABLE stories (
     -- Oculta por moderación: no sale en ningún listado público; solo la ven el autor y el equipo.
     hidden_at        timestamptz,
     hidden_reason    text,
+    -- Nombres de los tags de la historia separados por espacios, solo para la búsqueda: una columna
+    -- generada no puede leer story_tags. saveTags lo reescribe en la transacción que guarda los tags.
+    tag_names        text NOT NULL DEFAULT '',
     search           tsvector GENERATED ALWAYS AS (
                          setweight(to_tsvector('spanish', coalesce(title, '')), 'A') ||
-                         setweight(to_tsvector('spanish', coalesce(synopsis, '')), 'B')
+                         setweight(to_tsvector('spanish', coalesce(synopsis, '')), 'B') ||
+                         setweight(to_tsvector('spanish', tag_names), 'C')
                      ) STORED,
     created_at       timestamptz NOT NULL DEFAULT now(),
     updated_at       timestamptz NOT NULL DEFAULT now(),

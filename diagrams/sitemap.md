@@ -150,6 +150,9 @@ Notas:
   cuenta; con sesión, la pestaña de la cuenta abre un menú con su perfil público, Mis historias,
   Configuración, el panel de moderación (solo moderación) y Cerrar sesión. No se dibujan
   esas flechas desde cada página para que el diagrama se lea.
+- El buscador de la cabecera, en todas las páginas, lleva a Explorar (`/stories?q=…`); su botón «Filtros»
+  lleva a la misma página con el desplegable de filtros abierto (`&filters=1`). En pantallas estrechas
+  queda solo la lupa, que abre Explorar.
 - `/settings` no es una página: redirige a `/settings/profile`. Las dos páginas de configuración se enlazan
   entre sí con pestañas.
 - Editar y borrar un comentario tienen página propia solo para quien navega sin JavaScript; con htmx se

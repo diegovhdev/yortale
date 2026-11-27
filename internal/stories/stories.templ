@@ -13,32 +13,34 @@ templ ExplorePage(v ExploreView) {
 		<form class="search" action="/stories" method="get" role="search">
 			<div class="field">
 				<label for="q">Buscar</label>
-				<input type="search" id="q" name="q" value={ v.Query } maxlength="200" placeholder="Título o palabras de la sinopsis"/>
+				<div class="search-row">
+					<input
+						type="search"
+						id="q"
+						name="q"
+						value={ v.Query }
+						maxlength="200"
+						placeholder="Título, sinopsis o tags"
+						aria-describedby="q-help"
+					/>
+					<button type="submit">Buscar</button>
+				</div>
+				<small id="q-help" class="hint">
+					Busca todas las palabras, en cualquier orden; primero salen las que las tienen juntas.
+					Usa <code>"comillas"</code> para una frase exacta, <code>OR</code> en mayúsculas para alternativas
+					(<code>perro OR gato</code>) y un guion para excluir (<code>dragón -romance</code>).
+				</small>
 			</div>
-			@genreFilter(v)
-			@components.Select(components.SelectProps{
-				Label:   "Tipo",
-				Name:    "kind",
-				Value:   v.Kind,
-				Options: kindOptions("Todos"),
-			})
-			@components.Field(components.FieldProps{
-				Label: "Con los tags",
-				Name:  "tags",
-				Type:  "text",
-				Value: v.Tags,
-				Attrs: templ.Attributes{"placeholder": "Separados por comas; la historia debe tenerlos todos"},
-			})
-			@components.Field(components.FieldProps{
-				Label: "Sin los tags",
-				Name:  "exclude_tags",
-				Type:  "text",
-				Value: v.ExcludeTags,
-				Attrs: templ.Attributes{"placeholder": "Separados por comas"},
-			})
-			@warningFilter(v)
-			@dateFilter(v)
-			<button type="submit">Buscar</button>
+			<details class="search-filters" open?={ v.FiltersOpen() }>
+				<summary>
+					Filtros
+					if n := v.ActiveFilters(); n > 0 {
+						<span class="badge">{ strconv.Itoa(n) }</span>
+					}
+				</summary>
+				@exploreFilters(v)
+				<button type="submit">Aplicar filtros</button>
+			</details>
 		</form>
 		if len(v.Stories) == 0 {
 			if v.Filtered() {
@@ -65,6 +67,33 @@ templ ExplorePage(v ExploreView) {
 			</nav>
 		}
 	}
+}
+
+// exploreFilters son los filtros de Explorar, dentro del desplegable «Filtros» del buscador.
+templ exploreFilters(v ExploreView) {
+	@genreFilter(v)
+	@components.Select(components.SelectProps{
+		Label:   "Tipo",
+		Name:    "kind",
+		Value:   v.Kind,
+		Options: kindOptions("Todos"),
+	})
+	@components.Field(components.FieldProps{
+		Label: "Con los tags",
+		Name:  "tags",
+		Type:  "text",
+		Value: v.Tags,
+		Attrs: templ.Attributes{"placeholder": "Separados por comas; la historia debe tenerlos todos"},
+	})
+	@components.Field(components.FieldProps{
+		Label: "Sin los tags",
+		Name:  "exclude_tags",
+		Type:  "text",
+		Value: v.ExcludeTags,
+		Attrs: templ.Attributes{"placeholder": "Separados por comas"},
+	})
+	@warningFilter(v)
+	@dateFilter(v)
 }
 
 templ MyStoriesPage(user *auth.User, stories []Story) {

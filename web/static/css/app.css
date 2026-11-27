@@ -69,10 +69,52 @@ body > header nav a:hover {
   color: var(--color-text);
 }
 
-/* Pestaña de la cuenta, a la derecha de la cabecera (el margen automático la empuja). */
-body > header > .user-menu,
-body > header > .guest-links {
+/* Buscador de la cabecera: ocupa el hueco entre las pestañas y la cuenta (su margen automático
+   empuja ambos a la derecha). Por debajo de 10rem de ancho bajaría de fila, así que en pantallas
+   estrechas se queda solo la lupa (ver la media query de 56rem). */
+.header-search {
+  display: flex;
+  flex: 1 1 10rem;
+  align-items: center;
+  gap: 0.4rem;
+  max-width: 24rem;
   margin-left: auto;
+}
+
+.header-search input[type="search"] {
+  flex: 1;
+  min-width: 0;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-full);
+  font-size: 0.95rem;
+}
+
+.header-search button {
+  flex: none;
+  padding: 0.45rem 0.75rem;
+  border: 1px solid var(--color-border);
+  background: var(--color-surface);
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+}
+
+.header-search button:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.header-search .header-search-go {
+  width: 2.3rem;
+  height: 2.3rem;
+  padding: 0;
+}
+
+.header-search-go svg {
+  flex: none;
+  width: 1.1rem;
+  height: 1.1rem;
 }
 
 .guest-links {
@@ -230,12 +272,28 @@ body > header > .guest-links {
   color: var(--color-danger);
 }
 
-/* En pantallas estrechas la pestaña va en la fila del logo y la navegación baja a la siguiente. */
-@media (max-width: 40rem) {
+/* Al estrecharse la pantalla, primero la pestaña de la cuenta se queda solo con la foto, y
+   después el buscador se queda en la lupa, que lleva a Explorar (con el campo vacío). */
+@media (max-width: 60rem) {
   .user-menu-name {
     display: none;
   }
+}
 
+@media (max-width: 56rem) {
+  .header-search input[type="search"],
+  .header-search-filters {
+    display: none;
+  }
+
+  .header-search {
+    flex: none;
+  }
+}
+
+/* En pantallas estrechas la lupa y la cuenta van en la fila del logo y la navegación baja a la
+   siguiente. */
+@media (max-width: 40rem) {
   body > header nav {
     order: 1;
     flex-basis: 100%;
@@ -725,6 +783,7 @@ form[action$="/delete"] button:hover {
 /* Búsqueda */
 
 .search {
+  margin-bottom: 1.5rem;
   padding: 1.25rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -1725,4 +1784,41 @@ a.comment-author:hover {
 /* Comentarios: la foto, pequeña, delante del nombre. */
 .comment-meta .avatar {
   --avatar-size: 1.75rem;
+}
+
+/* Explorar: el campo de búsqueda con su botón, y los filtros en un desplegable. */
+.search-row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.search-row input {
+  flex: 1;
+  min-width: 0;
+}
+
+.search .hint code {
+  padding: 0.05rem 0.3rem;
+  border-radius: var(--radius-sm);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font-size: 0.85em;
+}
+
+.search-filters > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.35rem 0.9rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface-raised);
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search-filters[open] > summary {
+  margin-bottom: 1.25rem;
+  border-color: var(--color-brand-primary);
 }

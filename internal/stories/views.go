@@ -80,6 +80,9 @@ type ExploreView struct {
 	Stories   []Story
 	Page      int
 	HasNext   bool
+	// ShowFilters abre el desplegable de filtros aunque no haya ninguno activo: lo pide el
+	// botón «Filtros» del buscador de la cabecera (?filters=1).
+	ShowFilters bool
 }
 
 // PageURL construye el enlace a otra página conservando la búsqueda y los filtros.
@@ -131,6 +134,24 @@ func (v ExploreView) Filtered() bool {
 	return v.Query != "" || len(v.GenreIDs) > 0 || v.Kind != "" || len(v.ExcludeWarnings) > 0 ||
 		v.Tags != "" || v.ExcludeTags != "" || v.Updated != "" || v.Published != ""
 }
+
+// ActiveFilters cuenta los filtros activos, sin contar la búsqueda: es el número junto a «Filtros».
+func (v ExploreView) ActiveFilters() int {
+	n := len(v.GenreIDs) + len(v.ExcludeWarnings)
+	for _, s := range []string{v.Kind, v.Tags, v.ExcludeTags, v.Updated, v.Published} {
+		if s != "" {
+			n++
+		}
+	}
+	if v.Sort != SortRelevance {
+		n++
+	}
+	return n
+}
+
+// FiltersOpen dice si el desplegable de filtros empieza abierto: si se pidió o si hay alguno
+// activo, para que se vea qué está filtrando los resultados.
+func (v ExploreView) FiltersOpen() bool { return v.ShowFilters || v.ActiveFilters() > 0 }
 
 // Excludes dice si el lector oculta las historias con esa advertencia.
 func (v ExploreView) Excludes(warning string) bool {

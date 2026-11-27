@@ -175,9 +175,24 @@ func saveTags(ctx context.Context, tx pgx.Tx, storyID int64, tags []Tag) error {
 	if _, err := tx.Exec(ctx, `DELETE FROM story_tags WHERE story_id = $1`, storyID); err != nil {
 		return err
 	}
-	if len(tags) == 0 {
-		return nil
+	if len(tags) > 0 {
+		if err := insertTags(ctx, tx, storyID, tags); err != nil {
+			return err
+		}
 	}
+	// stories.tag_names alimenta la búsqueda (columna search). Se toma tags.name y no lo que
+	// escribió el autor, porque un tag que ya existía conserva el nombre de quien lo creó.
+	const q = `
+		UPDATE stories SET tag_names = coalesce((
+			SELECT string_agg(t.name, ' ' ORDER BY st.position)
+			FROM story_tags st JOIN tags t ON t.id = st.tag_id WHERE st.story_id = $1), '')
+		WHERE id = $1`
+	_, err := tx.Exec(ctx, q, storyID)
+	return err
+}
+
+// insertTags crea los tags que no existen y los asocia a la historia en su orden.
+func insertTags(ctx context.Context, tx pgx.Tx, storyID int64, tags []Tag) error {
 	names := make([]string, len(tags))
 	slugs := make([]string, len(tags))
 	for i, t := range tags {
@@ -219,9 +234,10 @@ func (r *StoryRepository) Get(ctx context.Context, id int64) (Story, error) {
 }
 
 // ListPublished devuelve las historias que no son borradores ni están ocultas. Con query busca por texto completo
-// (columna search, configuración spanish) y, para tolerar errores de escritura, por parecido
-// del título con pg_trgm: % compara con el título entero y <% con su palabra más parecida,
-// que funciona mejor con búsquedas cortas. Sin query, ordena por las actualizadas más recientemente.
+// en el título, la sinopsis y los tags (columna search, configuración spanish), con la sintaxis
+// que explica searchQuery. Si la búsqueda no usa operadores, también por parecido del título con
+// pg_trgm, para tolerar errores de escritura: % compara con el título entero y <% con su palabra
+// más parecida, que funciona mejor con búsquedas cortas. Sin query, ordena por las actualizadas más recientemente.
 // Con f.GenreIDs o f.Tags, la historia debe tenerlos todos (en cualquier posición); con
 // f.ExcludeWarnings o f.ExcludeTags, no puede tener ninguno. Los campos vacíos no filtran.
 // f.Sort elige el orden (exploreOrder); el id desempata para que la paginación sea estable.
@@ -230,7 +246,7 @@ func (r *StoryRepository) ListPublished(ctx context.Context, f ExploreFilter, li
 		SELECT ` + storyColumns + ` FROM stories s` + storyJoins + `
 		WHERE s.status <> 'draft' AND s.hidden_at IS NULL
 			AND ($1::text = '' OR s.search @@ websearch_to_tsquery('spanish', $1)
-				OR s.title % $1 OR $1 <% s.title)
+				OR ($11::text <> '' AND (s.title % $11 OR $11 <% s.title)))
 			AND (coalesce(cardinality($2::smallint[]), 0) = 0
 				OR $2::smallint[] <@ ARRAY(SELECT sg.genre_id FROM story_genres sg WHERE sg.story_id = s.id))
 			AND ($5::text = '' OR s.kind = $5)
@@ -245,8 +261,9 @@ func (r *StoryRepository) ListPublished(ctx context.Context, f ExploreFilter, li
 		ORDER BY ` + exploreOrder(f.Sort) + `
 		LIMIT $3 OFFSET $4`
 
-	rows, err := r.db.Query(ctx, q, f.Query, f.GenreIDs, limit, offset, f.Kind, f.ExcludeWarnings, f.Tags, f.ExcludeTags,
-		nullTime(f.UpdatedSince), nullTime(f.PublishedSince))
+	search := parseSearch(f.Query)
+	rows, err := r.db.Query(ctx, q, search.Text, f.GenreIDs, limit, offset, f.Kind, f.ExcludeWarnings, f.Tags, f.ExcludeTags,
+		nullTime(f.UpdatedSince), nullTime(f.PublishedSince), search.Plain)
 	if err != nil {
 		return nil, fmt.Errorf("listar historias: %w", err)
 	}
@@ -258,7 +275,9 @@ func (r *StoryRepository) ListPublished(ctx context.Context, f ExploreFilter, li
 }
 
 // exploreOrder es el ORDER BY de ListPublished. Solo devuelve SQL fijo de este switch, nunca
-// texto del usuario, así que puede concatenarse a la consulta. $1 es la búsqueda.
+// texto del usuario, así que puede concatenarse a la consulta. $1 es la búsqueda (Text) y $11,
+// sus palabras sin operadores (Plain). Por relevancia, las historias con esas palabras juntas y
+// en ese orden ganan un punto entero, más que cualquier ts_rank, así que salen primero.
 func exploreOrder(sort string) string {
 	switch sort {
 	case SortUpdated:
@@ -269,7 +288,9 @@ func exploreOrder(sort string) string {
 		return `s.published_at ASC NULLS LAST, s.id ASC`
 	}
 	return `CASE WHEN $1 = '' THEN 0
-			ELSE ts_rank(s.search, websearch_to_tsquery('spanish', $1)) + word_similarity($1, s.title)
+			ELSE ts_rank(s.search, websearch_to_tsquery('spanish', $1))
+				+ CASE WHEN $11 = '' THEN 0 ELSE word_similarity($11, s.title) END
+				+ CASE WHEN $11 LIKE '% %' AND s.search @@ phraseto_tsquery('spanish', $11) THEN 1 ELSE 0 END
 		END DESC,
 		s.last_chapter_at DESC NULLS LAST,
 		s.id DESC`

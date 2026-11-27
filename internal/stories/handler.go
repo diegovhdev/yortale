@@ -80,6 +80,8 @@ func (h *Handler) Explore(w http.ResponseWriter, r *http.Request) {
 		Query: strings.TrimSpace(q.Get("q")),
 		Kind:  q.Get("kind"),
 		Page:  1,
+		// El botón «Filtros» del buscador de la cabecera envía filters=1.
+		ShowFilters: q.Get("filters") != "",
 	}
 	if runes := []rune(view.Query); len(runes) > 200 {
 		view.Query = string(runes[:200])

@@ -122,6 +122,14 @@ func TestSettingsIntegration(t *testing.T) {
 	if strings.Contains(home, `href="/moderation"`) {
 		t.Error("el menú de un usuario normal enlaza al panel de moderación")
 	}
+	// El buscador de la cabecera va a Explorar; «Filtros» abre allí el desplegable de filtros.
+	wantIn(home, "la cabecera", `class="header-search" action="/stories"`, `name="filters" value="1"`)
+	if strings.Contains(get("/stories?q=perro", token), `<details class="search-filters" open`) {
+		t.Error("los filtros de Explorar se abren sin pedirlo")
+	}
+	wantIn(get("/stories?q=perro&filters=1", token), "Explorar con filters=1", `<details class="search-filters" open`)
+	wantIn(get("/stories?kind=fanfic", token), "Explorar con un filtro activo", `<details class="search-filters" open`)
+
 	if rec := do(httptest.NewRequest(http.MethodGet, "/settings", nil), token, false); rec.Header().Get("Location") != "/settings/profile" {
 		t.Errorf("/settings redirige a %q", rec.Header().Get("Location"))
 	}

@@ -40,7 +40,7 @@ flowchart LR
     lector["«actor»<br/>Lector"]
 
     subgraph sistema["YorTale: lectura y cuenta"]
-        explorar(["Explorar y buscar historias<br/>(texto, géneros, tipo, tags,<br/>advertencias, fechas)"])
+        explorar(["Explorar y buscar historias<br/>(título, sinopsis y tags, desde la cabecera;<br/>géneros, tipo, advertencias y fechas<br/>con «Filtros»)"])
         verHistoria(["Ver una historia"])
         leer(["Leer un capítulo"])
         verTag(["Ver historias de un tag"])
@@ -165,7 +165,7 @@ flowchart LR
 
 | Caso de uso | Actor | Ruta |
 |---|---|---|
-| Explorar y buscar historias | Visitante | `GET /stories` |
+| Explorar y buscar historias (también desde el buscador de la cabecera) | Visitante | `GET /stories?q=…`, `&filters=1` abre los filtros |
 | Ver una historia | Visitante | `GET /stories/{id}/{slug}` |
 | Leer un capítulo (y ver sus comentarios) | Visitante | `GET /stories/{id}/{slug}/chapters/{id}` |
 | Ver historias de un tag | Visitante | `GET /tags/{slug}` |
