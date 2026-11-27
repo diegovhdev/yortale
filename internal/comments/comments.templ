@@ -83,6 +83,7 @@ templ Article(s Scope, c Comment) {
 	} else {
 		<article id={ c.Anchor() } class="comment">
 			<header class="comment-meta">
+				@components.Avatar(c.Avatar())
 				if c.AuthorURL() != "" {
 					<a href={ templ.URL(c.AuthorURL()) } class="comment-author">{ c.AuthorName() }</a>
 				} else {

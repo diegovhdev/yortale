@@ -51,7 +51,7 @@ func (m *memCovers) Delete(_ context.Context, u string) error {
 func TestCoverFormIntegration(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
-	authSvc := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool))
+	authSvc := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool), nil)
 	covers := &memCovers{live: map[string]bool{}}
 	storySvc := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool),
 		stories.NewLanguageRepository(pool), authSvc, covers)

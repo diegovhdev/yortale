@@ -49,8 +49,16 @@ func NewRouter(d Deps) http.Handler {
 	mux.HandleFunc("GET /login", authHandler.ShowLogin)
 	mux.HandleFunc("POST /login", authHandler.Login)
 	mux.HandleFunc("POST /logout", authHandler.Logout)
+	// Configuración de la cuenta: /settings lleva al perfil; la cuenta (username y contraseña)
+	// va en su propia página.
+	mux.Handle("GET /settings", member(authHandler.ShowSettings))
 	mux.Handle("GET /settings/profile", member(authHandler.ShowProfileSettings))
 	mux.Handle("POST /settings/profile", member(authHandler.UpdateProfile))
+	mux.Handle("POST /settings/avatar", member(authHandler.UpdateAvatar))
+	mux.Handle("POST /settings/avatar/delete", member(authHandler.RemoveAvatar))
+	mux.Handle("GET /settings/account", member(authHandler.ShowAccountSettings))
+	mux.Handle("POST /settings/username", member(authHandler.ChangeUsername))
+	mux.Handle("POST /settings/password", member(authHandler.ChangePassword))
 	mux.HandleFunc("GET /users/{username}", storyHandler.AuthorProfile)
 
 	// Historias. La URL canónica es /stories/{id}/{slug}; las rutas fijas como

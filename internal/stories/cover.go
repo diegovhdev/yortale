@@ -1,18 +1,12 @@
 package stories
 
 import (
-	"bytes"
 	"context"
-	"fmt"
-	"image"
-	_ "image/jpeg" // registran los formatos que acepta image.DecodeConfig
-	_ "image/png"
 	"io"
-	"net/http"
 	"strconv"
 
 	"github.com/diegovhdev/yortale/internal/platform/cloudinary"
-	_ "golang.org/x/image/webp"
+	"github.com/diegovhdev/yortale/internal/platform/images"
 )
 
 // CoverStore guarda las imágenes de portada fuera de la base de datos. Lo cumple
@@ -50,11 +44,13 @@ const (
 	coverTones = 6
 )
 
-// coverTypes son los formatos que se aceptan, por su tipo detectado (no por la extensión).
-var coverTypes = map[string]string{"image/jpeg": "JPG", "image/png": "PNG", "image/webp": "WebP"}
+// coverLimits son las condiciones de la imagen de portada.
+var coverLimits = images.Limits{
+	MaxBytes: maxCoverBytes, MinWidth: minCoverWidth, MinHeight: minCoverHeight, MaxPixels: maxCoverPixels,
+}
 
 // coverAccept es el atributo accept del campo de archivo.
-const coverAccept = "image/jpeg,image/png,image/webp"
+const coverAccept = images.Accept
 
 // CoverUpload es la imagen que el autor eligió en el formulario, tal como llega.
 type CoverUpload struct {
@@ -62,37 +58,9 @@ type CoverUpload struct {
 	Size int64
 }
 
-// readCover lee y comprueba la imagen. Devuelve sus bytes, o un mensaje para el autor si no
-// sirve. Se lee entera en memoria porque como mucho pesa maxCoverBytes.
+// readCover lee y comprueba la imagen. Devuelve sus bytes, o un mensaje para el autor si no sirve.
 func readCover(c *CoverUpload) ([]byte, string) {
-	tooBig := fmt.Sprintf("La imagen pesa más de %d MB. Elige una más ligera.", maxCoverBytes>>20)
-	if c.Size > maxCoverBytes {
-		return nil, tooBig
-	}
-	data, err := io.ReadAll(io.LimitReader(c.File, maxCoverBytes+1))
-	switch {
-	case err != nil:
-		return nil, "No pudimos leer la imagen. Vuelve a elegirla."
-	case len(data) > maxCoverBytes:
-		return nil, tooBig
-	case len(data) == 0:
-		return nil, "La imagen está vacía. Elige otra."
-	}
-	if _, ok := coverTypes[http.DetectContentType(data)]; !ok {
-		return nil, "La portada debe ser una imagen JPG, PNG o WebP."
-	}
-	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
-	switch {
-	case err != nil:
-		return nil, "La imagen parece dañada. Prueba a guardarla de nuevo o elige otra."
-	case cfg.Width < minCoverWidth || cfg.Height < minCoverHeight:
-		return nil, fmt.Sprintf("La imagen mide %d × %d píxeles; necesita al menos %d × %d para no verse borrosa.",
-			cfg.Width, cfg.Height, minCoverWidth, minCoverHeight)
-	case cfg.Width*cfg.Height > maxCoverPixels:
-		return nil, fmt.Sprintf("La imagen mide %d × %d píxeles, demasiado. Redúcela a menos de 25 megapíxeles.",
-			cfg.Width, cfg.Height)
-	}
-	return data, ""
+	return images.Read(c.File, c.Size, coverLimits)
 }
 
 // HasCover dice si la historia tiene una portada subida.

@@ -11,6 +11,7 @@ import (
 	"time"
 
 	"github.com/diegovhdev/yortale/internal/platform/httpx"
+	"github.com/diegovhdev/yortale/web/components"
 )
 
 const SessionCookieName = "yortale_session"
@@ -46,7 +47,8 @@ func ClearSessionCookie(w http.ResponseWriter, secure bool) {
 }
 
 // LoadUser lee la cookie de sesión en cada petición y, si es válida,
-// guarda el usuario en el contexto para que los handlers lo usen.
+// guarda el usuario en el contexto para que los handlers lo usen, y su resumen
+// (components.Viewer) para que el Layout pinte la pestaña de la cuenta.
 func LoadUser(auth *Service, secure bool) func(http.Handler) http.Handler {
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -63,7 +65,8 @@ func LoadUser(auth *Service, secure bool) func(http.Handler) http.Handler {
 			case err != nil:
 				slog.Error("cargar sesión", "err", err)
 			default:
-				r = r.WithContext(context.WithValue(r.Context(), ctxKey{}, &user))
+				ctx := context.WithValue(r.Context(), ctxKey{}, &user)
+				r = r.WithContext(components.WithViewer(ctx, user.Viewer()))
 			}
 			next.ServeHTTP(w, r)
 		})

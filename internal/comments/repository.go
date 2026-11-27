@@ -20,7 +20,7 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 // commentColumns espera el comentario como c y su autor como u (LEFT JOIN: la cuenta puede
 // no existir). El texto de un comentario borrado no sale de la base de datos.
 const commentColumns = `c.id, c.story_id, c.chapter_id, c.parent_id, c.user_id,
-	u.username::text, u.display_name,
+	u.username::text, u.display_name, coalesce(u.avatar_url, ''),
 	CASE WHEN c.deleted_at IS NULL THEN c.body ELSE '' END,
 	c.created_at, c.updated_at, c.deleted_at IS NOT NULL`
 
@@ -29,7 +29,7 @@ func scanComment(row pgx.Row) (Comment, error) {
 	var username, displayName *string
 	var chapter *int64 // NULL en los comentarios a la historia, que todavía no existen
 	err := row.Scan(&c.ID, &c.StoryID, &chapter, &c.ParentID, &c.UserID,
-		&username, &displayName, &c.Body, &c.CreatedAt, &c.UpdatedAt, &c.Deleted)
+		&username, &displayName, &c.AvatarURL, &c.Body, &c.CreatedAt, &c.UpdatedAt, &c.Deleted)
 	if chapter != nil {
 		c.ChapterID = *chapter
 	}

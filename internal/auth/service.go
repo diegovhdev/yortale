@@ -9,11 +9,14 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net/mail"
 	"regexp"
 	"strings"
 	"time"
 	"unicode/utf8"
+
+	"github.com/diegovhdev/yortale/internal/platform/images"
 )
 
 // CurrentTermsVersion es la versión vigente de los términos de uso.
@@ -58,26 +61,38 @@ type userStore interface {
 	GetWithPasswordByLogin(ctx context.Context, login string) (User, string, error)
 	GetByUsername(ctx context.Context, username string) (User, error)
 	UpdateProfile(ctx context.Context, id int64, p ProfileParams) (User, error)
+	UpdateUsername(ctx context.Context, id int64, username string) (User, error)
+	PasswordHash(ctx context.Context, id int64) (string, error)
+	UpdatePassword(ctx context.Context, id int64, hash string) error
+	SetAvatar(ctx context.Context, id int64, avatarURL string) (old string, err error)
 }
 
 type sessionStore interface {
 	Create(ctx context.Context, tokenHash string, userID int64, expiresAt time.Time) error
 	GetUser(ctx context.Context, tokenHash string) (User, error)
 	Delete(ctx context.Context, tokenHash string) error
+	DeleteOthers(ctx context.Context, userID int64, keepHash string) error
 	DeleteExpired(ctx context.Context) (int64, error)
 }
 
 type Service struct {
 	users    userStore
 	sessions sessionStore
+	avatars  AvatarStore // nil si no hay servicio de imágenes configurado
 	// Hash de una contraseña falsa. Se usa cuando el usuario no existe para que
 	// el login tarde lo mismo y no revele qué correos están registrados.
 	dummyHash string
 }
 
-func NewService(users userStore, sessions sessionStore) *Service {
-	return &Service{users: users, sessions: sessions, dummyHash: HashPassword("contraseña-que-nadie-usa")}
+// NewService crea el servicio. avatars puede ser nil: entonces no se pueden subir fotos de
+// perfil y todos los usuarios tienen el avatar generado.
+func NewService(users userStore, sessions sessionStore, avatars AvatarStore) *Service {
+	return &Service{users: users, sessions: sessions, avatars: avatars,
+		dummyHash: HashPassword("contraseña-que-nadie-usa")}
 }
+
+// AvatarsEnabled dice si se pueden subir fotos de perfil.
+func (s *Service) AvatarsEnabled() bool { return s.avatars != nil }
 
 type RegisterInput struct {
 	Username        string
@@ -95,16 +110,13 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (User, error) 
 
 	errs := ValidationErrors{}
 	if !usernamePattern.MatchString(in.Username) {
-		errs["username"] = "Usa entre 3 y 30 caracteres: letras, números o guion bajo."
+		errs["username"] = usernameRules
 	}
 	if addr, err := mail.ParseAddress(in.Email); err != nil || addr.Address != in.Email {
 		errs["email"] = "Escribe un correo válido."
 	}
-	switch n := utf8.RuneCountInString(in.Password); {
-	case n < 8:
-		errs["password"] = "La contraseña debe tener al menos 8 caracteres."
-	case n > 128:
-		errs["password"] = "La contraseña no puede tener más de 128 caracteres."
+	if msg := checkPassword(in.Password); msg != "" {
+		errs["password"] = msg
 	}
 	if in.Password != in.PasswordConfirm {
 		errs["password_confirm"] = "Las contraseñas no coinciden."
@@ -131,6 +143,19 @@ func (s *Service) Register(ctx context.Context, in RegisterInput) (User, error) 
 		return User{}, err
 	}
 	return user, nil
+}
+
+const usernameRules = "Usa entre 3 y 30 caracteres: letras, números o guion bajo."
+
+// checkPassword devuelve el problema de una contraseña nueva, o "" si sirve.
+func checkPassword(p string) string {
+	switch n := utf8.RuneCountInString(p); {
+	case n < 8:
+		return "La contraseña debe tener al menos 8 caracteres."
+	case n > 128:
+		return "La contraseña no puede tener más de 128 caracteres."
+	}
+	return ""
 }
 
 // Authenticate comprueba usuario/correo y contraseña.
@@ -195,6 +220,122 @@ func (s *Service) UpdateProfile(ctx context.Context, userID int64, in ProfileInp
 		return User{}, errs
 	}
 	return s.users.UpdateProfile(ctx, userID, p)
+}
+
+// ---------- Foto de perfil ----------
+
+// UpdateAvatar comprueba la foto elegida, la sube y la guarda como foto de perfil del usuario,
+// y borra la que tenía. Devuelve ValidationErrors si la imagen no sirve o no se pudo subir.
+func (s *Service) UpdateAvatar(ctx context.Context, userID int64, up *AvatarUpload) error {
+	if s.avatars == nil {
+		return ValidationErrors{avatarField: "Ahora mismo no se pueden subir fotos de perfil."}
+	}
+	if up == nil {
+		return ValidationErrors{avatarField: "Elige una imagen."}
+	}
+	data, msg := images.Read(up.File, up.Size, avatarLimits)
+	if msg != "" {
+		return ValidationErrors{avatarField: msg}
+	}
+	url, err := s.avatars.Upload(ctx, avatarDir, data, storedAvatarSize, storedAvatarSize)
+	if err != nil {
+		slog.Error("subir foto de perfil", "err", err, "user_id", userID)
+		return ValidationErrors{avatarField: "No pudimos subir la foto. Inténtalo de nuevo en un momento."}
+	}
+	old, err := s.users.SetAvatar(ctx, userID, url)
+	if err != nil {
+		s.deleteAvatar(ctx, url) // no se guardó: que no quede huérfana
+		return err
+	}
+	s.deleteAvatar(ctx, old)
+	return nil
+}
+
+// RemoveAvatar quita la foto de perfil del usuario (vuelve al avatar generado) y la borra.
+func (s *Service) RemoveAvatar(ctx context.Context, userID int64) error {
+	old, err := s.users.SetAvatar(ctx, userID, "")
+	if err != nil {
+		return err
+	}
+	s.deleteAvatar(ctx, old)
+	return nil
+}
+
+// deleteAvatar borra una foto que ya no se usa. Si falla solo se registra: el perfil ya está
+// guardado, y una imagen de más en el servicio no estropea nada.
+func (s *Service) deleteAvatar(ctx context.Context, url string) {
+	if url == "" || s.avatars == nil {
+		return
+	}
+	if err := s.avatars.Delete(ctx, url); err != nil {
+		slog.Error("borrar foto de perfil", "err", err, "url", url)
+	}
+}
+
+// ---------- Cuenta ----------
+
+// ChangeUsername cambia el nombre de usuario. Devuelve ValidationErrors si no es válido o ya
+// lo usa otra cuenta. Escribir el mismo no cambia nada.
+func (s *Service) ChangeUsername(ctx context.Context, user User, username string) (User, error) {
+	username = strings.TrimSpace(username)
+	if !usernamePattern.MatchString(username) {
+		return User{}, ValidationErrors{"username": usernameRules}
+	}
+	if username == user.Username {
+		return user, nil
+	}
+	updated, err := s.users.UpdateUsername(ctx, user.ID, username)
+	if errors.Is(err, ErrUsernameTaken) {
+		return User{}, ValidationErrors{"username": "Ese nombre de usuario ya está en uso."}
+	}
+	return updated, err
+}
+
+// PasswordInput son los campos del formulario para cambiar la contraseña.
+type PasswordInput struct {
+	Current string
+	New     string
+	Confirm string
+}
+
+// ChangePassword cambia la contraseña si la actual es correcta, y cierra las demás sesiones del
+// usuario (todas menos la del token de quien la cambia). Devuelve ValidationErrors si hay errores.
+func (s *Service) ChangePassword(ctx context.Context, userID int64, sessionToken string, in PasswordInput) error {
+	errs := ValidationErrors{}
+	if in.Current == "" {
+		errs["current_password"] = "Escribe tu contraseña actual."
+	}
+	if msg := checkPassword(in.New); msg != "" {
+		errs["new_password"] = msg
+	} else if in.New == in.Current {
+		errs["new_password"] = "La contraseña nueva debe ser distinta de la actual."
+	}
+	if in.New != in.Confirm {
+		errs["new_password_confirm"] = "Las contraseñas no coinciden."
+	}
+	if len(errs) > 0 {
+		return errs
+	}
+
+	hash, err := s.users.PasswordHash(ctx, userID)
+	if err != nil {
+		return err
+	}
+	ok, err := VerifyPassword(in.Current, hash)
+	if err != nil {
+		return fmt.Errorf("verificar contraseña: %w", err)
+	}
+	if !ok {
+		return ValidationErrors{"current_password": "La contraseña actual no es correcta."}
+	}
+	if err := s.users.UpdatePassword(ctx, userID, HashPassword(in.New)); err != nil {
+		return err
+	}
+	// La contraseña ya cambió: si esto falla, las otras sesiones caducarán solas.
+	if err := s.sessions.DeleteOthers(ctx, userID, hashToken(sessionToken)); err != nil {
+		slog.Error("cerrar las otras sesiones", "err", err, "user_id", userID)
+	}
+	return nil
 }
 
 // ---------- Sesiones ----------

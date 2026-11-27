@@ -18,7 +18,7 @@ import (
 func TestMoveChapterHTTPIntegration(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
-	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool))
+	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool), nil)
 	svc := NewService(NewStoryRepository(pool), NewChapterRepository(pool), NewLanguageRepository(pool), users, nil)
 	author := createUser(t, pool, "autora")
 	other := createUser(t, pool, "otra")

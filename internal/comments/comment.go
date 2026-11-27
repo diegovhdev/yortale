@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/diegovhdev/yortale/internal/auth"
+	"github.com/diegovhdev/yortale/web/components"
 )
 
 const (
@@ -30,6 +31,7 @@ type Comment struct {
 	// Username y DisplayName son de quien lo escribió; "" si la cuenta ya no existe.
 	Username    string
 	DisplayName string
+	AvatarURL   string // foto de perfil de quien lo escribió; "" si no tiene
 	Body        string // "" si está borrado
 	CreatedAt   time.Time
 	UpdatedAt   time.Time
@@ -55,6 +57,16 @@ func (c Comment) AuthorURL() string {
 		return ""
 	}
 	return auth.ProfileURL(c.Username)
+}
+
+// Avatar es la foto de perfil de quien lo escribió, para components.Avatar. Es decorativa:
+// el nombre va al lado.
+func (c Comment) Avatar() components.AvatarProps {
+	var seed int64
+	if c.UserID != nil {
+		seed = *c.UserID
+	}
+	return components.AvatarProps{URL: c.AvatarURL, Name: c.AuthorName(), Seed: seed}
 }
 
 func (c Comment) IsReply() bool { return c.ParentID != nil }

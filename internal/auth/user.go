@@ -3,6 +3,8 @@ package auth
 import (
 	"net/url"
 	"time"
+
+	"github.com/diegovhdev/yortale/web/components"
 )
 
 // User es un usuario tal como lo ve el resto de la aplicación.
@@ -13,6 +15,7 @@ type User struct {
 	Email       string
 	DisplayName *string // puede ser NULL en la base de datos
 	Bio         string  // descripción del perfil; "" si no tiene
+	AvatarURL   string  // foto de perfil: el original en Cloudinary; "" si no tiene
 	Role        string  // RoleUser, RoleModerator o RoleAdmin
 	// Suspended dice si la cuenta tiene una suspensión vigente al leerla. SuspendedUntil es
 	// nil si es indefinida; los dos campos de abajo solo tienen sentido con Suspended.
@@ -71,3 +74,16 @@ func (u User) ProfileURL() string { return ProfileURL(u.Username) }
 // ProfileURL construye la dirección del perfil público de un username. La página la sirve
 // el paquete stories, porque muestra las historias del autor.
 func ProfileURL(username string) string { return "/users/" + url.PathEscape(username) }
+
+// Avatar describe su foto de perfil para components.Avatar.
+func (u User) Avatar(large bool) components.AvatarProps {
+	return components.AvatarProps{URL: u.AvatarURL, Name: u.Name(), Seed: u.ID, Large: large}
+}
+
+// Viewer es el resumen del usuario que necesita la cabecera del Layout.
+func (u User) Viewer() *components.Viewer {
+	return &components.Viewer{
+		ID: u.ID, Username: u.Username, Name: u.Name(), ProfileURL: u.ProfileURL(),
+		AvatarURL: u.AvatarURL, IsStaff: u.IsStaff(),
+	}
+}

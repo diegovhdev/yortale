@@ -22,7 +22,7 @@ import (
 func TestLibraryIntegration(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
-	authSvc := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool))
+	authSvc := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool), nil)
 	storySvc := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool),
 		stories.NewLanguageRepository(pool), authSvc, nil)
 	router := NewRouter(Deps{

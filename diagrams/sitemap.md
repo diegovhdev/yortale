@@ -23,7 +23,8 @@ flowchart TD
     subgraph cuenta["Cuenta"]
         register["Crear cuenta<br/>/register"]
         login["Iniciar sesión<br/>/login"]
-        settings["Editar perfil<br/>/settings/profile"]
+        settings["Configuración: perfil y foto<br/>/settings/profile"]
+        settingsAccount["Configuración: cuenta<br/>(usuario y contraseña)<br/>/settings/account"]
     end
 
     subgraph lectura["Lectura"]
@@ -83,6 +84,9 @@ flowchart TD
     home --> register
     home --> settings
     home --> queue
+    settings <--> settingsAccount
+    settings --> author
+    author --> settings
     home -. pie de página .-> terms
     home -. pie de página .-> privacy
 
@@ -133,7 +137,7 @@ flowchart TD
     classDef admin fill:#ece4f7,stroke:#6c4fa3,color:#2a1d45
 
     class home,register,login,explore,story,chapter,tag,author,terms,privacy publico
-    class settings,library,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
+    class settings,settingsAccount,library,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
     class editStory,deleteStory,newChapter,editChapter,deleteChapter autor
     class queue,modLog,modStory,modUser moderacion
     class genres,editGenre,languages,editLanguage admin
@@ -141,8 +145,13 @@ flowchart TD
 
 Notas:
 
-- La cabecera de todas las páginas enlaza a Inicio, Explorar, Biblioteca, Escribir (`/stories/new`) y Mis historias,
-  y el pie a Términos y Privacidad. No se dibujan esas flechas desde cada página para que el diagrama se lea.
+- La cabecera de todas las páginas enlaza a Inicio, Explorar, Biblioteca y Escribir (`/stories/new`),
+  y el pie a Términos y Privacidad. A la derecha de la cabecera, los visitantes ven Iniciar sesión y Crear
+  cuenta; con sesión, la pestaña de la cuenta abre un menú con su perfil público, Mis historias,
+  Configuración, el panel de moderación (solo moderación) y Cerrar sesión. No se dibujan
+  esas flechas desde cada página para que el diagrama se lea.
+- `/settings` no es una página: redirige a `/settings/profile`. Las dos páginas de configuración se enlazan
+  entre sí con pestañas.
 - Editar y borrar un comentario tienen página propia solo para quien navega sin JavaScript; con htmx se
   hacen dentro del capítulo. Borrar un comentario lo puede hacer quien lo escribió, el autor de la historia
   o la moderación.

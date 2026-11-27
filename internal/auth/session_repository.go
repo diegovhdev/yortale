@@ -54,6 +54,16 @@ func (r *SessionRepository) Delete(ctx context.Context, tokenHash string) error 
 	return nil
 }
 
+// DeleteOthers borra las sesiones del usuario salvo la de keepHash: al cambiar la contraseña se
+// cierran las de los demás dispositivos, por si alguien más la conocía.
+func (r *SessionRepository) DeleteOthers(ctx context.Context, userID int64, keepHash string) error {
+	const q = `DELETE FROM sessions WHERE user_id = $1 AND token_hash <> $2`
+	if _, err := r.db.Exec(ctx, q, userID, keepHash); err != nil {
+		return fmt.Errorf("cerrar las otras sesiones: %w", err)
+	}
+	return nil
+}
+
 // DeleteExpired limpia las sesiones vencidas y devuelve cuántas borró.
 func (r *SessionRepository) DeleteExpired(ctx context.Context) (int64, error) {
 	tag, err := r.db.Exec(ctx, `DELETE FROM sessions WHERE expires_at <= now()`)

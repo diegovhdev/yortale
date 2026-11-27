@@ -52,6 +52,11 @@ flowchart LR
 
         logout(["Cerrar sesión"])
         editarPerfil(["Editar su perfil<br/>(nombre y descripción)"])
+        foto(["Subir, cambiar o quitar<br/>su foto de perfil"])
+        cambiarUsername(["Cambiar su nombre<br/>de usuario"])
+        cambiarPassword(["Cambiar su contraseña"])
+        verificarPassword(["Confirmar la contraseña actual"])
+        cerrarOtras(["Cerrar las sesiones<br/>de otros dispositivos"])
         progreso(["Registrar el progreso<br/>de lectura"])
         comentar(["Comentar un capítulo"])
         responder(["Responder a un comentario"])
@@ -63,13 +68,16 @@ flowchart LR
     end
 
     visitante --- explorar & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
-    lector --- logout & editarPerfil & comentar & editarComentario & guardar & biblioteca & seguir & reportar
+    lector --- logout & editarPerfil & foto & cambiarUsername & cambiarPassword
+    lector --- comentar & editarComentario & guardar & biblioteca & seguir & reportar
 
     leer -.->|"«include»"| verComentarios
     leer -.->|"«include» si hay sesión"| progreso
     responder -.->|"«extend»"| comentar
     seguir -.->|"«include»"| progreso
     biblioteca -.->|"«include»"| progreso
+    cambiarPassword -.->|"«include»"| verificarPassword
+    cambiarPassword -.->|"«include»"| cerrarOtras
 ```
 
 ## Escritura
@@ -165,7 +173,10 @@ flowchart LR
 | Consultar términos y privacidad | Visitante | `GET /terms`, `GET /privacy` |
 | Crear una cuenta | Visitante | `/register` |
 | Iniciar y cerrar sesión | Visitante / Lector | `/login`, `POST /logout` |
-| Editar su perfil | Lector | `/settings/profile` |
+| Editar su perfil (nombre y descripción) | Lector | `/settings/profile` |
+| Subir, cambiar o quitar su foto de perfil | Lector | `POST /settings/avatar`, `POST /settings/avatar/delete` |
+| Cambiar su nombre de usuario | Lector | `/settings/account`, `POST /settings/username` |
+| Cambiar su contraseña (pide la actual) | Lector | `/settings/account`, `POST /settings/password` |
 | Comentar o responder | Lector | `POST /chapters/{id}/comments` |
 | Editar o borrar su comentario | Lector | `/comments/{id}/edit`, `/comments/{id}/delete` |
 | Añadir o quitar de su biblioteca | Lector | `POST /stories/{id}/library`, `…/library/remove` |

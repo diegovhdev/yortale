@@ -69,6 +69,205 @@ body > header nav a:hover {
   color: var(--color-text);
 }
 
+/* Pestaña de la cuenta, a la derecha de la cabecera (el margen automático la empuja). */
+body > header > .user-menu,
+body > header > .guest-links {
+  margin-left: auto;
+}
+
+.guest-links {
+  display: flex;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.guest-links a {
+  padding: 0.4rem 0.85rem;
+  border-radius: var(--radius-full);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.guest-links a:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.guest-links a:last-child {
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+}
+
+.guest-links a:last-child:hover {
+  background: var(--color-brand-primary-hover);
+}
+
+.user-menu {
+  position: relative;
+}
+
+.user-menu > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.25rem 0.75rem 0.25rem 0.25rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  background: var(--color-surface);
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.user-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Flecha que gira al abrir el menú. */
+.user-menu > summary::after {
+  content: "";
+  width: 0.45rem;
+  height: 0.45rem;
+  margin-left: 0.1rem;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.user-menu[open] > summary::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.user-menu > summary:hover,
+.user-menu[open] > summary {
+  border-color: var(--color-border-strong);
+  background: var(--color-surface-raised);
+}
+
+.user-menu-name {
+  max-width: 12rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-menu-panel {
+  position: absolute;
+  top: calc(100% + 0.5rem);
+  right: 0;
+  z-index: 20;
+  width: max-content;
+  min-width: 15rem;
+  max-width: min(20rem, 100vw - 2rem);
+  padding: 0.4rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card), 0 16px 40px -16px oklch(0 0 0 / 0.7);
+}
+
+.user-menu-panel ul {
+  margin: 0;
+  padding: 0.35rem 0;
+  border-block: 1px solid var(--color-border);
+  list-style: none;
+}
+
+.user-menu-panel a,
+.user-menu-panel button {
+  display: block;
+  width: 100%;
+  padding: 0.5rem 0.75rem;
+  border: 0;
+  border-radius: var(--radius-md);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-align: left;
+  text-decoration: none;
+}
+
+.user-menu-panel a:hover,
+.user-menu-panel button:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.user-menu-panel .user-menu-who {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.35rem;
+  margin-bottom: 0.35rem;
+}
+
+.user-menu-who .handle {
+  margin-left: 0;
+}
+
+.user-menu-who small {
+  flex-basis: 100%;
+  color: var(--color-text-subtle);
+  font-size: 0.8rem;
+}
+
+.user-menu-panel form {
+  margin-top: 0.35rem;
+}
+
+.user-menu-panel button {
+  color: var(--color-danger);
+}
+
+.user-menu-panel button:hover {
+  color: var(--color-danger);
+}
+
+/* En pantallas estrechas la pestaña va en la fila del logo y la navegación baja a la siguiente. */
+@media (max-width: 40rem) {
+  .user-menu-name {
+    display: none;
+  }
+
+  body > header nav {
+    order: 1;
+    flex-basis: 100%;
+  }
+}
+
+/* Fotos de perfil: la subida (un cuadrado recortado por Cloudinary) o la inicial sobre un
+   degradado de las portadas generadas (cover-tone-N). */
+.avatar {
+  --avatar-size: 2rem;
+  flex: none;
+  width: var(--avatar-size);
+  height: var(--avatar-size);
+  border-radius: 50%;
+  object-fit: cover;
+  background: var(--color-surface-raised);
+}
+
+.avatar-lg {
+  --avatar-size: 8rem;
+}
+
+.avatar-generated {
+  display: inline-grid;
+  place-items: center;
+  background: linear-gradient(135deg, var(--cover-from), var(--cover-to));
+  color: var(--color-cover-text);
+  font-size: calc(var(--avatar-size) * 0.45);
+  font-weight: 700;
+  line-height: 1;
+}
+
 main {
   flex: 1;
   width: min(100% - 2rem, var(--content-width));
@@ -200,14 +399,12 @@ p.error {
 }
 
 /* Botones secundarios y de peligro. */
-form[action="/logout"] button,
 .actions button {
   background: var(--color-surface-raised);
   border-color: var(--color-border);
   color: var(--color-text);
 }
 
-form[action="/logout"] button:hover,
 .actions button:hover {
   background: var(--color-umber-700);
 }
@@ -573,7 +770,7 @@ form[action$="/delete"] button:hover {
 /* Página de una historia y perfil de autor */
 
 .story-header h1 + p,
-.author-profile > h1 + p {
+.author-heading h1 + p {
   color: var(--color-text-muted);
 }
 
@@ -1213,7 +1410,7 @@ form[action$="/suspend"] button:hover {
 .comment-meta {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
+  align-items: center;
   gap: 0.5rem;
   margin-bottom: 0.4rem;
   color: var(--color-text-muted);
@@ -1447,4 +1644,85 @@ a.comment-author:hover {
 
 .continue-cover {
   display: block;
+}
+
+/* Configuración: pestañas Perfil / Cuenta. */
+.settings-nav {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 1.5rem;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.settings-nav a {
+  margin-bottom: -1px;
+  padding: 0.5rem 1rem;
+  border-bottom: 2px solid transparent;
+  color: var(--color-text-muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.settings-nav a:hover {
+  color: var(--color-text);
+}
+
+.settings-nav a[aria-current="page"] {
+  border-bottom-color: var(--color-brand-primary);
+  color: var(--color-text);
+}
+
+/* Foto de perfil en la configuración: la actual (o la vista previa) y los controles. */
+.avatar-field {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.25rem 1.5rem;
+  align-items: flex-start;
+}
+
+.avatar-field-controls {
+  display: flex;
+  flex: 1 1 16rem;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+.avatar-field-controls label {
+  font-weight: 600;
+}
+
+.avatar-field-controls p {
+  margin: 0.25rem 0 0;
+}
+
+#avatar-form .notice {
+  margin-top: 0;
+}
+
+.avatar-remove {
+  margin: -0.5rem 0 2rem;
+}
+
+.avatar-remove button {
+  padding: 0.4rem 1rem;
+  font-size: 0.875rem;
+}
+
+/* Perfil público: la foto junto al nombre. */
+.author-heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 1.5rem;
+  align-items: center;
+  /* Separa la cabecera del perfil de lo que va debajo (la descripción o el aviso de añadirla). */
+  margin-bottom: 1.5rem;
+}
+
+.author-heading h1 {
+  margin-bottom: 0.25rem;
+}
+
+/* Comentarios: la foto, pequeña, delante del nombre. */
+.comment-meta .avatar {
+  --avatar-size: 1.75rem;
 }

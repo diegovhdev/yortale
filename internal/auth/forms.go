@@ -32,3 +32,35 @@ type LoginForm struct {
 	Next    string // ruta a la que volver tras iniciar sesión; siempre pasa por SafeNext
 	General string
 }
+
+// AvatarForm es el formulario de la foto de perfil, en la página de configuración del perfil.
+type AvatarForm struct {
+	User    User   // para mostrar la foto actual
+	Enabled bool   // hay servicio de imágenes: se pueden subir fotos
+	Error   string // error del campo de archivo
+	General string
+	Notice  string // confirmación tras guardar
+}
+
+// HasAvatar dice si el usuario tiene una foto subida (y por tanto se puede quitar).
+func (f AvatarForm) HasAvatar() bool { return f.User.AvatarURL != "" }
+
+// UsernameForm es el formulario para cambiar el nombre de usuario.
+type UsernameForm struct {
+	Current  string // el username que tiene ahora
+	Username string // lo que escribió
+	Errors   map[string]string
+	General  string
+	Notice   string
+}
+
+func newUsernameForm(u User) UsernameForm {
+	return UsernameForm{Current: u.Username, Username: u.Username}
+}
+
+// PasswordForm es el formulario para cambiar la contraseña. Las contraseñas nunca se devuelven.
+type PasswordForm struct {
+	Errors  map[string]string
+	General string
+	Notice  string
+}

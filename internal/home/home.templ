@@ -17,7 +17,7 @@ templ HomePage(v View) {
 				<a href="/stories">Explorar</a>
 				<a href="/my/stories">Mis historias</a>
 				<a href={ templ.URL(v.User.ProfileURL()) }>Mi perfil público</a>
-				<a href="/settings/profile">Editar perfil</a>
+				<a href="/settings">Configuración</a>
 				if v.User.IsStaff() {
 					<a href="/moderation">Panel de moderación</a>
 				}
@@ -41,10 +41,5 @@ templ HomePage(v View) {
 				<p><a href="/stories?sort=updated">Ver más</a></p>
 			}
 		</section>
-		if v.User != nil {
-			<form action="/logout" method="post">
-				<button type="submit">Cerrar sesión</button>
-			</form>
-		}
 	}
 }

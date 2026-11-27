@@ -49,13 +49,13 @@ func run() error {
 	defer pool.Close()
 
 	// Repositorios -> servicios -> router
-	users := auth.NewUserRepository(pool)
-	sessions := auth.NewSessionRepository(pool)
-	authService := auth.NewService(users, sessions)
-	covers, err := coverStore(cfg)
+	covers, avatars, err := imageStores(cfg)
 	if err != nil {
 		return err
 	}
+	users := auth.NewUserRepository(pool)
+	sessions := auth.NewSessionRepository(pool)
+	authService := auth.NewService(users, sessions, avatars)
 	storyService := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), authService, covers)
 	commentService := comments.NewService(comments.NewRepository(pool), storyService)
 	libraryService := library.NewService(library.NewRepository(pool), storyService)
@@ -101,19 +101,19 @@ func run() error {
 	return srv.Shutdown(shutdownCtx)
 }
 
-// coverStore crea el cliente de Cloudinary para las portadas. Sin CLOUDINARY_URL devuelve nil
-// (una interfaz nil, no un puntero nil dentro de ella): la aplicación funciona, pero no deja
-// subir portadas.
-func coverStore(cfg config.Config) (stories.CoverStore, error) {
+// imageStores crea el cliente de Cloudinary para las portadas y las fotos de perfil. Sin
+// CLOUDINARY_URL devuelve nil en las dos (interfaces nil, no un puntero nil dentro de ellas): la
+// aplicación funciona, pero no deja subir imágenes.
+func imageStores(cfg config.Config) (stories.CoverStore, auth.AvatarStore, error) {
 	if cfg.CloudinaryURL == "" {
-		slog.Warn("falta CLOUDINARY_URL: no se podrán subir portadas")
-		return nil, nil
+		slog.Warn("falta CLOUDINARY_URL: no se podrán subir portadas ni fotos de perfil")
+		return nil, nil, nil
 	}
 	client, err := cloudinary.New(cfg.CloudinaryURL, cfg.CloudinaryFolder)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
-	return client, nil
+	return client, client, nil
 }
 
 // cleanupSessions borra cada hora las sesiones expiradas.

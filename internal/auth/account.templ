@@ -1,0 +1,101 @@
+package auth
+
+import "github.com/diegovhdev/yortale/web/components"
+
+// AccountSettingsPage es la configuración de la cuenta: el nombre de usuario y la contraseña,
+// cada uno en su formulario.
+templ AccountSettingsPage(u UsernameForm, p PasswordForm) {
+	@components.Layout("Configuración de la cuenta") {
+		<h1>Configuración</h1>
+		@settingsNav("account")
+		<h2>Nombre de usuario</h2>
+		@UsernameFormFragment(u)
+		<h2>Contraseña</h2>
+		@PasswordFormFragment(p)
+	}
+}
+
+// UsernameFormFragment es el formulario para cambiar el nombre de usuario.
+templ UsernameFormFragment(f UsernameForm) {
+	<form
+		id="username-form"
+		action="/settings/username"
+		method="post"
+		hx-post="/settings/username"
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disable="find button"
+	>
+		if f.General != "" {
+			<p class="error" role="alert">{ f.General }</p>
+		}
+		if f.Notice != "" {
+			<p class="notice" role="status">{ f.Notice }</p>
+		}
+		@components.Field(components.FieldProps{
+			Label:        "Nombre de usuario",
+			Name:         "username",
+			Type:         "text",
+			Value:        f.Username,
+			Error:        f.Errors["username"],
+			Autocomplete: "username",
+			Required:     true,
+			Attrs:        templ.Attributes{"minlength": "3", "maxlength": "30", "pattern": "[A-Za-z0-9_]+"},
+		})
+		<small>
+			Tu perfil está en { ProfileURL(f.Current) }. Si cambias el nombre, la dirección cambia con él: los
+			enlaces a la anterior dejarán de funcionar y otra persona podrá usar tu nombre actual.
+		</small>
+		<button type="submit">Cambiar nombre de usuario</button>
+		<span class="htmx-indicator">Guardando…</span>
+	</form>
+}
+
+// PasswordFormFragment es el formulario para cambiar la contraseña. Pide la actual, y las
+// contraseñas nunca se devuelven al navegador, ni siquiera cuando hay errores.
+templ PasswordFormFragment(f PasswordForm) {
+	<form
+		id="password-form"
+		action="/settings/password"
+		method="post"
+		hx-post="/settings/password"
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disable="find button"
+	>
+		if f.General != "" {
+			<p class="error" role="alert">{ f.General }</p>
+		}
+		if f.Notice != "" {
+			<p class="notice" role="status">{ f.Notice }</p>
+		}
+		@components.Field(components.FieldProps{
+			Label:        "Contraseña actual",
+			Name:         "current_password",
+			Type:         "password",
+			Error:        f.Errors["current_password"],
+			Autocomplete: "current-password",
+			Required:     true,
+		})
+		@components.Field(components.FieldProps{
+			Label:        "Contraseña nueva",
+			Name:         "new_password",
+			Type:         "password",
+			Error:        f.Errors["new_password"],
+			Autocomplete: "new-password",
+			Required:     true,
+			Attrs:        templ.Attributes{"minlength": "8", "maxlength": "128"},
+		})
+		@components.Field(components.FieldProps{
+			Label:        "Confirmar la contraseña nueva",
+			Name:         "new_password_confirm",
+			Type:         "password",
+			Error:        f.Errors["new_password_confirm"],
+			Autocomplete: "new-password",
+			Required:     true,
+		})
+		<small>Al cambiarla se cerrará la sesión en tus otros dispositivos; en este seguirás dentro.</small>
+		<button type="submit">Cambiar contraseña</button>
+		<span class="htmx-indicator">Guardando…</span>
+	</form>
+}

@@ -8,12 +8,17 @@ import (
 templ AuthorPage(v AuthorView) {
 	@components.Layout(v.Author.Name()) {
 		<section class="author-profile">
-			<h1>{ v.Author.Name() }</h1>
-			<p class="meta">
-				{ "@" + v.Author.Username } · se unió el { formatDate(v.Author.CreatedAt) } ·
-				{ plural(int64(len(v.Stories)), "historia publicada", "historias publicadas") } ·
-				{ plural(v.TotalReads, "lector", "lectores") }
-			</p>
+			<div class="author-heading">
+				@components.Avatar(v.Author.Avatar(true))
+				<div>
+					<h1>{ v.Author.Name() }</h1>
+					<p class="meta">
+						{ "@" + v.Author.Username } · se unió el { formatDate(v.Author.CreatedAt) } ·
+						{ plural(int64(len(v.Stories)), "historia publicada", "historias publicadas") } ·
+						{ plural(v.TotalReads, "lector", "lectores") }
+					</p>
+				</div>
+			</div>
 			if v.Author.Bio != "" {
 				<div class="bio">
 					for _, p := range paragraphs(v.Author.Bio) {
@@ -25,7 +30,7 @@ templ AuthorPage(v AuthorView) {
 			}
 			if v.IsOwner {
 				<p class="actions">
-					<a href="/settings/profile">Editar perfil</a>
+					<a href="/settings/profile">Editar perfil y foto</a>
 					<a href="/my/stories">Mis historias (incluye borradores)</a>
 				</p>
 			}

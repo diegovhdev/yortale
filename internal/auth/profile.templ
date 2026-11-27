@@ -6,12 +6,123 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-templ ProfileSettingsPage(f ProfileForm) {
-	@components.Layout("Editar perfil") {
-		<h1>Editar perfil</h1>
+// settingsNav son las pestañas de la configuración: current es "profile" o "account".
+templ settingsNav(current string) {
+	<nav class="settings-nav" aria-label="Secciones de la configuración">
+		<a
+			href="/settings/profile"
+			if current == "profile" {
+				aria-current="page"
+			}
+		>Perfil</a>
+		<a
+			href="/settings/account"
+			if current == "account" {
+				aria-current="page"
+			}
+		>Cuenta</a>
+	</nav>
+}
+
+// ProfileSettingsPage es la configuración del perfil: la foto y lo que se ve en el perfil público.
+// Cada parte es un formulario aparte, que htmx reemplaza por separado si tiene errores. Quitar la
+// foto es otro formulario, fuera de avatar-form, porque un formulario no puede ir dentro de otro.
+templ ProfileSettingsPage(a AvatarForm, f ProfileForm) {
+	@components.Layout("Configuración del perfil") {
+		<h1>Configuración</h1>
+		@settingsNav("profile")
+		<h2>Foto de perfil</h2>
+		@AvatarFormFragment(a)
+		if a.HasAvatar() {
+			<form class="avatar-remove" action="/settings/avatar/delete" method="post">
+				<button type="submit">Quitar mi foto de perfil</button>
+			</form>
+		}
+		<h2>Perfil público</h2>
 		<p>Esto es lo que verán los lectores en <a href={ templ.URL(f.ProfileURL) }>tu perfil público</a>.</p>
 		@ProfileFormFragment(f)
 	}
+}
+
+// AvatarFormFragment es el formulario de la foto de perfil. Sin JS es un campo de archivo; con JS,
+// el componente avatarPicker de Alpine (web/static/js/avatar-picker.js) muestra la imagen elegida
+// antes de subirla y rechaza al momento las que pesan demasiado. Lleva enctype multipart porque
+// envía un archivo; htmx lo respeta.
+templ AvatarFormFragment(f AvatarForm) {
+	<form
+		id="avatar-form"
+		action="/settings/avatar"
+		method="post"
+		enctype="multipart/form-data"
+		hx-post="/settings/avatar"
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disable="find button"
+		x-data="avatarPicker"
+		data-max-bytes={ strconv.Itoa(maxAvatarBytes) }
+	>
+		if f.General != "" {
+			<p class="error" role="alert">{ f.General }</p>
+		}
+		if f.Notice != "" {
+			<p class="notice" role="status">{ f.Notice }</p>
+		}
+		<div class="avatar-field">
+			<div class="avatar-field-preview">
+				<template x-if="preview">
+					<img class="avatar avatar-lg" :src="preview" alt="Vista previa de la foto elegida"/>
+				</template>
+				<div :hidden="preview">
+					@components.Avatar(currentAvatar(f.User))
+				</div>
+			</div>
+			<div class="avatar-field-controls">
+				if f.Enabled {
+					<label for={ avatarField }>
+						if f.HasAvatar() {
+							Cambiar la foto
+						} else {
+							Elegir una foto
+						}
+					</label>
+					<input
+						type="file"
+						id={ avatarField }
+						name={ avatarField }
+						accept={ avatarAccept }
+						required
+						@change="changed($event)"
+						if f.Error != "" {
+							aria-invalid="true"
+							aria-describedby="avatar-error"
+						}
+					/>
+					<small class="hint">
+						JPG, PNG o WebP de hasta { strconv.Itoa(maxAvatarBytes>>20) } MB y de al menos
+						{ strconv.Itoa(minAvatarSize) } × { strconv.Itoa(minAvatarSize) } píxeles. Se muestra en un
+						círculo; si no es cuadrada, se recorta centrándola en la cara.
+					</small>
+					<small class="error" role="status" x-cloak x-show="problem" x-text="problem"></small>
+					if f.Error != "" {
+						<small id="avatar-error" class="error">{ f.Error }</small>
+					}
+					<p>
+						<button type="submit">Guardar foto</button>
+						<span class="htmx-indicator">Subiendo…</span>
+					</p>
+				} else {
+					<p class="hint">Ahora mismo no se pueden subir fotos de perfil.</p>
+				}
+			</div>
+		</div>
+	</form>
+}
+
+// currentAvatar es la foto actual en grande, con texto alternativo porque aquí no hay un nombre al lado.
+func currentAvatar(u User) components.AvatarProps {
+	p := u.Avatar(true)
+	p.Alt = "Tu foto de perfil actual"
+	return p
 }
 
 // ProfileFormFragment es solo el formulario; htmx lo reemplaza completo si hay errores.

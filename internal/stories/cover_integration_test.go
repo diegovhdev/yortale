@@ -16,7 +16,7 @@ import (
 func TestCoversIntegration(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
-	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool))
+	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool), nil)
 	covers := newFakeCovers()
 	svc := NewService(NewStoryRepository(pool), NewChapterRepository(pool), NewLanguageRepository(pool), users, covers)
 	author := createUser(t, pool, "ilustradora")

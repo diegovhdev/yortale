@@ -27,7 +27,7 @@ flowchart LR
     subgraph externos["Servicios externos"]
         neon[("PostgreSQL en Neon<br/>pgx/v5")]
         cdnApi["Cloudinary<br/>Upload API (REST)"]
-        cdn["Cloudinary CDN<br/>cover_sm / cover_lg, f_auto"]
+        cdn["Cloudinary CDN<br/>cover_sm / cover_lg,<br/>avatar_sm / avatar_lg, f_auto"]
     end
 
     html -- "GET / POST" --> mux
@@ -37,22 +37,23 @@ flowchart LR
     features --> templ
     templ -- "página completa o fragmento" --> html
     features -- "SQL" --> neon
-    features -- "subir y borrar portadas" --> cdnApi
-    html -- "imágenes de portada" --> cdn
+    features -- "subir y borrar portadas<br/>y fotos de perfil" --> cdnApi
+    html -- "portadas y fotos de perfil" --> cdn
     cdnApi -.-|"originales"| cdn
 ```
 
 - **Navegador.** Recibe HTML ya renderizado. htmx envía los formularios y sustituye solo el fragmento que
-  cambia; Alpine.js da interactividad local (selector de géneros y tags, vista previa de portada,
-  reordenar capítulos). Sin JavaScript, los mismos formularios hacen un POST normal y una redirección 303.
+  cambia; Alpine.js da interactividad local (selector de géneros y tags, vista previa de portada y de
+  foto de perfil, reordenar capítulos, cerrar el menú de la cuenta). Sin JavaScript, los mismos formularios hacen un POST normal y una redirección 303.
 - **Servidor Go.** Un único proceso con la librería estándar (`net/http`, sin framework). Los archivos
   estáticos van dentro del binario (`go:embed`) y se sirven fuera de la cadena de sesión.
 - **PostgreSQL (Neon).** Única fuente de datos. La búsqueda usa `tsvector` y `pg_trgm` de PostgreSQL, sin
   motor de búsqueda aparte. El esquema está en [`db/schema.sql`](../db/schema.sql) y el modelo relacional en
   [`er.md`](er.md).
-- **Cloudinary.** El servidor sube y borra las portadas con su API REST. Las páginas enlazan directamente a
-  la CDN de Cloudinary, que entrega cada tamaño en el formato que acepte el navegador; las imágenes no pasan
-  por el servidor. Sin `CLOUDINARY_URL`, la aplicación funciona con portadas generadas.
+- **Cloudinary.** El servidor sube y borra las portadas y las fotos de perfil con su API REST. Las páginas
+  enlazan directamente a la CDN de Cloudinary, que entrega cada tamaño en el formato que acepte el navegador;
+  las imágenes no pasan por el servidor. Sin `CLOUDINARY_URL`, la aplicación funciona con portadas y avatares
+  generados.
 
 ## Recorrido de una petición
 
@@ -105,8 +106,8 @@ flowchart TB
     end
 
     subgraph plat["Compartido sin lógica de negocio"]
-        platform["internal/platform<br/>config, database, httpx,<br/>middleware, cloudinary"]
-        web["web<br/>components (Layout, Field)<br/>y static"]
+        platform["internal/platform<br/>config, database, httpx,<br/>middleware, cloudinary, images"]
+        web["web<br/>components (Layout, Field, Avatar)<br/>y static"]
     end
 
     main --> server
@@ -124,6 +125,7 @@ flowchart TB
     auth -. "*auth.Service implementa<br/>el authorStore de stories" .-> stories
 
     feat --> platform & web
+    web --> platform
 ```
 
 - Las flechas continuas son imports. Van siempre hacia abajo: `auth` no importa ninguna feature, y
@@ -132,6 +134,9 @@ flowchart TB
   el botón de biblioteca bajo cada capítulo, pero no puede importar `comments` ni `library` (que ya lo
   importan a él): declara una interfaz pequeña y `main.go`/`routes.go` le pasan la implementación. Del mismo
   modo, `stories` busca autores a través de una interfaz que cumple `*auth.Service`.
+- `web/components` no puede importar `auth` (es `auth` quien lo importa), así que el `Layout` no conoce
+  `auth.User`: `auth.LoadUser` guarda además en el contexto un `components.Viewer` (nombre, foto, si es del
+  equipo de moderación) y el `Layout` lo lee para dibujar la pestaña de la cuenta.
 - `moderation` escribe directamente las columnas de moderación de otras tablas (`stories.hidden_*`,
   `users.suspended_*`, `users.role`) para que el cambio y su registro en `moderation_actions` vayan en
   la misma transacción.

@@ -28,7 +28,7 @@ const testSynopsis = "Un dragón\r\nque vuela sobre las montañas del norte busc
 func TestStoriesIntegration(t *testing.T) {
 	pool := dbtest.New(t)
 	ctx := context.Background()
-	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool))
+	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool), nil)
 	svc := NewService(NewStoryRepository(pool), NewChapterRepository(pool), NewLanguageRepository(pool), users, nil)
 	author := createUser(t, pool, "autora")
 	reader := createUser(t, pool, "lector")
