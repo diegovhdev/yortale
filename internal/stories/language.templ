@@ -9,7 +9,7 @@ import (
 // LanguagesPage es la página de administración de idiomas: todos, activos o no, y el
 // formulario para agregar uno nuevo.
 templ LanguagesPage(langs []Language, f LanguageForm) {
-	@components.Layout("Idiomas") {
+	@components.FocusLayout("Idiomas") {
 		<h1>Idiomas</h1>
 		@adminNav()
 		<p class="hint">
@@ -49,7 +49,7 @@ templ LanguagesPage(langs []Language, f LanguageForm) {
 
 // EditLanguagePage es la página para renombrar un idioma o activarlo y desactivarlo.
 templ EditLanguagePage(f LanguageForm) {
-	@components.Layout("Editar idioma") {
+	@components.FocusLayout("Editar idioma") {
 		<h1>Editar idioma <code>{ f.Code }</code></h1>
 		@LanguageFormFragment(f)
 	}

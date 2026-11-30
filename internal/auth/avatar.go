@@ -31,7 +31,7 @@ const (
 	minAvatarSize   = 128
 	maxAvatarPixels = 25_000_000
 	// El original se guarda reducido a storedAvatarSize como mucho por lado, sin recortarlo:
-	// avatar_sm y avatar_lg recortan el cuadrado centrado en la cara (g_face).
+	// avatar_sm, avatar_md y avatar_lg recortan el cuadrado centrado en la cara (g_face).
 	storedAvatarSize = 800
 )
 

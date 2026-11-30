@@ -41,6 +41,7 @@ flowchart LR
 
     subgraph sistema["YorTale: lectura y cuenta"]
         explorar(["Explorar y buscar historias<br/>(título, sinopsis y tags, desde la cabecera;<br/>géneros, tipo, advertencias y fechas<br/>con «Filtros»)"])
+        novedades(["Ver las novedades<br/>(columna lateral)"])
         verHistoria(["Ver una historia"])
         leer(["Leer un capítulo"])
         verTag(["Ver historias de un tag"])
@@ -63,11 +64,11 @@ flowchart LR
         editarComentario(["Editar o borrar<br/>su comentario"])
         guardar(["Añadir o quitar una historia<br/>de su biblioteca"])
         biblioteca(["Ver su biblioteca<br/>(sin leer y nuevos)"])
-        seguir(["Seguir leyendo<br/>desde el inicio"])
+        seguir(["Seguir leyendo<br/>desde la columna lateral"])
         reportar(["Reportar una historia<br/>o un capítulo"])
     end
 
-    visitante --- explorar & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
+    visitante --- explorar & novedades & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
     lector --- logout & editarPerfil & foto & cambiarUsername & cambiarPassword
     lector --- comentar & editarComentario & guardar & biblioteca & seguir & reportar
 
@@ -166,6 +167,7 @@ flowchart LR
 | Caso de uso | Actor | Ruta |
 |---|---|---|
 | Explorar y buscar historias (también desde el buscador de la cabecera) | Visitante | `GET /stories?q=…`, `&filters=1` abre los filtros |
+| Ver las novedades (ventana Explorar de la columna lateral) | Visitante | casi todas las páginas |
 | Ver una historia | Visitante | `GET /stories/{id}/{slug}` |
 | Leer un capítulo (y ver sus comentarios) | Visitante | `GET /stories/{id}/{slug}/chapters/{id}` |
 | Ver historias de un tag | Visitante | `GET /tags/{slug}` |
@@ -181,7 +183,7 @@ flowchart LR
 | Editar o borrar su comentario | Lector | `/comments/{id}/edit`, `/comments/{id}/delete` |
 | Añadir o quitar de su biblioteca | Lector | `POST /stories/{id}/library`, `…/library/remove` |
 | Ver su biblioteca | Lector | `GET /library` |
-| Seguir leyendo | Lector | `GET /` |
+| Seguir leyendo (ventana Biblioteca de la columna lateral) | Lector | casi todas las páginas, salvo `/library` |
 | Reportar una historia o un capítulo | Lector | `/reports/new` |
 | Ver sus historias | Autor | `GET /my/stories` |
 | Crear, editar o borrar una historia (con portada) | Autor | `/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete` |

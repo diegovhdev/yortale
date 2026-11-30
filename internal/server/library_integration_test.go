@@ -97,21 +97,27 @@ func TestLibraryIntegration(t *testing.T) {
 	wantIn(do(http.MethodGet, "/library", nil, false), http.StatusOK, "la biblioteca",
 		"La biblioteca", "Aún no la has empezado", "Empezar a leer", chapter.URL(story))
 
-	// Tras leer el capítulo está al día; todavía no sale en «Seguir leyendo».
+	// Tras leer el capítulo está al día, y así lo dice la columna lateral.
 	wantIn(do(http.MethodGet, chapter.URL(story), nil, false), http.StatusOK, "el capítulo", "En tu biblioteca")
 	wantIn(do(http.MethodGet, "/library", nil, false), http.StatusOK, "la biblioteca al día", "Estás al día")
-	if strings.Contains(do(http.MethodGet, "/", nil, false).Body.String(), "Seguir leyendo") {
-		t.Error("el inicio muestra «Seguir leyendo» sin capítulos nuevos")
-	}
+	wantIn(do(http.MethodGet, "/", nil, false), http.StatusOK, "la columna al día", "Último leído", "Al día")
 
-	// Con un capítulo nuevo, el inicio lo ofrece.
+	// Con un capítulo nuevo, la columna lleva a él.
 	_, next, err := storySvc.CreateChapter(ctx, authorID, story.ID,
 		stories.ChapterInput{Title: "Segundo", Content: strings.Repeat("Y entonces pasó. ", 40), Publish: true})
 	if err != nil {
 		t.Fatal(err)
 	}
-	wantIn(do(http.MethodGet, "/", nil, false), http.StatusOK, "el inicio",
-		"Seguir leyendo", "1 capítulo sin leer", "1 nuevo", next.URL(story))
+	wantIn(do(http.MethodGet, "/", nil, false), http.StatusOK, "la columna con un capítulo nuevo",
+		"Seguir →", "1 nuevo", next.URL(story))
+
+	// En la propia biblioteca no sale la ventana «Biblioteca»; leyendo un capítulo, ninguna.
+	if body := do(http.MethodGet, "/library", nil, false).Body.String(); strings.Contains(body, "Último leído") {
+		t.Error("la biblioteca repite la ventana «Biblioteca»")
+	}
+	if body := do(http.MethodGet, next.URL(story), nil, false).Body.String(); strings.Contains(body, `class="sidebar"`) {
+		t.Error("la lectura de un capítulo muestra la columna lateral")
+	}
 
 	// Quitarla desde la biblioteca con htmx sustituye la tarjeta por el aviso con «Deshacer».
 	wantIn(do(http.MethodPost, addURL+"/remove", url.Values{"next": {"/library"}, "view": {"library"}}, true),

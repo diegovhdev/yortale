@@ -173,32 +173,3 @@ templ LoginPrompt(next string) {
 		<a href={ templ.URL("/login?next=" + queryEscape(next)) }>Inicia sesión</a> para añadirla a tu biblioteca.
 	</p>
 }
-
-// ContinueReading es la sección «Seguir leyendo» de la página de inicio: las historias
-// empezadas con capítulos sin leer. No dibuja nada si no hay ninguna.
-templ ContinueReading(entries []Entry) {
-	if len(entries) > 0 {
-		<section class="continue-reading">
-			<h2>Seguir leyendo</h2>
-			<ul>
-				for _, e := range entries {
-					<li>
-						<a class="continue-cover" href={ templ.URL(e.NextURL()) } tabindex="-1" aria-hidden="true">
-							@stories.StoryCover(e.Story, "4rem")
-						</a>
-						<div>
-							<a href={ templ.URL(e.NextURL()) }><strong>{ e.Story.Title }</strong></a>
-							<span>
-								@unreadBadges(e)
-							</span>
-							if e.Next != nil {
-								<small>{ "Sigue: " + e.Next.Title }</small>
-							}
-						</div>
-					</li>
-				}
-			</ul>
-			<p><a href="/library">Ver toda mi biblioteca</a></p>
-		</section>
-	}
-}

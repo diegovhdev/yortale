@@ -212,7 +212,7 @@ templ SectionUnavailable() {
 
 // FormPage muestra el formulario con sus errores cuando se envió sin JS.
 templ FormPage(f Form, s Scope) {
-	@components.Layout("Comentar · " + s.Chapter.Title) {
+	@components.FocusLayout("Comentar · " + s.Chapter.Title) {
 		<h1>Comentar</h1>
 		<p>Capítulo: <a href={ templ.URL(s.ChapterURL() + "#comments") }>{ s.Chapter.Title }</a>, de { s.Story.Title }</p>
 		@FormFragment(f)
@@ -220,7 +220,7 @@ templ FormPage(f Form, s Scope) {
 }
 
 templ EditPage(f Form, t Target) {
-	@components.Layout("Editar comentario") {
+	@components.FocusLayout("Editar comentario") {
 		<h1>Editar comentario</h1>
 		<p>Capítulo: <a href={ templ.URL(t.ChapterURL()) }>{ t.Chapter.Title }</a>, de { t.Story.Title }</p>
 		@FormFragment(f)
@@ -228,7 +228,7 @@ templ EditPage(f Form, t Target) {
 }
 
 templ DeletePage(t Target) {
-	@components.Layout("Borrar comentario") {
+	@components.FocusLayout("Borrar comentario") {
 		<h1>¿Borrar este comentario?</h1>
 		<p>Capítulo: <a href={ templ.URL(t.ChapterURL()) }>{ t.Chapter.Title }</a>, de { t.Story.Title }</p>
 		@Article(Scope{Story: t.Story, Chapter: t.Chapter}, t.Comment)

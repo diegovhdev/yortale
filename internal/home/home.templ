@@ -1,13 +1,13 @@
 package home
 
 import (
-	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/stories"
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-// HomePage es el inicio: «Seguir leyendo» para quien tiene sesión y las historias
-// actualizadas recientemente para todos.
+// HomePage es el inicio: un saludo con accesos para quien tiene sesión, una bienvenida para los
+// visitantes y las historias actualizadas recientemente para todos. Lo que el lector tiene a
+// medias sale en la columna lateral.
 templ HomePage(v View) {
 	@components.Layout("Inicio") {
 		if v.User != nil {
@@ -22,7 +22,6 @@ templ HomePage(v View) {
 					<a href="/moderation">Panel de moderación</a>
 				}
 			</p>
-			@library.ContinueReading(v.Continue)
 		} else {
 			<h1>Bienvenido a YorTale</h1>
 			<p>

@@ -34,6 +34,10 @@ const (
 	// administrador se ve al momento (ver cached.reset); lo cambiado a mano en la base de
 	// datos, en unos minutos sin reiniciar el servidor.
 	cacheTTL = 10 * time.Minute
+	// newestTTL es cuánto se guardan las novedades de la columna lateral, que salen en casi
+	// todas las páginas. Crear, editar o borrar una historia las recarga al momento; ocultarla
+	// por moderación, en como mucho este tiempo.
+	newestTTL = time.Minute
 )
 
 type storyStore interface {
@@ -83,20 +87,24 @@ type Service struct {
 
 	genreCache    cached[Genre]
 	languageCache cached[Language]
+	newestCache   cached[Story]
 }
 
 // NewService crea el servicio. covers puede ser nil: entonces las historias se guardan sin
 // portada y el formulario no ofrece subirla.
 func NewService(stories storyStore, chapters chapterStore, languages languageStore, authors authorStore, covers CoverStore) *Service {
-	return &Service{stories: stories, chapters: chapters, languages: languages, authors: authors, covers: covers}
+	return &Service{stories: stories, chapters: chapters, languages: languages, authors: authors, covers: covers,
+		newestCache: cached[Story]{ttl: newestTTL}}
 }
 
 // CoversEnabled dice si se pueden subir portadas.
 func (s *Service) CoversEnabled() bool { return s.covers != nil }
 
-// cached guarda en memoria una lista que cambia poco (géneros, idiomas) durante cacheTTL.
+// cached guarda en memoria una lista que cambia poco (géneros, idiomas) durante ttl, o
+// cacheTTL si ttl es cero.
 type cached[T any] struct {
 	mu      sync.Mutex
+	ttl     time.Duration
 	items   []T
 	expires time.Time
 }
@@ -111,7 +119,11 @@ func (c *cached[T]) get(ctx context.Context, load func(context.Context) ([]T, er
 		if err != nil {
 			return nil, err
 		}
-		c.items, c.expires = items, time.Now().Add(cacheTTL)
+		ttl := c.ttl
+		if ttl == 0 {
+			ttl = cacheTTL
+		}
+		c.items, c.expires = items, time.Now().Add(ttl)
 	}
 	return slices.Clone(c.items), nil
 }
@@ -185,6 +197,7 @@ func (s *Service) Create(ctx context.Context, authorID int64, in StoryInput) (St
 		s.deleteCover(ctx, p.CoverURL)
 		return Story{}, err
 	}
+	s.newestCache.reset()
 	return story, nil
 }
 
@@ -235,6 +248,7 @@ func (s *Service) Update(ctx context.Context, authorID, id int64, in StoryInput)
 		s.deleteCover(ctx, p.CoverURL)
 		return Story{}, err
 	}
+	s.newestCache.reset()
 	return story, nil
 }
 
@@ -574,6 +588,7 @@ func (s *Service) Delete(ctx context.Context, authorID, id int64) error {
 	if err != nil {
 		return err
 	}
+	s.newestCache.reset()
 	s.deleteCover(ctx, cover)
 	return nil
 }
@@ -619,6 +634,15 @@ func (s *Service) Explore(ctx context.Context, f ExploreFilter) (stories []Story
 // para la página de inicio.
 func (s *Service) RecentlyUpdated(ctx context.Context, n int) ([]Story, error) {
 	return s.stories.ListPublished(ctx, ExploreFilter{Sort: SortUpdated}, n, 0)
+}
+
+// Newest devuelve las n historias publicadas por primera vez más recientemente, para las
+// novedades de la columna lateral. Se guardan en memoria durante newestTTL; n no debe cambiar
+// entre llamadas (la caché guarda una sola lista).
+func (s *Service) Newest(ctx context.Context, n int) ([]Story, error) {
+	return s.newestCache.get(ctx, func(ctx context.Context) ([]Story, error) {
+		return s.stories.ListPublished(ctx, ExploreFilter{Sort: SortNewest}, n, 0)
+	})
 }
 
 // PublishedByIDs devuelve las historias de ids que cualquiera puede ver (publicadas y no

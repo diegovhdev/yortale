@@ -7,7 +7,7 @@ import (
 )
 
 templ NewStoryPage(f StoryForm) {
-	@components.Layout("Nueva historia") {
+	@components.FocusLayout("Nueva historia") {
 		<h1>Nueva historia</h1>
 		<p>La historia empieza como borrador: nadie más la verá hasta que publiques su primer capítulo.</p>
 		@StoryFormFragment(f)
@@ -15,7 +15,7 @@ templ NewStoryPage(f StoryForm) {
 }
 
 templ EditStoryPage(f StoryForm) {
-	@components.Layout("Editar historia") {
+	@components.FocusLayout("Editar historia") {
 		<h1>Editar historia</h1>
 		@StoryFormFragment(f)
 	}

@@ -7,18 +7,14 @@ import (
 	"github.com/diegovhdev/yortale/internal/stories"
 )
 
-const (
-	pageSize = 20
-	// continueLimit es cuántas historias salen en «Seguir leyendo» de la página de inicio.
-	continueLimit = 4
-)
+const pageSize = 20
 
 type store interface {
 	Add(ctx context.Context, userID, storyID int64) error
 	Remove(ctx context.Context, userID, storyID int64) error
 	Contains(ctx context.Context, userID, storyID int64) (bool, error)
 	List(ctx context.Context, userID int64, limit, offset int) ([]Progress, error)
-	ContinueReading(ctx context.Context, userID int64, limit int) ([]Progress, error)
+	Latest(ctx context.Context, userID int64) (p Progress, pending int, ok bool, err error)
 }
 
 // storyFinder busca historias con las reglas de visibilidad de stories. Lo cumple *stories.Service.
@@ -83,13 +79,24 @@ func (s *Service) Page(ctx context.Context, user *auth.User, page int) (View, er
 	return v, nil
 }
 
-// ContinueReading devuelve las historias empezadas de la biblioteca de user con capítulos sin leer.
-func (s *Service) ContinueReading(ctx context.Context, user *auth.User) ([]Entry, error) {
-	list, err := s.store.ContinueReading(ctx, user.ID, continueLimit)
-	if err != nil {
-		return nil, err
+// Latest es lo que muestra la ventana «Biblioteca» de la columna lateral: la historia de la
+// biblioteca de user abierta más recientemente (o, si no empezó ninguna, la última que guardó),
+// y cuántas otras historias empezadas tienen capítulos sin leer. entry es nil si la biblioteca
+// no tiene ninguna historia visible.
+func (s *Service) Latest(ctx context.Context, user *auth.User) (entry *Entry, others int, err error) {
+	p, pending, ok, err := s.store.Latest(ctx, user.ID)
+	if err != nil || !ok {
+		return nil, 0, err
 	}
-	return s.entries(ctx, list)
+	list, err := s.entries(ctx, []Progress{p})
+	if err != nil || len(list) == 0 {
+		return nil, 0, err
+	}
+	e := list[0]
+	if e.Started && e.Unread > 0 {
+		pending-- // pending la cuenta a ella también
+	}
+	return &e, pending, nil
 }
 
 // entries une cada progreso con su historia, en el mismo orden. Una historia que deja de

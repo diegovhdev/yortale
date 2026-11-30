@@ -143,7 +143,7 @@ func TestSettingsIntegration(t *testing.T) {
 	}
 	wantStatus(postAvatar(pngOf(300, 200), false), http.StatusSeeOther, "subir una foto")
 	wantIn(get("/settings/profile?saved=avatar", token), "la configuración del perfil",
-		"Foto de perfil actualizada", "f_auto/t_avatar_lg/avatars/1", "f_auto/t_avatar_sm/avatars/1",
+		"Foto de perfil actualizada", "f_auto/t_avatar_lg/avatars/1", "f_auto/t_avatar_md/avatars/1",
 		`action="/settings/avatar/delete"`)
 	wantIn(get("/users/ajustes", token), "el perfil público", "f_auto/t_avatar_lg/avatars/1")
 	wantStatus(postAvatar(pngOf(200, 200), false), http.StatusSeeOther, "cambiar la foto")

@@ -2,19 +2,14 @@ package components
 
 // Avatar es la foto de perfil de un usuario o, si no tiene, su inicial sobre un degradado de
 // la paleta (el mismo de las portadas generadas, elegido por su id). El tamaño en pantalla lo
-// fija app.css (.avatar y .avatar-lg).
+// fija app.css (.avatar, .avatar-md y .avatar-lg).
 templ Avatar(p AvatarProps) {
 	if p.URL != "" {
 		<img
 			class={ p.class() }
 			src={ p.src() }
-			if p.Large {
-				width="256"
-				height="256"
-			} else {
-				width="64"
-				height="64"
-			}
+			width={ p.pixels() }
+			height={ p.pixels() }
 			alt={ p.Alt }
 			decoding="async"
 		/>

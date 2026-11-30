@@ -272,7 +272,7 @@ templ StoryMeta(s Story) {
 }
 
 templ ConfirmDeletePage(c ConfirmDelete) {
-	@components.Layout(c.Title) {
+	@components.FocusLayout(c.Title) {
 		<h1>{ c.Title }</h1>
 		<p>{ c.Message }</p>
 		<form method="post" action={ templ.URL(c.Action) }>

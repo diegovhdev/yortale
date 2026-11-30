@@ -57,7 +57,7 @@ func NewStoryPage(f StoryForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Layout("Nueva historia").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.FocusLayout("Nueva historia").Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -108,7 +108,7 @@ func EditStoryPage(f StoryForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Layout("Editar historia").Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.FocusLayout("Editar historia").Render(templ.WithChildren(ctx, templ_7745c5c3_Var4), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

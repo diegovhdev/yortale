@@ -9,13 +9,13 @@ import "github.com/a-h/templ"
 import templruntime "github.com/a-h/templ/runtime"
 
 import (
-	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/stories"
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-// HomePage es el inicio: «Seguir leyendo» para quien tiene sesión y las historias
-// actualizadas recientemente para todos.
+// HomePage es el inicio: un saludo con accesos para quien tiene sesión, una bienvenida para los
+// visitantes y las historias actualizadas recientemente para todos. Lo que el lector tiene a
+// medias sale en la columna lateral.
 func HomePage(v View) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {
 		templ_7745c5c3_W, ctx := templ_7745c5c3_Input.Writer, templ_7745c5c3_Input.Context
@@ -87,10 +87,6 @@ func HomePage(v View) templ.Component {
 					}
 				}
 				templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 5, "</p>")
-				if templ_7745c5c3_Err != nil {
-					return templ_7745c5c3_Err
-				}
-				templ_7745c5c3_Err = library.ContinueReading(v.Continue).Render(ctx, templ_7745c5c3_Buffer)
 				if templ_7745c5c3_Err != nil {
 					return templ_7745c5c3_Err
 				}

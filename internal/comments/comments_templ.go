@@ -1103,7 +1103,7 @@ func FormPage(f Form, s Scope) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Layout("Comentar · "+s.Chapter.Title).Render(templ.WithChildren(ctx, templ_7745c5c3_Var48), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.FocusLayout("Comentar · "+s.Chapter.Title).Render(templ.WithChildren(ctx, templ_7745c5c3_Var48), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1193,7 +1193,7 @@ func EditPage(f Form, t Target) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Layout("Editar comentario").Render(templ.WithChildren(ctx, templ_7745c5c3_Var53), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.FocusLayout("Editar comentario").Render(templ.WithChildren(ctx, templ_7745c5c3_Var53), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -1328,7 +1328,7 @@ func DeletePage(t Target) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Layout("Borrar comentario").Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.FocusLayout("Borrar comentario").Render(templ.WithChildren(ctx, templ_7745c5c3_Var58), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

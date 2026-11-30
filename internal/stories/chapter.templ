@@ -10,7 +10,7 @@ import (
 // libraryButton es el botón de la biblioteca (ver LibraryButton): al acabar un capítulo es
 // cuando el lector decide si quiere seguir la historia.
 templ ChapterPage(v ChapterView, libraryButton templ.Component, comments templ.Component) {
-	@components.Layout(v.Chapter.Title + " · " + v.Story.Title) {
+	@components.FocusLayout(v.Chapter.Title + " · " + v.Story.Title) {
 		<article class="chapter">
 			<p>
 				<a href={ templ.URL(v.Story.URL()) }>{ v.Story.Title }</a>, por{ " " }
@@ -50,7 +50,7 @@ templ chapterNav(v ChapterView) {
 }
 
 templ ChapterFormPage(f ChapterForm) {
-	@components.Layout(chapterFormTitle(f)) {
+	@components.FocusLayout(chapterFormTitle(f)) {
 		<h1>{ chapterFormTitle(f) }</h1>
 		<p>Historia: <a href={ templ.URL(f.Story.URL()) }>{ f.Story.Title }</a></p>
 		@ChapterFormFragment(f)

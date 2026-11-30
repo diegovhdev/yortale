@@ -146,8 +146,10 @@ func NewRouter(d Deps) http.Handler {
 		http.Error(w, "Petición de origen cruzado rechazada", http.StatusForbidden)
 	}))
 
-	// El orden importa: Logger envuelve todo, luego la protección CSRF y luego la sesión.
+	// El orden importa: Logger envuelve todo, luego la protección CSRF, luego la sesión y luego
+	// la columna lateral, que necesita saber quién es el usuario.
 	var app http.Handler = mux
+	app = homeHandler.Sidebar(app)
 	app = auth.LoadUser(d.Auth, d.SecureCookies)(app)
 	app = csrf.Handler(app)
 

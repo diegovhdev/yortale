@@ -77,7 +77,6 @@ flowchart TD
 
     home --> explore
     home --> library
-    home -->|"seguir leyendo"| chapter
     home -->|"actualizadas"| story
     home --> myStories
     home --> login
@@ -145,14 +144,21 @@ flowchart TD
 
 Notas:
 
-- La cabecera de todas las páginas enlaza a Inicio, Explorar, Biblioteca y Escribir (`/stories/new`),
-  y el pie a Términos y Privacidad. A la derecha de la cabecera, los visitantes ven Iniciar sesión y Crear
-  cuenta; con sesión, la pestaña de la cuenta abre un menú con su perfil público, Mis historias,
-  Configuración, el panel de moderación (solo moderación) y Cerrar sesión. No se dibujan
-  esas flechas desde cada página para que el diagrama se lea.
+- La cabecera de todas las páginas enlaza a Inicio (el logo) y Escribir (`/stories/new`), y el pie a
+  Términos y Privacidad. A la derecha de la cabecera, los visitantes ven Iniciar sesión y Crear cuenta;
+  con sesión, la pestaña de la cuenta abre un menú con su perfil público, Mis historias, Configuración,
+  el panel de moderación (solo moderación) y Cerrar sesión. No se dibujan esas flechas desde cada página
+  para que el diagrama se lea.
+- La columna lateral (plegable bajo la cabecera en pantallas estrechas) tiene dos ventanas, y cada una
+  entera lleva a su página: **Biblioteca** (`/library`), con la historia de la biblioteca abierta más
+  recientemente, que lleva al capítulo por el que va el lector (a los visitantes les ofrece Iniciar
+  sesión y Crear cuenta), y **Explorar** (`/stories`), con las últimas historias publicadas, que llevan a
+  su página. Sale en todas las páginas salvo la lectura de capítulos, los formularios de historias,
+  capítulos y comentarios, las confirmaciones de borrado, los reportes, la moderación y la
+  administración. En `/library` no sale la ventana Biblioteca.
 - El buscador de la cabecera, en todas las páginas, lleva a Explorar (`/stories?q=…`); su botón «Filtros»
   lleva a la misma página con el desplegable de filtros abierto (`&filters=1`). En pantallas estrechas
-  queda solo la lupa, que abre Explorar.
+  desaparece «Filtros» (está en Explorar).
 - `/settings` no es una página: redirige a `/settings/profile`. Las dos páginas de configuración se enlazan
   entre sí con pestañas.
 - Editar y borrar un comentario tienen página propia solo para quien navega sin JavaScript; con htmx se
@@ -199,3 +205,6 @@ flowchart LR
     story -->|"añadir a la biblioteca"| library
     library -->|"seguir leyendo"| chapter
 ```
+
+La columna lateral (ver las notas de arriba) añade, desde casi todas las páginas, un enlace al capítulo
+por el que va el lector en su última historia y a las últimas historias publicadas.

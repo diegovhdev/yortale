@@ -122,5 +122,9 @@
   --shadow-card: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 24px -12px oklch(0 0 0 / 0.5);
 
   --content-width: 46rem;
-  --page-width: 64rem;
+  /* Columna lateral (Biblioteca y Explorar) y su separación del contenido. La página entera es
+     la columna, el hueco y el contenido; la cabecera y el pie se alinean con ella. */
+  --side-width: 17rem;
+  --side-gap: 2.5rem;
+  --page-width: calc(var(--side-width) + var(--side-gap) + var(--content-width));
 }

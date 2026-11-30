@@ -2,6 +2,7 @@ package library
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/jackc/pgx/v5"
@@ -75,10 +76,14 @@ func (r *Repository) Contains(ctx context.Context, userID, storyID int64) (bool,
 // cuántos de los que faltan son nuevos: publicados después de la última lectura. Un capítulo
 // que ya existía cuando el lector lo dejó está sin leer, pero no es nuevo.
 // Si el último leído volvió a borrador, sigue sirviendo para contar, pero no se enlaza.
-const progressQuery = `
-	SELECT i.story_id, i.added_at, p.story_id IS NOT NULL,
+const progressQuery = `SELECT ` + progressColumns + progressFrom
+
+// progressColumns y progressFrom son las dos mitades de progressQuery: Latest añade una columna.
+const progressColumns = `i.story_id, i.added_at, p.story_id IS NOT NULL,
 		CASE WHEN rc.is_published THEN rc.id END, CASE WHEN rc.is_published THEN rc.title END,
-		unread.next_id, unread.next_title, unread.n, unread.new
+		unread.next_id, unread.next_title, unread.n, unread.new`
+
+const progressFrom = `
 	FROM reading_lists l
 		JOIN reading_list_items i ON i.list_id = l.id
 		JOIN stories s ON s.id = i.story_id
@@ -99,20 +104,34 @@ const progressQuery = `
 		) unread
 	WHERE l.user_id = $1 AND l.kind = 'library' AND s.status <> 'draft' AND s.hidden_at IS NULL`
 
+// progressRow recibe una fila de progressColumns.
+type progressRow struct {
+	p                    Progress
+	lastID, nextID       *int64
+	lastTitle, nextTitle *string
+}
+
+func (r *progressRow) dest() []any {
+	return []any{&r.p.StoryID, &r.p.AddedAt, &r.p.Started, &r.lastID, &r.lastTitle, &r.nextID, &r.nextTitle, &r.p.Unread, &r.p.New}
+}
+
+func (r *progressRow) progress() Progress {
+	p := r.p
+	if r.lastID != nil {
+		p.LastRead = &ChapterRef{ID: *r.lastID, Title: *r.lastTitle}
+	}
+	if r.nextID != nil {
+		p.Next = &ChapterRef{ID: *r.nextID, Title: *r.nextTitle}
+	}
+	return p
+}
+
 func scanProgress(row pgx.CollectableRow) (Progress, error) {
-	var p Progress
-	var lastID, nextID *int64
-	var lastTitle, nextTitle *string
-	if err := row.Scan(&p.StoryID, &p.AddedAt, &p.Started, &lastID, &lastTitle, &nextID, &nextTitle, &p.Unread, &p.New); err != nil {
+	var r progressRow
+	if err := row.Scan(r.dest()...); err != nil {
 		return Progress{}, err
 	}
-	if lastID != nil {
-		p.LastRead = &ChapterRef{ID: *lastID, Title: *lastTitle}
-	}
-	if nextID != nil {
-		p.Next = &ChapterRef{ID: *nextID, Title: *nextTitle}
-	}
-	return p, nil
+	return r.progress(), nil
 }
 
 func (r *Repository) queryProgress(ctx context.Context, q string, args ...any) ([]Progress, error) {
@@ -136,15 +155,22 @@ func (r *Repository) List(ctx context.Context, userID int64, limit, offset int) 
 	return list, nil
 }
 
-// ContinueReading devuelve las historias empezadas que tienen capítulos sin leer, primero
-// aquellas en las que pasó algo hace menos (una lectura o un capítulo nuevo).
-func (r *Repository) ContinueReading(ctx context.Context, userID int64, limit int) ([]Progress, error) {
-	q := progressQuery + ` AND p.story_id IS NOT NULL AND unread.n > 0
-		ORDER BY greatest(p.updated_at, s.last_chapter_at) DESC, s.id DESC
-		LIMIT $2`
-	list, err := r.queryProgress(ctx, q, userID, limit)
-	if err != nil {
-		return nil, fmt.Errorf("listar historias para seguir leyendo: %w", err)
+// Latest devuelve la historia de la biblioteca que el lector abrió más recientemente o, si no
+// empezó ninguna, la última que guardó. pending es cuántas historias empezadas de la biblioteca
+// tienen capítulos sin leer, ella incluida (la ventana de la función se calcula antes del
+// LIMIT, sobre toda la biblioteca). ok es false si no hay ninguna historia que mostrar.
+func (r *Repository) Latest(ctx context.Context, userID int64) (p Progress, pending int, ok bool, err error) {
+	const q = `SELECT ` + progressColumns + `,
+			count(*) FILTER (WHERE p.story_id IS NOT NULL AND unread.n > 0) OVER ()` + progressFrom + `
+		ORDER BY p.updated_at DESC NULLS LAST, i.added_at DESC, s.id DESC
+		LIMIT 1`
+	var row progressRow
+	err = r.db.QueryRow(ctx, q, userID).Scan(append(row.dest(), &pending)...)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return Progress{}, 0, false, nil
 	}
-	return list, nil
+	if err != nil {
+		return Progress{}, 0, false, fmt.Errorf("buscar la última historia leída: %w", err)
+	}
+	return row.progress(), pending, true, nil
 }

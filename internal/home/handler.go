@@ -1,4 +1,5 @@
-// Package home contiene la página de inicio.
+// Package home contiene la página de inicio y la columna lateral de todas las páginas
+// (Biblioteca y Explorar), que junta datos de library y stories.
 package home
 
 import (
@@ -23,24 +24,19 @@ func NewHandler(stories *stories.Service, library *library.Service) *Handler {
 	return &Handler{stories: stories, library: library}
 }
 
-// View es lo que muestra la página de inicio.
+// View es lo que muestra la página de inicio. La historia en curso de la biblioteca sale en la
+// columna lateral (ver Sidebar), así que el inicio no la repite.
 type View struct {
-	User     *auth.User // nil para los visitantes
-	Continue []library.Entry
-	Recent   []stories.Story
+	User   *auth.User // nil para los visitantes
+	Recent []stories.Story
 }
 
 // GET /
-// Si falla alguna sección, se registra el error y la página sale sin ella: el inicio no debe
-// dar error por un listado.
+// Si falla el listado, se registra el error y la página sale sin él: el inicio no debe dar
+// error por un listado.
 func (h *Handler) Home(w http.ResponseWriter, r *http.Request) {
 	v := View{User: auth.CurrentUser(r.Context())}
 	var err error
-	if v.User != nil {
-		if v.Continue, err = h.library.ContinueReading(r.Context(), v.User); err != nil {
-			slog.Error("cargar «Seguir leyendo»", "err", err)
-		}
-	}
 	if v.Recent, err = h.stories.RecentlyUpdated(r.Context(), recentCount); err != nil {
 		slog.Error("cargar historias recientes", "err", err)
 	}

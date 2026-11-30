@@ -1,0 +1,141 @@
+package components
+
+// sidebarWindows son las ventanas de la columna lateral. Cada ventana entera lleva a su página:
+// el enlace de su título se estira sobre ella (::after en app.css), y lo que tiene enlace propio
+// (la historia en curso, cada novedad, los botones) va por encima con .side-lift. No se anidan
+// enlaces, que el HTML no permite.
+templ sidebarWindows(sb Sidebar) {
+	if sb.Library != nil {
+		@libraryWindow(*sb.Library)
+	}
+	@exploreWindow(sb)
+}
+
+// libraryWindow lleva a /library. Muestra la historia de la biblioteca abierta más
+// recientemente, que enlaza al capítulo por el que va el lector.
+templ libraryWindow(l SidebarLibrary) {
+	<section class="side-window">
+		@windowHead("/library", "Biblioteca", false, iconBook())
+		if l.Guest {
+			<p class="side-empty">Guarda historias y retómalas por donde ibas.</p>
+			<p class="side-buttons side-lift">
+				<a href="/login">Iniciar sesión</a>
+				<a href="/register">Crear cuenta</a>
+			</p>
+		} else if l.Story == nil {
+			<p class="side-empty">
+				Aún no has guardado ninguna historia. Pulsa «Añadir a mi biblioteca» en las que
+				quieras seguir y aparecerán aquí.
+			</p>
+		} else {
+			<a class="side-reading side-lift" href={ templ.URL(l.Story.URL) }>
+				<div class="side-reading-cover">
+					@l.Story.Cover
+				</div>
+				<div class="side-reading-body">
+					<strong>{ l.Story.Title }</strong>
+					if l.Chapter != "" {
+						<small>Último leído</small>
+						<span class="side-reading-chapter">{ l.Chapter }</span>
+					}
+					<span class="side-reading-foot">
+						<span class={ l.statusClass() }>{ l.Status }</span>
+						if l.Action != "" {
+							<span class="side-go">{ l.Action }</span>
+						}
+					</span>
+				</div>
+			</a>
+			if l.Others != "" {
+				<p class="side-foot">{ l.Others }</p>
+			}
+		}
+	</section>
+}
+
+// exploreWindow lleva a /stories y muestra las últimas historias publicadas.
+templ exploreWindow(sb Sidebar) {
+	<section class={ "side-window", templ.KV("side-current", sb.ExploreCurrent) }>
+		@windowHead("/stories", "Explorar", sb.ExploreCurrent, iconCompass())
+		<p class="side-kicker">Novedades</p>
+		if len(sb.New) == 0 {
+			<p class="side-empty">Todavía no hay historias publicadas.</p>
+		} else {
+			<ul class="side-new">
+				for _, s := range sb.New {
+					<li>
+						<a class="side-lift" href={ templ.URL(s.URL) }>
+							@sideThumb(s)
+							<span>
+								<strong>{ s.Title }</strong>
+								if s.Meta != "" {
+									<small>{ s.Meta }</small>
+								}
+							</span>
+						</a>
+					</li>
+				}
+			</ul>
+		}
+	</section>
+}
+
+// windowHead es el título de una ventana, con el enlace que se estira sobre toda ella.
+templ windowHead(href, label string, current bool, icon templ.Component) {
+	<h2 class="side-window-head">
+		@icon
+		<a
+			href={ templ.URL(href) }
+			if current {
+				aria-current="page"
+			}
+		>{ label }</a>
+		<span class="side-more" aria-hidden="true">
+			Ver todo
+			<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"></path></svg>
+		</span>
+	</h2>
+}
+
+// sideThumb es una portada en miniatura, sin texto: la imagen subida o el degradado de la
+// portada generada. Es decorativa: el título va al lado.
+templ sideThumb(s SidebarStory) {
+	if s.ThumbSrc != "" {
+		<img class="side-thumb" src={ s.ThumbSrc } alt="" width="200" height="300" loading="lazy" decoding="async"/>
+	} else {
+		<span class={ "side-thumb", "side-thumb-generated", s.ThumbTone } aria-hidden="true"></span>
+	}
+}
+
+// sidebarDrawer es la columna en pantallas estrechas: una barra plegable bajo la cabecera.
+// Plegada muestra la miniatura de la historia en curso y, si tiene capítulos nuevos, cuántos.
+templ sidebarDrawer(sb Sidebar) {
+	<details class="sidebar-drawer">
+		<summary>
+			if sb.Library != nil && sb.Library.Story != nil {
+				@sideThumb(*sb.Library.Story)
+			} else {
+				@iconCompass()
+			}
+			<span class="sidebar-drawer-label">{ sb.drawerLabel() }</span>
+			if sb.Library != nil && sb.Library.StatusKind == StatusNew {
+				<span class="library-new">{ sb.Library.Status }</span>
+			}
+		</summary>
+		<div class="sidebar-drawer-body">
+			@sidebarWindows(sb)
+		</div>
+	</details>
+}
+
+templ iconBook() {
+	<svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5v-2Z"></path><path d="M8 7h7"></path></svg>
+}
+
+templ iconCompass() {
+	<svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="m15.5 8.5-2 5-5 2 2-5 5-2Z"></path></svg>
+}
+
+templ iconPen() {
+	<svg class="header-write-icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"></path><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"></path></svg>
+}

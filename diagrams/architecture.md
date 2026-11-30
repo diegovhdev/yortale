@@ -27,7 +27,7 @@ flowchart LR
     subgraph externos["Servicios externos"]
         neon[("PostgreSQL en Neon<br/>pgx/v5")]
         cdnApi["Cloudinary<br/>Upload API (REST)"]
-        cdn["Cloudinary CDN<br/>cover_sm / cover_lg,<br/>avatar_sm / avatar_lg, f_auto"]
+        cdn["Cloudinary CDN<br/>cover_sm / cover_lg,<br/>avatar_sm / avatar_md / avatar_lg, f_auto"]
     end
 
     html -- "GET / POST" --> mux
@@ -65,6 +65,7 @@ flowchart TB
     staticH["web.StaticHandler<br/>archivos embebidos"]
     csrf["http.CrossOriginProtection<br/>rechaza POST de otros sitios"]
     load["auth.LoadUser<br/>cookie yortale_session → *auth.User en el contexto"]
+    side["home.Sidebar<br/>guarda en el contexto cómo cargar la columna lateral"]
     mux["ServeMux<br/>rutas de routes.go"]
     guard["auth.RequireUser / RequireRole<br/>(solo en rutas protegidas)"]
     handler["Handler de la feature<br/>lee el formulario, elige página o fragmento"]
@@ -77,7 +78,7 @@ flowchart TB
 
     req --> logger --> staticCheck
     staticCheck -- "sí" --> staticH --> resp
-    staticCheck -- "no" --> csrf --> load --> mux --> guard --> handler
+    staticCheck -- "no" --> csrf --> load --> side --> mux --> guard --> handler
     handler --> service --> repo --> db
     handler -- "GET, o error de validación (422)" --> render --> resp
     handler -- "POST correcto" --> redirect --> resp
@@ -96,7 +97,7 @@ flowchart TB
     server["internal/server<br/>routes.go"]
 
     subgraph feat["Features (internal/)"]
-        home["home<br/>inicio"]
+        home["home<br/>inicio y columna lateral"]
         legal["legal<br/>términos y privacidad"]
         library["library<br/>biblioteca del lector"]
         comments["comments<br/>comentarios"]
@@ -107,7 +108,7 @@ flowchart TB
 
     subgraph plat["Compartido sin lógica de negocio"]
         platform["internal/platform<br/>config, database, httpx,<br/>middleware, cloudinary, images"]
-        web["web<br/>components (Layout, Field, Avatar)<br/>y static"]
+        web["web<br/>components (Layout, Sidebar, Field, Avatar)<br/>y static"]
     end
 
     main --> server
@@ -137,6 +138,10 @@ flowchart TB
 - `web/components` no puede importar `auth` (es `auth` quien lo importa), así que el `Layout` no conoce
   `auth.User`: `auth.LoadUser` guarda además en el contexto un `components.Viewer` (nombre, foto, si es del
   equipo de moderación) y el `Layout` lo lee para dibujar la pestaña de la cuenta.
+- Por lo mismo, la columna lateral (la historia en curso de la biblioteca y las novedades) la prepara
+  `home`, que importa `library` y `stories`: su middleware `home.Sidebar` guarda en el contexto una función
+  que devuelve un `components.Sidebar` con datos ya listos para dibujar, y el `Layout` la llama solo si la
+  página muestra la columna (no en fragmentos htmx, redirecciones ni páginas con `FocusLayout`).
 - `moderation` escribe directamente las columnas de moderación de otras tablas (`stories.hidden_*`,
   `users.suspended_*`, `users.role`) para que el cambio y su registro en `moderation_actions` vayan en
   la misma transacción.

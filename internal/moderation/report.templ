@@ -7,7 +7,7 @@ import (
 )
 
 templ ReportPage(f ReportForm) {
-	@components.Layout("Reportar") {
+	@components.FocusLayout("Reportar") {
 		<h1>Reportar</h1>
 		<p>
 			if f.Target.ChapterID != 0 {
@@ -84,7 +84,7 @@ templ ReportFormFragment(f ReportForm) {
 }
 
 templ ReportSentPage(storyID int64) {
-	@components.Layout("Reporte enviado") {
+	@components.FocusLayout("Reporte enviado") {
 		<h1>Gracias por avisar</h1>
 		<p>El equipo de moderación revisará tu reporte. Si el contenido incumple los términos de uso, se ocultará.</p>
 		if storyID > 0 {

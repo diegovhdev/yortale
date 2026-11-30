@@ -24,7 +24,7 @@ templ modNav() {
 
 // QueuePage es la cola de moderación: las historias con reportes abiertos.
 templ QueuePage(cases []Case) {
-	@components.Layout("Moderación") {
+	@components.FocusLayout("Moderación") {
 		<h1>Moderación</h1>
 		@modNav()
 		if len(cases) == 0 {
@@ -53,7 +53,7 @@ templ QueuePage(cases []Case) {
 // StoryCasePage es la página de moderación de una historia: su estado, sus reportes, qué
 // hacer con ella y lo que ya se hizo.
 templ StoryCasePage(v StoryCaseView) {
-	@components.Layout("Moderar: " + v.Story.Title) {
+	@components.FocusLayout("Moderar: " + v.Story.Title) {
 		<h1>Moderar: { v.Story.Title }</h1>
 		@modNav()
 		<p class="meta">
@@ -147,7 +147,7 @@ templ HideFormFragment(f HideForm) {
 // UserPage es la página de moderación de una cuenta. Las acciones salen solo si quien modera
 // tiene permiso (ver canSuspend y canChangeRole); el servidor lo vuelve a comprobar.
 templ UserPage(v UserView) {
-	@components.Layout("Moderar: @" + v.User.Username) {
+	@components.FocusLayout("Moderar: @" + v.User.Username) {
 		<h1>Moderar: { "@" + v.User.Username }</h1>
 		@modNav()
 		<p class="meta">
@@ -228,7 +228,7 @@ templ SuspendFormFragment(f SuspendForm) {
 }
 
 templ LogPage(v LogView) {
-	@components.Layout("Registro de moderación") {
+	@components.FocusLayout("Registro de moderación") {
 		<h1>Registro de moderación</h1>
 		@modNav()
 		@actionList(v.Actions, true)

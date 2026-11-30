@@ -2,10 +2,31 @@ package components
 
 import "github.com/diegovhdev/yortale/web"
 
-// Layout es la estructura HTML común a todas las páginas.
+// Layout es la estructura HTML común a las páginas: la cabecera, la columna lateral
+// (Biblioteca y Explorar, ver Sidebar) y el contenido.
+templ Layout(title string) {
+	@page(title, loadSidebar(ctx)) {
+		{ children... }
+	}
+}
+
+// FocusLayout es Layout sin la columna lateral, para las páginas en las que distraería: leer un
+// capítulo, los formularios de historias, capítulos y comentarios, y la moderación.
+templ FocusLayout(title string) {
+	@page(title, nil) {
+		{ children... }
+	}
+}
+
+// page dibuja la página con la columna lateral sb, o sin ella si es nil.
 // Los scripts con componentes de Alpine (Alpine.data) van antes que alpine.min.js: se
 // registran en el evento alpine:init, y defer los ejecuta en el orden en que aparecen.
-templ Layout(title string) {
+//
+// La columna se dibuja dos veces y el CSS muestra una según el ancho: en escritorio, el <aside>
+// a la izquierda (va después de <main> en el HTML para que los lectores de pantalla y el
+// teclado lleguen antes al contenido); en pantallas estrechas, un <details> plegado bajo la
+// cabecera, que funciona sin JS.
+templ page(title string, sb *Sidebar) {
 	<!DOCTYPE html>
 	<html lang="es">
 		<head>
@@ -29,25 +50,38 @@ templ Layout(title string) {
 		</head>
 		<body>
 			<header>
-				<a href="/"><strong>YorTale</strong></a>
-				<nav>
-					<a href="/stories">Explorar</a>
-					<a href="/library">Biblioteca</a>
-					<a href="/stories/new">Escribir</a>
-				</nav>
+				<a href="/" aria-label="YorTale, inicio"><strong>YorTale</strong></a>
 				@headerSearch()
-				if v := CurrentViewer(ctx); v != nil {
-					@userMenu(*v)
-				} else {
-					<p class="guest-links">
-						<a href="/login">Iniciar sesión</a>
-						<a href="/register">Crear cuenta</a>
-					</p>
-				}
+				<div class="header-actions">
+					<a class="header-write" href="/stories/new" title="Escribir una historia">
+						@iconPen()
+						<span class="header-write-label">Escribir</span>
+					</a>
+					if v := CurrentViewer(ctx); v != nil {
+						@userMenu(*v)
+					} else {
+						<p class="guest-links">
+							<a href="/login">Iniciar sesión</a>
+							<a href="/register">Crear cuenta</a>
+						</p>
+					}
+				</div>
 			</header>
-			<main>
-				{ children... }
-			</main>
+			if sb != nil {
+				@sidebarDrawer(*sb)
+				<div class="with-sidebar">
+					<main>
+						{ children... }
+					</main>
+					<aside class="sidebar" aria-label={ sb.drawerLabel() }>
+						@sidebarWindows(*sb)
+					</aside>
+				</div>
+			} else {
+				<main>
+					{ children... }
+				</main>
+			}
 			<footer>
 				<a href="/terms">Términos de uso</a> · <a href="/privacy">Privacidad</a>
 			</footer>
@@ -69,7 +103,7 @@ templ userMenu(v Viewer) {
 		@keydown.escape="close()"
 	>
 		<summary x-ref="toggle" title="Tu cuenta">
-			@Avatar(AvatarProps{URL: v.AvatarURL, Name: v.Name, Seed: v.ID})
+			@Avatar(AvatarProps{URL: v.AvatarURL, Name: v.Name, Seed: v.ID, Medium: true})
 			<span class="user-menu-name">{ v.Name }</span>
 		</summary>
 		<div class="user-menu-panel">

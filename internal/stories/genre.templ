@@ -18,7 +18,7 @@ templ adminNav() {
 // GenresPage es la página de administración de géneros: todos, activos o no, y el formulario
 // para agregar uno nuevo.
 templ GenresPage(genres []Genre, f GenreForm) {
-	@components.Layout("Géneros") {
+	@components.FocusLayout("Géneros") {
 		<h1>Géneros</h1>
 		@adminNav()
 		<p class="hint">
@@ -57,7 +57,7 @@ templ GenresPage(genres []Genre, f GenreForm) {
 
 // EditGenrePage es la página para renombrar un género o activarlo y desactivarlo.
 templ EditGenrePage(f GenreForm) {
-	@components.Layout("Editar género") {
+	@components.FocusLayout("Editar género") {
 		<h1>Editar género</h1>
 		@GenreFormFragment(f)
 	}

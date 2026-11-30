@@ -6,15 +6,17 @@ body > footer {
   padding-inline: max(1rem, (100% - var(--page-width)) / 2);
 }
 
+/* La cabecera usa la rejilla de la página: el logo sobre la columna lateral, el buscador
+   alineado con el inicio del contenido, y «Escribir» y la cuenta al final. Por debajo de 60rem,
+   donde la columna se pliega, pasa a ser una fila flexible. */
 body > header {
   position: sticky;
   top: 0;
   z-index: 10;
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1.5rem;
+  display: grid;
+  grid-template-columns: var(--side-width) minmax(0, 1fr) auto;
+  gap: 0.5rem var(--side-gap);
   align-items: center;
-  justify-content: space-between;
   padding-block: 0.75rem;
   background: color-mix(in oklch, var(--color-bg) 88%, transparent);
   backdrop-filter: blur(10px);
@@ -49,36 +51,15 @@ body > header > a:hover {
   color: var(--color-text);
 }
 
-body > header nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.25rem;
-}
-
-body > header nav a {
-  padding: 0.4rem 0.85rem;
-  border-radius: var(--radius-full);
-  color: var(--color-text-muted);
-  text-decoration: none;
-  font-size: 0.95rem;
-  font-weight: 500;
-}
-
-body > header nav a:hover {
-  background: var(--color-surface-raised);
-  color: var(--color-text);
-}
-
-/* Buscador de la cabecera: ocupa el hueco entre las pestañas y la cuenta (su margen automático
-   empuja ambos a la derecha). Por debajo de 10rem de ancho bajaría de fila, así que en pantallas
-   estrechas se queda solo la lupa (ver la media query de 56rem). */
+/* Buscador de la cabecera: ocupa la columna del contenido, sin pasar de 34rem para no quedar
+   desproporcionado en pantallas anchas. */
 .header-search {
   display: flex;
-  flex: 1 1 10rem;
+  flex: 1 1 auto;
   align-items: center;
   gap: 0.4rem;
-  max-width: 24rem;
-  margin-left: auto;
+  min-width: 0;
+  max-width: 34rem;
 }
 
 .header-search input[type="search"] {
@@ -117,6 +98,36 @@ body > header nav a:hover {
   height: 1.1rem;
 }
 
+.header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin-left: auto;
+}
+
+.header-write {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.45rem 0.9rem;
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font-size: 0.95rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.header-write:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.header-write-icon {
+  flex: none;
+  color: var(--color-link);
+}
+
 .guest-links {
   display: flex;
   gap: 0.5rem;
@@ -125,6 +136,7 @@ body > header nav a:hover {
 
 .guest-links a {
   padding: 0.4rem 0.85rem;
+  white-space: nowrap;
   border-radius: var(--radius-full);
   color: var(--color-text-muted);
   font-size: 0.95rem;
@@ -272,31 +284,75 @@ body > header nav a:hover {
   color: var(--color-danger);
 }
 
-/* Al estrecharse la pantalla, primero la pestaña de la cuenta se queda solo con la foto, y
-   después el buscador se queda en la lupa, que lleva a Explorar (con el campo vacío). */
+/* Al estrecharse la pantalla: la cabecera deja la rejilla (la columna lateral se pliega a la
+   vez, ver .sidebar-drawer); la pestaña de la cuenta se queda solo con la foto; después se van
+   «Filtros» (está en Explorar) y los textos del logo y de «Escribir», que quedan como iconos.
+   El espacio que dejan es para el buscador. */
 @media (max-width: 60rem) {
+  body > header {
+    display: flex;
+    gap: 0.5rem 1rem;
+  }
+
   .user-menu-name {
     display: none;
   }
 }
 
-@media (max-width: 56rem) {
-  .header-search input[type="search"],
+@media (max-width: 48rem) {
   .header-search-filters {
     display: none;
   }
-
-  .header-search {
-    flex: none;
-  }
 }
 
-/* En pantallas estrechas la lupa y la cuenta van en la fila del logo y la navegación baja a la
-   siguiente. */
 @media (max-width: 40rem) {
-  body > header nav {
-    order: 1;
-    flex-basis: 100%;
+  body > header {
+    gap: 0.5rem;
+  }
+
+  body > header > a strong,
+  .header-write-label {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .header-actions {
+    gap: 0.4rem;
+  }
+
+  .header-write {
+    width: 2.3rem;
+    height: 2.3rem;
+    justify-content: center;
+    padding: 0;
+    border: 1px solid var(--color-border);
+    background: var(--color-surface);
+  }
+
+  /* Los visitantes tienen «Crear cuenta» en la ventana «Biblioteca» de la columna. */
+  .guest-links a:last-child {
+    display: none;
+  }
+
+  .guest-links a {
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+  }
+
+  .user-menu > summary {
+    padding: 0.2rem;
+  }
+
+  .user-menu .avatar-md {
+    --avatar-size: 2rem;
+  }
+
+  .user-menu > summary::after {
+    display: none;
   }
 }
 
@@ -310,6 +366,12 @@ body > header nav a:hover {
   border-radius: 50%;
   object-fit: cover;
   background: var(--color-surface-raised);
+}
+
+/* La de la cabecera. En el móvil vuelve a 2rem (ver la media query de 40rem de la cabecera),
+   para no pasar de la altura de los demás botones. */
+.avatar-md {
+  --avatar-size: 2.5rem;
 }
 
 .avatar-lg {
@@ -330,6 +392,396 @@ main {
   flex: 1;
   width: min(100% - 2rem, var(--content-width));
   margin: 2.5rem auto 4rem;
+}
+
+/* Páginas con columna lateral: la columna a la izquierda y el contenido a su derecha. El
+   <aside> va después de <main> en el HTML (para llegar antes al contenido con el teclado), así
+   que se coloca en la primera columna a mano. */
+.with-sidebar {
+  flex: 1;
+  display: grid;
+  grid-template-columns: var(--side-width) minmax(0, 1fr);
+  gap: var(--side-gap);
+  align-items: start;
+  width: min(100% - 2rem, var(--page-width));
+  margin: 2.5rem auto 4rem;
+}
+
+.with-sidebar > main {
+  grid-column: 2;
+  grid-row: 1;
+  width: auto;
+  min-width: 0;
+  margin: 0;
+}
+
+.sidebar {
+  position: sticky;
+  top: 5.25rem;
+  grid-column: 1;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+  max-height: calc(100vh - 6.5rem);
+  overflow-y: auto;
+}
+
+/* En pantallas estrechas la columna es una barra plegable bajo la cabecera (un <details>). */
+.sidebar-drawer {
+  display: none;
+  border-bottom: 1px solid var(--color-border);
+  background: var(--color-surface);
+}
+
+.sidebar-drawer > summary {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+  list-style: none;
+  cursor: pointer;
+  user-select: none;
+}
+
+.sidebar-drawer > summary::-webkit-details-marker {
+  display: none;
+}
+
+.sidebar-drawer > summary::after {
+  content: "";
+  flex: none;
+  width: 0.5rem;
+  height: 0.5rem;
+  margin-left: auto;
+  border-right: 2px solid var(--color-text-muted);
+  border-bottom: 2px solid var(--color-text-muted);
+  transform: translateY(-25%) rotate(45deg);
+  transition: transform 0.15s;
+}
+
+.sidebar-drawer[open] > summary::after {
+  transform: translateY(25%) rotate(-135deg);
+}
+
+.sidebar-drawer > summary .side-thumb {
+  width: 1.5rem;
+}
+
+.sidebar-drawer > summary .side-icon {
+  color: var(--color-brand-secondary);
+}
+
+.sidebar-drawer-body {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 0.85rem;
+  width: min(100% - 2rem, var(--content-width));
+  margin: 0 auto;
+  padding: 0.25rem 0 1rem;
+}
+
+.sidebar-drawer-body .side-window {
+  background: var(--color-bg);
+  box-shadow: none;
+}
+
+@media (max-width: 60rem) {
+  .sidebar-drawer {
+    display: block;
+  }
+
+  .sidebar {
+    display: none;
+  }
+
+  .with-sidebar {
+    display: block;
+    width: min(100% - 2rem, var(--content-width));
+  }
+}
+
+/* Ventanas de la columna. Toda la ventana lleva a su página: el enlace del título se estira
+   sobre ella con ::after, y lo que tiene enlace propio (.side-lift) queda por encima. */
+.side-window {
+  position: relative;
+  padding: 1rem;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+  transition: border-color 0.15s;
+}
+
+.side-window:hover {
+  border-color: var(--color-border-strong);
+}
+
+.side-window.side-current {
+  border-color: var(--color-brand-soft-border);
+}
+
+.side-window-head {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0 0 0.85rem;
+  font-size: 1rem;
+  letter-spacing: 0;
+}
+
+.side-window-head a {
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.side-window-head a::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
+
+.side-window-head a[aria-current="page"] {
+  color: var(--color-link);
+}
+
+.side-window-head a:focus-visible {
+  outline: none;
+}
+
+.side-window:has(.side-window-head a:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.side-icon {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+  color: var(--color-brand-secondary);
+}
+
+.side-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.15rem;
+  margin-left: auto;
+  color: var(--color-text-subtle);
+  font-size: 0.8rem;
+  font-weight: 500;
+}
+
+.side-more svg {
+  width: 0.9rem;
+  height: 0.9rem;
+}
+
+.side-window:hover .side-more {
+  color: var(--color-link);
+}
+
+.side-lift {
+  position: relative;
+  z-index: 1;
+}
+
+.side-kicker {
+  margin: -0.4rem 0 0.5rem;
+  color: var(--color-brand-secondary);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.side-empty {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.side-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+}
+
+.side-buttons a {
+  padding: 0.3rem 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-full);
+  color: var(--color-text);
+  font-size: 0.82rem;
+  white-space: nowrap;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.side-buttons a:first-child {
+  border-color: var(--color-brand-primary);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+}
+
+.side-buttons a:first-child:hover {
+  background: var(--color-brand-primary-hover);
+}
+
+/* La historia en curso de la ventana «Biblioteca». */
+.side-reading {
+  display: grid;
+  grid-template-columns: 4.25rem minmax(0, 1fr);
+  gap: 0.85rem;
+  margin: -0.5rem;
+  padding: 0.5rem;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.side-reading:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.side-reading-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.side-reading-body strong {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.95rem;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.side-reading-body small {
+  margin-top: 0.3rem;
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+.side-reading-chapter {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--color-text-muted);
+  font-size: 0.85rem;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+
+.side-reading-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.6rem;
+  margin-top: 0.55rem;
+  font-size: 0.8rem;
+}
+
+.side-reading-foot .library-unread,
+.side-reading-foot .library-new {
+  font-size: 0.75rem;
+}
+
+.sidebar-status {
+  color: var(--color-text-subtle);
+}
+
+.side-go {
+  color: var(--color-link);
+  font-weight: 600;
+}
+
+.side-foot {
+  margin: 0.85rem 0 0;
+  padding-top: 0.7rem;
+  border-top: 1px solid var(--color-border);
+  color: var(--color-text-subtle);
+  font-size: 0.8rem;
+}
+
+/* Novedades de la ventana «Explorar». */
+.side-new {
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.side-new a {
+  display: grid;
+  grid-template-columns: 2.4rem minmax(0, 1fr);
+  gap: 0.7rem;
+  align-items: start;
+  margin-inline: -0.5rem;
+  padding: 0.4rem 0.5rem;
+  border-radius: var(--radius-md);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+.side-new a:hover {
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.side-new strong {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Autor, género y fecha caben en dos líneas: la fecha es lo que más dice de una novedad. */
+.side-new small {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.35;
+}
+
+.side-new strong {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.side-new small {
+  color: var(--color-text-subtle);
+  font-size: 0.75rem;
+}
+
+/* Portada en miniatura, sin texto: la imagen o el degradado de la portada generada. */
+.side-thumb {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+  border-radius: 3px;
+  background: var(--color-surface-raised);
+  box-shadow: 0 1px 3px oklch(0 0 0 / 0.4);
+}
+
+.side-thumb-generated {
+  background: linear-gradient(160deg, var(--cover-from), var(--cover-to));
 }
 
 body > footer {
@@ -1662,47 +2114,6 @@ a.comment-author:hover {
   flex-wrap: wrap;
   align-items: center;
   gap: 0.5rem 1rem;
-}
-
-/* «Seguir leyendo» en el inicio: portadas pequeñas con el título y lo que falta por leer. */
-.continue-reading ul {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
-  gap: 0.75rem;
-  list-style: none;
-  padding: 0;
-  margin: 1rem 0;
-}
-
-.continue-reading li {
-  display: grid;
-  grid-template-columns: 3rem minmax(0, 1fr);
-  gap: 0.75rem;
-  align-items: start;
-  padding: 0.75rem;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: var(--radius-md);
-}
-
-.continue-reading li > div {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0.3rem;
-  min-width: 0;
-}
-
-.continue-reading li strong {
-  overflow-wrap: anywhere;
-}
-
-.continue-reading small {
-  color: var(--color-text-muted);
-}
-
-.continue-cover {
-  display: block;
 }
 
 /* Configuración: pestañas Perfil / Cuenta. */

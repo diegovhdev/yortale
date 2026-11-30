@@ -44,22 +44,41 @@ type AvatarProps struct {
 	URL  string // URL original en Cloudinary; "" si no tiene foto
 	Name string // para la inicial del avatar generado
 	Seed int64  // el id del usuario: elige el color del avatar generado
-	// Large usa avatar_lg (256 px, mostrado a 8rem) en lugar de avatar_sm (64 px, mostrado a
-	// 2rem): los dos bastan para pantallas de doble densidad.
-	Large bool
-	Alt   string // "" si es decorativo (el nombre ya está al lado)
+	// Large usa avatar_lg (256 px, mostrado a 8rem) y Medium, avatar_md (96 px, mostrado a
+	// 2.5rem en la cabecera), en lugar de avatar_sm (64 px, mostrado a 2rem): todos bastan para
+	// pantallas de doble densidad. Las transformaciones con nombre están en Cloudinary.
+	Large  bool
+	Medium bool
+	Alt    string // "" si es decorativo (el nombre ya está al lado)
 }
 
 func (p AvatarProps) src() string {
-	if p.Large {
+	switch {
+	case p.Large:
 		return cloudinary.Variant(p.URL, "avatar_lg")
+	case p.Medium:
+		return cloudinary.Variant(p.URL, "avatar_md")
 	}
 	return cloudinary.Variant(p.URL, "avatar_sm")
 }
 
+// pixels es el lado de la imagen que entrega Cloudinary, para width y height.
+func (p AvatarProps) pixels() string {
+	switch {
+	case p.Large:
+		return "256"
+	case p.Medium:
+		return "96"
+	}
+	return "64"
+}
+
 func (p AvatarProps) class() string {
-	if p.Large {
+	switch {
+	case p.Large:
 		return "avatar avatar-lg"
+	case p.Medium:
+		return "avatar avatar-md"
 	}
 	return "avatar"
 }

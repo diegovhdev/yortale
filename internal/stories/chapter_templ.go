@@ -188,7 +188,7 @@ func ChapterPage(v ChapterView, libraryButton templ.Component, comments templ.Co
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Layout(v.Chapter.Title+" · "+v.Story.Title).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.FocusLayout(v.Chapter.Title+" · "+v.Story.Title).Render(templ.WithChildren(ctx, templ_7745c5c3_Var2), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
@@ -392,7 +392,7 @@ func ChapterFormPage(f ChapterForm) templ.Component {
 			}
 			return nil
 		})
-		templ_7745c5c3_Err = components.Layout(chapterFormTitle(f)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
+		templ_7745c5c3_Err = components.FocusLayout(chapterFormTitle(f)).Render(templ.WithChildren(ctx, templ_7745c5c3_Var16), templ_7745c5c3_Buffer)
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}

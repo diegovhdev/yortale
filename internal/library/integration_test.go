@@ -98,18 +98,19 @@ func TestLibraryIntegration(t *testing.T) {
 	if e.Started || e.Unread != 2 || e.New != 0 || e.Next == nil || e.Next.ID != ch1.ID {
 		t.Fatalf("sin empezar: %+v", e.Progress)
 	}
-	if got, err := svc.ContinueReading(ctx, reader); err != nil || len(got) != 0 {
-		t.Fatalf("«Seguir leyendo» sin empezar = %d entradas, %v; se esperaba ninguna", len(got), err)
+	// Sin empezar ninguna, la última historia es la última guardada, y no hay otras pendientes.
+	if got, others, err := svc.Latest(ctx, reader); err != nil || got == nil || got.Story.ID != story.ID || got.Started || others != 0 {
+		t.Fatalf("Latest sin empezar = %+v, %d, %v", got, others, err)
 	}
 
-	// Leído el primero: queda uno sin leer (que no es nuevo: ya existía) y sale en «Seguir leyendo».
+	// Leído el primero: queda uno sin leer (que no es nuevo: ya existía).
 	read(story, ch1)
 	e = entry(story.ID)
 	if !e.Started || e.Unread != 1 || e.New != 0 || e.LastRead == nil || e.LastRead.ID != ch1.ID || e.Next == nil || e.Next.ID != ch2.ID {
 		t.Fatalf("tras leer el primero: %+v", e.Progress)
 	}
-	if got, err := svc.ContinueReading(ctx, reader); err != nil || len(got) != 1 {
-		t.Fatalf("«Seguir leyendo» = %d entradas, %v; se esperaba 1", len(got), err)
+	if got, others, err := svc.Latest(ctx, reader); err != nil || got == nil || !got.Started || got.Unread != 1 || others != 0 {
+		t.Fatalf("Latest tras leer el primero = %+v, %d, %v", got, others, err)
 	}
 
 	// Al día, hasta que se publica un capítulo nuevo.
