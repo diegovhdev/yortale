@@ -211,6 +211,35 @@ body > header > a:hover {
   white-space: nowrap;
 }
 
+/* El menú se despliega desde la pestaña: aparece bajando y creciendo desde su esquina, y al
+   cerrarse hace lo contrario. Al abrirse, @starting-style da el punto de partida (el panel no
+   tenía estilo calculado mientras estaba oculto). Al cerrarse, el <details> quita [open] al
+   momento; content-visibility con allow-discrete en ::details-content mantiene el panel visible
+   mientras dura la transición. Donde no se soporta ::details-content, se cierra al instante. */
+.user-menu-panel {
+  transform-origin: top right;
+  transition:
+    opacity 0.18s ease-out,
+    transform 0.18s ease-out;
+}
+
+.user-menu:not([open]) .user-menu-panel {
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  pointer-events: none;
+}
+
+@starting-style {
+  .user-menu[open] .user-menu-panel {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.96);
+  }
+}
+
+.user-menu::details-content {
+  transition: content-visibility 0.18s allow-discrete;
+}
+
 .user-menu-panel {
   position: absolute;
   top: calc(100% + 0.5rem);
@@ -425,6 +454,31 @@ main {
   gap: 1rem;
   max-height: calc(100vh - 6.5rem);
   overflow-y: auto;
+}
+
+/* Desplegables que empujan el contenido de abajo (la barra de la columna en el móvil y los
+   filtros de Explorar): se abren y se cierran animando la altura. ::details-content es la caja
+   del contenido de un <details>, e interpolate-size permite pasar de 0 a auto. Donde el
+   navegador aún no lo soporta, se abren al momento, como cualquier <details>. overflow-clip-margin
+   deja ver el contorno de foco de lo que queda pegado al borde. */
+.sidebar-drawer,
+.search-filters {
+  interpolate-size: allow-keywords;
+}
+
+.sidebar-drawer::details-content,
+.search-filters::details-content {
+  height: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+  transition:
+    height 0.2s ease-out,
+    content-visibility 0.2s allow-discrete;
+}
+
+.sidebar-drawer[open]::details-content,
+.search-filters[open]::details-content {
+  height: auto;
 }
 
 /* En pantallas estrechas la columna es una barra plegable bajo la cabecera (un <details>). */
@@ -2417,4 +2471,9 @@ a.comment-author:hover {
 .search-filters[open] > summary {
   margin-bottom: 1.25rem;
   border-color: var(--color-brand-primary);
+}
+
+/* El hueco bajo «Filtros» crece y se cierra a la vez que el desplegable (ver ::details-content). */
+.search-filters > summary {
+  transition: margin-bottom 0.2s ease-out, border-color 0.2s;
 }

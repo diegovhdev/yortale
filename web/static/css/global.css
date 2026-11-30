@@ -199,10 +199,18 @@ button:disabled {
   cursor: progress;
 }
 
+/* Quien pide menos movimiento no ve transiciones ni animaciones (desplegables, menú). */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
   *::after {
+    transition: none !important;
+    animation: none !important;
+  }
+
+  /* * no alcanza la caja del contenido de los <details>. Va en su propia regla: un navegador
+     que no conozca ::details-content descartaría toda la lista de selectores. */
+  ::details-content {
     transition: none !important;
   }
 }
