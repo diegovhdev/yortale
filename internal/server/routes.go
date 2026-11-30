@@ -60,6 +60,7 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /settings/username", member(authHandler.ChangeUsername))
 	mux.Handle("POST /settings/password", member(authHandler.ChangePassword))
 	mux.HandleFunc("GET /users/{username}", storyHandler.AuthorProfile)
+	mux.HandleFunc("GET /users/{username}/favorites", libraryHandler.PublicFavorites)
 
 	// Historias. La URL canónica es /stories/{id}/{slug}; las rutas fijas como
 	// /stories/{id}/edit tienen prioridad sobre {slug} porque son más específicas
@@ -75,12 +76,18 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /stories/{id}/delete", member(storyHandler.Delete))
 	mux.Handle("GET /my/stories", member(storyHandler.MyStories))
 
-	// Biblioteca del lector. Añadir y quitar van bajo la historia; no hay GET en esas rutas,
-	// así que no compiten con /stories/{id}/{slug}. «remove» y no «delete», porque los
-	// formularios que acaban en /delete se pintan como acción destructiva.
+	// Biblioteca del lector: lo que sigue, sus favoritas y lo que leyó sin seguirlo. Añadir y
+	// quitar van bajo la historia; no hay GET en esas rutas, así que no compiten con
+	// /stories/{id}/{slug}. «remove» y no «delete», porque los formularios que acaban en
+	// /delete se pintan como acción destructiva.
 	mux.Handle("GET /library", member(libraryHandler.Show))
+	mux.Handle("GET /library/favorites", member(libraryHandler.ShowFavorites))
+	mux.Handle("POST /library/favorites/visibility", member(libraryHandler.SetFavoritesVisibility))
+	mux.Handle("GET /library/history", member(libraryHandler.ShowHistory))
 	mux.Handle("POST /stories/{id}/library", member(libraryHandler.Add))
 	mux.Handle("POST /stories/{id}/library/remove", member(libraryHandler.Remove))
+	mux.Handle("POST /stories/{id}/favorite", member(libraryHandler.AddFavorite))
+	mux.Handle("POST /stories/{id}/favorite/remove", member(libraryHandler.RemoveFavorite))
 
 	// Tags. /tags/{slug} acepta cualquier forma del nombre y redirige a su slug.
 	mux.HandleFunc("GET /tags/{slug}", storyHandler.ShowTag)

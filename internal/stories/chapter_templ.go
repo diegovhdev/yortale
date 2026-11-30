@@ -15,7 +15,7 @@ import (
 )
 
 // comments es la sección de comentarios que dibuja el paquete comments (ver CommentSection).
-// libraryButton es el botón de la biblioteca (ver LibraryButton): al acabar un capítulo es
+// libraryButton son los botones de biblioteca y favoritas (ver LibraryHooks): al acabar un capítulo es
 // cuando el lector decide si quiere seguir la historia.
 func ChapterPage(v ChapterView, libraryButton templ.Component, comments templ.Component) templ.Component {
 	return templruntime.GeneratedTemplate(func(templ_7745c5c3_Input templruntime.GeneratedComponentInput) (templ_7745c5c3_Err error) {

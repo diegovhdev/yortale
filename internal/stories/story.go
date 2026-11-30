@@ -37,7 +37,11 @@ type Story struct {
 	PublishedAt   *time.Time // primera vez que dejó de ser borrador
 	LastChapterAt *time.Time
 	ReadsCount    int64
-	ChapterCount  int // solo capítulos publicados
+	// LibraryCount es en cuántas bibliotecas está («siguiendo») y FavoritesCount, cuántos
+	// lectores la marcaron como favorita (columnas desnormalizadas que mantiene library).
+	LibraryCount   int64
+	FavoritesCount int64
+	ChapterCount   int // solo capítulos publicados
 	// HiddenAt no es nil si la moderación la ocultó: entonces solo la ven el autor y el equipo.
 	HiddenAt     *time.Time
 	HiddenReason string
@@ -346,6 +350,7 @@ const (
 	SortUpdated   = "updated"
 	SortNewest    = "newest"
 	SortOldest    = "oldest"
+	SortFavorites = "favorites"
 )
 
 var ExploreSorts = []components.Option{
@@ -353,6 +358,7 @@ var ExploreSorts = []components.Option{
 	{Value: SortUpdated, Label: "Actualizadas recientemente"},
 	{Value: SortNewest, Label: "Publicadas recientemente"},
 	{Value: SortOldest, Label: "Publicadas hace más tiempo"},
+	{Value: SortFavorites, Label: "Más favoritas"},
 }
 
 var months = [...]string{"enero", "febrero", "marzo", "abril", "mayo", "junio", "julio",

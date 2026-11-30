@@ -33,7 +33,10 @@ flowchart TD
         chapter["Capítulo y comentarios<br/>/stories/{id}/{slug}/chapters/{id}"]
         tag["Tag<br/>/tags/{slug}"]
         author["Perfil del autor<br/>/users/{username}"]
-        library["Mi biblioteca<br/>/library"]
+        library["Mi biblioteca: siguiendo<br/>/library"]
+        favorites["Mi biblioteca: favoritas<br/>/library/favorites"]
+        history["Mi biblioteca: leídas recientemente<br/>/library/history"]
+        publicFavorites["Favoritas de un usuario<br/>/users/{username}/favorites"]
     end
 
     subgraph comentarios["Comentarios (sin JS)"]
@@ -98,6 +101,14 @@ flowchart TD
     chapter --> library
     library --> story
     library --> chapter
+    library <--> favorites
+    library <--> history
+    favorites <--> history
+    favorites --> story
+    history --> chapter
+    author --> publicFavorites
+    publicFavorites --> story
+    publicFavorites --> author
     chapter --> commentDelete
 
     myStories --> newStory
@@ -135,8 +146,8 @@ flowchart TD
     classDef moderacion fill:#f3dcef,stroke:#9b4f8f,color:#3f1d3a
     classDef admin fill:#ece4f7,stroke:#6c4fa3,color:#2a1d45
 
-    class home,register,login,explore,story,chapter,tag,author,terms,privacy publico
-    class settings,settingsAccount,library,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
+    class home,register,login,explore,story,chapter,tag,author,terms,privacy,publicFavorites publico
+    class settings,settingsAccount,library,favorites,history,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
     class editStory,deleteStory,newChapter,editChapter,deleteChapter autor
     class queue,modLog,modStory,modUser moderacion
     class genres,editGenre,languages,editLanguage admin
@@ -204,6 +215,8 @@ flowchart LR
     comment -->|"quien comenta"| author
     story -->|"añadir a la biblioteca"| library
     library -->|"seguir leyendo"| chapter
+    story -->|"marcar como favorita"| library
+    author -->|"sus favoritas"| story
 ```
 
 La columna lateral (ver las notas de arriba) añade, desde casi todas las páginas, un enlace al capítulo

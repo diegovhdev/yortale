@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -22,8 +23,8 @@ const newestCount = 3
 // Va dentro de auth.LoadUser. No consulta nada por sí mismo: guarda en el contexto la función
 // que la carga, y Layout la llama solo si la página la muestra.
 //
-// En /library no sale la ventana «Biblioteca», que repetiría la página; en /stories la ventana
-// «Explorar» se marca como la página actual.
+// En la biblioteca (/library y sus pestañas) no sale la ventana «Biblioteca», que repetiría la
+// página; en /stories la ventana «Explorar» se marca como la página actual.
 func (h *Handler) Sidebar(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		path := r.URL.Path
@@ -39,7 +40,7 @@ func (h *Handler) Sidebar(next http.Handler) http.Handler {
 func (h *Handler) sidebar(ctx context.Context, user *auth.User, path string) *components.Sidebar {
 	sb := &components.Sidebar{ExploreCurrent: path == "/stories"}
 	var wg sync.WaitGroup
-	if path != "/library" {
+	if path != "/library" && !strings.HasPrefix(path, "/library/") {
 		wg.Go(func() { sb.Library = h.libraryWindow(ctx, user) })
 	}
 	wg.Go(func() {

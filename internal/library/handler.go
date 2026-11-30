@@ -31,9 +31,9 @@ func pathID(r *http.Request, name string) (int64, bool) {
 	return id, err == nil && id > 0
 }
 
-// StoryButton cumple stories.LibraryButton: el botón para guardar o quitar s de la biblioteca.
-// A los visitantes les ofrece iniciar sesión; al autor, o si la historia no se puede guardar,
-// no se le muestra nada.
+// StoryButton cumple stories.LibraryHooks: los botones para seguir s (guardarla en la
+// biblioteca) y marcarla como favorita. A los visitantes les ofrece iniciar sesión; al autor, o
+// si la historia no se puede guardar, no se le muestra nada.
 func (h *Handler) StoryButton(r *http.Request, s stories.Story) templ.Component {
 	user := auth.CurrentUser(r.Context())
 	if user == nil {
@@ -45,24 +45,160 @@ func (h *Handler) StoryButton(r *http.Request, s stories.Story) templ.Component 
 	if !CanAdd(user, s) {
 		return templ.NopComponent
 	}
-	in, err := h.library.Contains(r.Context(), user, s.ID)
+	m, err := h.library.Membership(r.Context(), user, s.ID)
 	if err != nil {
-		slog.Error("buscar en la biblioteca", "err", err, "story_id", s.ID)
+		slog.Error("buscar en las listas del lector", "err", err, "story_id", s.ID)
 		return templ.NopComponent
 	}
-	return Button(ButtonState{StoryID: s.ID, InLibrary: in, Next: r.URL.RequestURI()})
+	next := r.URL.RequestURI()
+	return ReaderButtons(
+		ButtonState{StoryID: s.ID, InLibrary: m.InLibrary, Next: next},
+		FavoriteState{StoryID: s.ID, Favorite: m.Favorite, Count: s.FavoritesCount, Next: next},
+	)
+}
+
+// ProfileFavorites cumple stories.LibraryHooks: las favoritas de user en su perfil público.
+func (h *Handler) ProfileFavorites(r *http.Request, user auth.User) templ.Component {
+	v, err := h.library.ProfileFavorites(r.Context(), auth.CurrentUser(r.Context()), user)
+	if err != nil {
+		slog.Error("cargar las favoritas del perfil", "err", err, "user_id", user.ID)
+		return templ.NopComponent
+	}
+	return ProfileFavorites(v)
+}
+
+func pageParam(r *http.Request) int {
+	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
+	return page
 }
 
 // GET /library
 func (h *Handler) Show(w http.ResponseWriter, r *http.Request) {
-	page, _ := strconv.Atoi(r.URL.Query().Get("page"))
-	v, err := h.library.Page(r.Context(), auth.CurrentUser(r.Context()), page)
+	v, err := h.library.Page(r.Context(), auth.CurrentUser(r.Context()), pageParam(r))
 	if err != nil {
 		slog.Error("mostrar la biblioteca", "err", err)
 		http.Error(w, "Error interno", http.StatusInternalServerError)
 		return
 	}
 	httpx.Render(w, r, http.StatusOK, LibraryPage(v))
+}
+
+// GET /library/history
+func (h *Handler) ShowHistory(w http.ResponseWriter, r *http.Request) {
+	v, err := h.library.History(r.Context(), auth.CurrentUser(r.Context()), pageParam(r))
+	if err != nil {
+		slog.Error("mostrar las leídas recientemente", "err", err)
+		http.Error(w, "Error interno", http.StatusInternalServerError)
+		return
+	}
+	httpx.Render(w, r, http.StatusOK, HistoryPage(v))
+}
+
+// GET /library/favorites
+func (h *Handler) ShowFavorites(w http.ResponseWriter, r *http.Request) {
+	v, err := h.library.Favorites(r.Context(), auth.CurrentUser(r.Context()), pageParam(r))
+	if err != nil {
+		slog.Error("mostrar las favoritas", "err", err)
+		http.Error(w, "Error interno", http.StatusInternalServerError)
+		return
+	}
+	v.Saved = r.URL.Query().Get("saved") == "visibility"
+	httpx.Render(w, r, http.StatusOK, FavoritesPage(v))
+}
+
+// POST /library/favorites/visibility
+// public es "true" para que las favoritas salgan en el perfil y "false" para ocultarlas.
+func (h *Handler) SetFavoritesVisibility(w http.ResponseWriter, r *http.Request) {
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario inválido", http.StatusBadRequest)
+		return
+	}
+	public := r.PostFormValue("public") == "true"
+	if err := h.library.SetFavoritesPublic(r.Context(), auth.CurrentUser(r.Context()), public); err != nil {
+		slog.Error("cambiar la visibilidad de las favoritas", "err", err)
+		http.Error(w, genericError, http.StatusInternalServerError)
+		return
+	}
+	httpx.Redirect(w, r, "/library/favorites?saved=visibility")
+}
+
+// GET /users/{username}/favorites
+func (h *Handler) PublicFavorites(w http.ResponseWriter, r *http.Request) {
+	username := r.PathValue("username")
+	v, err := h.library.PublicFavorites(r.Context(), auth.CurrentUser(r.Context()), username, pageParam(r))
+	if errors.Is(err, stories.ErrNotFound) {
+		http.NotFound(w, r)
+		return
+	}
+	if err != nil {
+		slog.Error("mostrar las favoritas de un usuario", "err", err)
+		http.Error(w, "Error interno", http.StatusInternalServerError)
+		return
+	}
+	// El username no distingue mayúsculas (citext): se redirige a la forma guardada.
+	if username != v.Owner.Username {
+		http.Redirect(w, r, v.PageURL(v.Page), http.StatusMovedPermanently)
+		return
+	}
+	httpx.Render(w, r, http.StatusOK, PublicFavoritesPage(v))
+}
+
+// POST /stories/{id}/favorite
+func (h *Handler) AddFavorite(w http.ResponseWriter, r *http.Request) {
+	h.changeFavorite(w, r, true)
+}
+
+// POST /stories/{id}/favorite/remove
+func (h *Handler) RemoveFavorite(w http.ResponseWriter, r *http.Request) {
+	h.changeFavorite(w, r, false)
+}
+
+// changeFavorite marca o desmarca la historia como favorita. Con htmx responde el botón en su
+// nuevo estado, con el contador al día; sin JS vuelve a la página de origen.
+func (h *Handler) changeFavorite(w http.ResponseWriter, r *http.Request, on bool) {
+	storyID, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	if err := r.ParseForm(); err != nil {
+		http.Error(w, "Formulario inválido", http.StatusBadRequest)
+		return
+	}
+	next := "/library/favorites"
+	if n := r.PostFormValue("next"); n != "" {
+		next = auth.SafeNext(n)
+	}
+	count, err := h.library.SetFavorite(r.Context(), auth.CurrentUser(r.Context()), storyID, on)
+	state := FavoriteState{StoryID: storyID, Favorite: on, Count: count, Next: next}
+	status := http.StatusOK
+	switch {
+	case errors.Is(err, stories.ErrNotFound):
+		http.Error(w, "Historia no encontrada", http.StatusNotFound)
+		return
+	case errors.Is(err, ErrCannotAdd):
+		state.Favorite = false
+		state.Error = "Esta historia no se puede marcar como favorita."
+		status = http.StatusForbidden
+	case err != nil:
+		slog.Error("cambiar las favoritas", "err", err, "story_id", storyID, "on", on)
+		state.Favorite = !on
+		state.Error = genericError
+		status = http.StatusInternalServerError
+	}
+	if !httpx.IsHTMX(r) {
+		if err != nil {
+			http.Error(w, state.Error, status)
+			return
+		}
+		httpx.Redirect(w, r, next)
+		return
+	}
+	if err != nil {
+		// Sin el contador al día, el botón no lo muestra.
+		state.Count = -1
+	}
+	httpx.Render(w, r, status, FavoriteButton(state))
 }
 
 // POST /stories/{id}/library

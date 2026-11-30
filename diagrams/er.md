@@ -17,7 +17,7 @@ Una relación `|o` significa que la clave foránea admite `NULL`.
 | Interacción | `comments` | En uso (solo comentarios en capítulos) |
 | Interacción | `story_ratings` | Planificada |
 | Biblioteca | `reading_progress` | En uso (registra las lecturas; da el progreso de la biblioteca) |
-| Biblioteca | `reading_lists`, `reading_list_items` | En uso (solo la lista `library`; `favorites` y `custom`, planificadas) |
+| Biblioteca | `reading_lists`, `reading_list_items` | En uso (listas `library` y `favorites`; `custom`, planificadas) |
 | Notificaciones | `notifications` | Planificada |
 | Moderación | `reports`, `moderation_actions` | En uso |
 
@@ -135,6 +135,8 @@ erDiagram
         timestamptz published_at
         timestamptz last_chapter_at
         bigint reads_count "desnormalizado"
+        bigint library_count "desnormalizado: en cuántas bibliotecas"
+        bigint favorites_count "desnormalizado: cuántas favoritas"
         timestamptz hidden_at "oculta por moderación"
         text hidden_reason
         text tag_names "desnormalizado, para la búsqueda"
@@ -218,6 +220,9 @@ erDiagram
 ## Biblioteca y progreso de lectura
 
 Cada usuario tiene como máximo una lista `favorites` y una `library`; las `custom` no tienen límite.
+La de favoritos se crea pública (`is_public`, sale en el perfil) y la biblioteca, privada. Al añadir o
+quitar una historia de una de las dos, la misma sentencia actualiza `stories.library_count` o
+`stories.favorites_count`.
 
 ```mermaid
 erDiagram

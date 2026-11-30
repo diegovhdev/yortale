@@ -467,11 +467,10 @@ main {
   transform: translateY(25%) rotate(-135deg);
 }
 
-.sidebar-drawer > summary .side-thumb {
-  width: 1.5rem;
-}
-
-.sidebar-drawer > summary .side-icon {
+.sidebar-drawer-icons {
+  display: inline-flex;
+  flex: none;
+  gap: 0.3rem;
   color: var(--color-brand-secondary);
 }
 
@@ -1079,6 +1078,26 @@ form[action$="/delete"] button:hover {
 
 .story-card .actions {
   margin: 0.75rem 0 0;
+}
+
+/* Contadores de los lectores en tarjetas y en la página de la historia: siguiendo y favoritos. */
+.story-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1rem;
+  color: var(--color-text-muted);
+  font-size: 0.875rem;
+}
+
+.story-stats span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.story-stats svg {
+  flex: none;
+  color: var(--color-brand-secondary);
 }
 
 /* Portadas: la imagen subida (cover_sm/cover_lg de Cloudinary) o la generada, siempre en 2:3. */
@@ -2035,6 +2054,168 @@ a.comment-author:hover {
   margin: 1.25rem 0;
 }
 
+/* Botones del lector en la historia y al final de cada capítulo: seguirla y favorita. */
+.reader-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin: 1.25rem 0;
+}
+
+.reader-buttons .library-button {
+  margin: 0;
+}
+
+.favorite-button {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0;
+}
+
+.story-card-body .favorite-button {
+  margin-top: 0.75rem;
+}
+
+.favorite-button button {
+  padding: 0.4rem 0.6rem 0.4rem 0.85rem;
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.favorite-button button:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-umber-700);
+}
+
+/* hx-disable lo desactiva mientras se guarda, pero el cambio ya se ve (actualización optimista
+   en favorite-button.js): no se atenúa como los demás botones desactivados. */
+.favorite-button button:disabled {
+  opacity: 1;
+}
+
+.favorite-button svg {
+  flex: none;
+  fill: none;
+  color: var(--color-brand-secondary);
+}
+
+.favorite-button button[aria-pressed="true"] {
+  border-color: var(--color-plum-700);
+  background: var(--color-brand-secondary-soft);
+}
+
+.favorite-button button[aria-pressed="true"] svg {
+  fill: currentColor;
+}
+
+.favorite-count {
+  min-width: 1.6rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: oklch(0 0 0 / 0.25);
+  color: var(--color-text-muted);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* Interruptor de visibilidad de las favoritas, encima de la lista. */
+.favorites-visibility {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem 1rem;
+  margin: 0 0 1.25rem;
+  padding: 0.75rem 1rem;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
+}
+
+.favorites-visibility p {
+  margin: 0;
+  color: var(--color-text-muted);
+  font-size: 0.9rem;
+}
+
+.favorites-visibility button {
+  padding: 0.35rem 0.85rem;
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 500;
+}
+
+.favorites-visibility button:hover {
+  background: var(--color-umber-700);
+}
+
+.profile-favorites {
+  margin-top: 2.5rem;
+}
+
+/* En «Leídas recientemente», seguir leyendo es la acción principal y añadirla, la secundaria
+   (la explicación ya está arriba de la lista). */
+.history-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.history-actions .library-button {
+  margin: 0;
+}
+
+.history-actions .library-button .library-add {
+  padding: 0.4rem 0.9rem;
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.history-actions .library-button .library-add:hover {
+  background: var(--color-umber-700);
+}
+
+.history-actions .library-button .hint {
+  display: none;
+}
+
+/* Las pestañas de la biblioteca no se parten: en pantallas estrechas se acortan y, si aun así
+   no caben, se desplazan. Con overflow, el borde inferior del nav recortaría el subrayado de la
+   pestaña actual (que lo pisa con margin-bottom: -1px), así que la línea es una sombra interior. */
+.library-nav {
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 0;
+  box-shadow: inset 0 -1px var(--color-border);
+}
+
+.library-nav a {
+  margin-bottom: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 40rem) {
+  .library-nav a {
+    padding-inline: 0.75rem;
+  }
+
+  .library-nav-long {
+    display: none;
+  }
+}
+
 .library-button .hint {
   margin: 0;
 }
@@ -2117,14 +2298,16 @@ a.comment-author:hover {
 }
 
 /* Configuración: pestañas Perfil / Cuenta. */
-.settings-nav {
+.settings-nav,
+.library-nav {
   display: flex;
   gap: 0.25rem;
   margin-bottom: 1.5rem;
   border-bottom: 1px solid var(--color-border);
 }
 
-.settings-nav a {
+.settings-nav a,
+.library-nav a {
   margin-bottom: -1px;
   padding: 0.5rem 1rem;
   border-bottom: 2px solid transparent;
@@ -2133,11 +2316,13 @@ a.comment-author:hover {
   text-decoration: none;
 }
 
-.settings-nav a:hover {
+.settings-nav a:hover,
+.library-nav a:hover {
   color: var(--color-text);
 }
 
-.settings-nav a[aria-current="page"] {
+.settings-nav a[aria-current="page"],
+.library-nav a[aria-current="page"] {
   border-bottom-color: var(--color-brand-primary);
   color: var(--color-text);
 }

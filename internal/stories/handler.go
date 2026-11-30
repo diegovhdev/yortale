@@ -18,7 +18,7 @@ import (
 type Handler struct {
 	stories  *Service
 	comments CommentSection
-	library  LibraryButton
+	library  LibraryHooks
 }
 
 // CommentSection dibuja los comentarios al pie de un capítulo. Lo cumple *comments.Handler:
@@ -28,15 +28,20 @@ type CommentSection interface {
 	ChapterSection(r *http.Request, v ChapterView) templ.Component
 }
 
-// LibraryButton dibuja el botón para guardar la historia en la biblioteca del lector, en la
-// página de la historia y al final de cada capítulo. Lo cumple *library.Handler, por la misma
-// razón que CommentSection. Si falla, no dibuja nada: el botón no debe impedir leer.
-type LibraryButton interface {
+// LibraryHooks es lo que dibuja library dentro de las páginas de stories. Lo cumple
+// *library.Handler, por la misma razón que CommentSection. Si algo falla, no dibuja nada: no
+// debe impedir leer ni ver un perfil.
+//   - StoryButton: los botones para seguir la historia (biblioteca) y marcarla como favorita,
+//     en la página de la historia y al final de cada capítulo.
+//   - ProfileFavorites: las favoritas de user en su perfil público, si las tiene públicas.
+type LibraryHooks interface {
 	StoryButton(r *http.Request, s Story) templ.Component
+	ProfileFavorites(r *http.Request, user auth.User) templ.Component
 }
 
-// NewHandler crea el handler. library puede ser nil (en las pruebas): entonces no hay botón.
-func NewHandler(stories *Service, comments CommentSection, library LibraryButton) *Handler {
+// NewHandler crea el handler. library puede ser nil (en las pruebas): entonces no hay botones
+// ni favoritas en los perfiles.
+func NewHandler(stories *Service, comments CommentSection, library LibraryHooks) *Handler {
 	return &Handler{stories: stories, comments: comments, library: library}
 }
 
@@ -208,7 +213,11 @@ func (h *Handler) AuthorProfile(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, view.Author.ProfileURL(), http.StatusMovedPermanently)
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, AuthorPage(view))
+	var favorites templ.Component = templ.NopComponent
+	if h.library != nil {
+		favorites = h.library.ProfileFavorites(r, view.Author)
+	}
+	httpx.Render(w, r, http.StatusOK, AuthorPage(view, favorites))
 }
 
 // ---------- Ver ----------

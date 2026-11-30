@@ -58,7 +58,7 @@ func run() error {
 	authService := auth.NewService(users, sessions, avatars)
 	storyService := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), authService, covers)
 	commentService := comments.NewService(comments.NewRepository(pool), storyService)
-	libraryService := library.NewService(library.NewRepository(pool), storyService)
+	libraryService := library.NewService(library.NewRepository(pool), storyService, authService)
 	modService := moderation.NewService(moderation.NewRepository(pool), storyService, authService)
 
 	go cleanupSessions(ctx, authService)

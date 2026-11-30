@@ -122,7 +122,7 @@ flowchart TB
     stories --> auth
 
     comments -. "implementa stories.CommentSection" .-> stories
-    library -. "implementa stories.LibraryButton" .-> stories
+    library -. "implementa stories.LibraryHooks" .-> stories
     auth -. "*auth.Service implementa<br/>el authorStore de stories" .-> stories
 
     feat --> platform & web

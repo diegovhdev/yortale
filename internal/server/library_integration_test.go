@@ -29,7 +29,7 @@ func TestLibraryIntegration(t *testing.T) {
 		Auth:       authSvc,
 		Stories:    storySvc,
 		Comments:   comments.NewService(comments.NewRepository(pool), storySvc),
-		Library:    library.NewService(library.NewRepository(pool), storySvc),
+		Library:    library.NewService(library.NewRepository(pool), storySvc, authSvc),
 		Moderation: moderation.NewService(moderation.NewRepository(pool), storySvc, authSvc),
 	})
 
@@ -118,6 +118,20 @@ func TestLibraryIntegration(t *testing.T) {
 	if body := do(http.MethodGet, next.URL(story), nil, false).Body.String(); strings.Contains(body, `class="sidebar"`) {
 		t.Error("la lectura de un capítulo muestra la columna lateral")
 	}
+
+	// Favorita: con htmx responde el botón con el contador al día; sale en su pestaña, en sus
+	// favoritas públicas y primero al ordenar por favoritas, con los dos contadores.
+	favURL := fmt.Sprintf("/stories/%d/favorite", story.ID)
+	wantIn(do(http.MethodPost, favURL, url.Values{"next": {story.URL()}}, true), http.StatusOK,
+		"el botón de favorita", `aria-pressed="true"`, favURL+"/remove", ">1</span>")
+	wantIn(do(http.MethodGet, "/library/favorites", nil, false), http.StatusOK, "la pestaña de favoritas",
+		"Tus favoritas son <strong>públicas</strong>", story.Title)
+	wantIn(do(http.MethodGet, "/users/lectora/favorites", nil, false), http.StatusOK, "las favoritas públicas", story.Title)
+	wantIn(do(http.MethodGet, "/stories?sort=favorites", nil, false), http.StatusOK, "explorar por favoritas",
+		"1 siguiendo", "1 favorito")
+	// Está en la biblioteca, así que no sale entre las leídas fuera de ella.
+	wantIn(do(http.MethodGet, "/library/history", nil, false), http.StatusOK, "las leídas recientemente",
+		"No tienes lecturas fuera de tu biblioteca")
 
 	// Quitarla desde la biblioteca con htmx sustituye la tarjeta por el aviso con «Deshacer».
 	wantIn(do(http.MethodPost, addURL+"/remove", url.Values{"next": {"/library"}, "view": {"library"}}, true),

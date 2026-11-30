@@ -16,7 +16,7 @@ func TestLibraryIntegration(t *testing.T) {
 	ctx := context.Background()
 	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool), nil)
 	storySvc := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), users, nil)
-	svc := NewService(NewRepository(pool), storySvc)
+	svc := NewService(NewRepository(pool), storySvc, users)
 
 	must := func(err error) {
 		t.Helper()
@@ -89,8 +89,8 @@ func TestLibraryIntegration(t *testing.T) {
 	if lists != 1 || items != 1 {
 		t.Fatalf("listas = %d, entradas = %d; se esperaba 1 y 1", lists, items)
 	}
-	if in, err := svc.Contains(ctx, reader, story.ID); err != nil || !in {
-		t.Fatalf("Contains = %v, %v; se esperaba true", in, err)
+	if m, err := svc.Membership(ctx, reader, story.ID); err != nil || !m.InLibrary || m.Favorite {
+		t.Fatalf("Membership = %+v, %v; se esperaba solo en la biblioteca", m, err)
 	}
 
 	// Sin empezar: todos los capítulos sin leer y el siguiente es el primero.
@@ -172,10 +172,126 @@ func TestLibraryIntegration(t *testing.T) {
 
 	// Quitarla.
 	must(svc.Remove(ctx, reader, story.ID))
-	if in, err := svc.Contains(ctx, reader, story.ID); err != nil || in {
-		t.Fatalf("Contains tras quitarla = %v, %v; se esperaba false", in, err)
+	if m, err := svc.Membership(ctx, reader, story.ID); err != nil || m.InLibrary {
+		t.Fatalf("Membership tras quitarla = %+v, %v; se esperaba fuera de la biblioteca", m, err)
 	}
 	if v, err := svc.Page(ctx, reader, 1); err != nil || len(v.Entries) != 0 {
 		t.Fatalf("tras quitarla: %d entradas, %v", len(v.Entries), err)
+	}
+}
+
+// TestFavoritesIntegration comprueba las favoritas, los contadores de stories y las leídas
+// recientemente.
+func TestFavoritesIntegration(t *testing.T) {
+	pool := dbtest.New(t)
+	ctx := context.Background()
+	users := auth.NewService(auth.NewUserRepository(pool), auth.NewSessionRepository(pool), nil)
+	storySvc := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), users, nil)
+	svc := NewService(NewRepository(pool), storySvc, users)
+
+	must := func(err error) {
+		t.Helper()
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	user := func(name string) *auth.User {
+		t.Helper()
+		dbtest.CreateUser(t, pool, name)
+		u, err := users.UserByUsername(ctx, name)
+		must(err)
+		return &u
+	}
+	author, ana, beto := user("autora"), user("ana"), user("beto")
+
+	newStory := func(title string) (stories.Story, stories.Chapter) {
+		t.Helper()
+		s, err := storySvc.Create(ctx, author.ID, stories.StoryInput{Title: title, Kind: stories.KindOriginal,
+			Synopsis: strings.Repeat("Una historia de prueba. ", 5),
+			Language: "es", ContentRating: "general", Warnings: []string{stories.WarningNone}})
+		must(err)
+		_, c, err := storySvc.CreateChapter(ctx, author.ID, s.ID,
+			stories.ChapterInput{Title: "Uno", Content: strings.Repeat("Había una vez. ", 40), Publish: true})
+		must(err)
+		return s, c
+	}
+	counts := func(id int64) (library, favorites int64) {
+		t.Helper()
+		s, err := storySvc.Story(ctx, id)
+		must(err)
+		return s.LibraryCount, s.FavoritesCount
+	}
+	story, chapter := newStory("Para favoritas")
+	other, otherChapter := newStory("Otra")
+
+	// El autor no puede marcar la suya.
+	if _, err := svc.SetFavorite(ctx, author, story.ID, true); !errors.Is(err, ErrCannotAdd) {
+		t.Fatalf("favorita propia: err = %v, se esperaba ErrCannotAdd", err)
+	}
+
+	// Marcarla dos veces cuenta una; cada lector suma uno, y quitarla resta.
+	for _, u := range []*auth.User{ana, ana, beto} {
+		_, err := svc.SetFavorite(ctx, u, story.ID, true)
+		must(err)
+	}
+	must(svc.Add(ctx, ana, story.ID))
+	if lib, fav := counts(story.ID); lib != 1 || fav != 2 {
+		t.Fatalf("contadores = %d siguiendo, %d favoritas; se esperaba 1 y 2", lib, fav)
+	}
+	if n, err := svc.SetFavorite(ctx, beto, story.ID, false); err != nil || n != 1 {
+		t.Fatalf("quitar la favorita = %d, %v; se esperaba 1", n, err)
+	}
+	if n, err := svc.SetFavorite(ctx, beto, story.ID, false); err != nil || n != 1 {
+		t.Fatalf("quitarla otra vez = %d, %v; se esperaba 1 (sin restar de más)", n, err)
+	}
+	if m, err := svc.Membership(ctx, ana, story.ID); err != nil || !m.InLibrary || !m.Favorite {
+		t.Fatalf("Membership = %+v, %v; se esperaba en las dos listas", m, err)
+	}
+
+	// «Más favoritas» la pone delante.
+	list, _, err := storySvc.Explore(ctx, stories.ExploreFilter{Sort: stories.SortFavorites})
+	must(err)
+	if len(list) != 2 || list[0].ID != story.ID {
+		t.Fatalf("orden por favoritas: %v", list)
+	}
+
+	// Las favoritas son públicas por defecto: beto ve las de ana en su perfil.
+	v, err := svc.ProfileFavorites(ctx, beto, *ana)
+	must(err)
+	if v.Private || len(v.Stories) != 1 || v.Stories[0].ID != story.ID {
+		t.Fatalf("perfil de ana visto por beto: %+v", v)
+	}
+	// Privadas: beto no las ve (ni en su página), ana sí.
+	must(svc.SetFavoritesPublic(ctx, ana, false))
+	if v, err = svc.ProfileFavorites(ctx, beto, *ana); err != nil || !v.Private || len(v.Stories) != 0 {
+		t.Fatalf("favoritas privadas vistas por beto: %+v, %v", v, err)
+	}
+	if _, err = svc.PublicFavorites(ctx, beto, "ana", 1); !errors.Is(err, stories.ErrNotFound) {
+		t.Fatalf("página de favoritas privadas: err = %v, se esperaba ErrNotFound", err)
+	}
+	if v, err = svc.PublicFavorites(ctx, ana, "ana", 1); err != nil || len(v.Stories) != 1 {
+		t.Fatalf("ana ve sus favoritas privadas: %+v, %v", v, err)
+	}
+
+	// Leídas recientemente: las abiertas que no están en la biblioteca.
+	_, err = storySvc.ReadChapter(ctx, ana, story.ID, chapter.ID)
+	must(err)
+	_, err = storySvc.ReadChapter(ctx, ana, other.ID, otherChapter.ID)
+	must(err)
+	h, err := svc.History(ctx, ana, 1)
+	must(err)
+	if len(h.Entries) != 1 || h.Entries[0].Story.ID != other.ID || h.Entries[0].LastRead == nil {
+		t.Fatalf("leídas recientemente: %+v", h.Entries)
+	}
+	must(svc.Add(ctx, ana, other.ID))
+	if h, err = svc.History(ctx, ana, 1); err != nil || len(h.Entries) != 0 {
+		t.Fatalf("leídas recientemente tras seguirla: %d, %v", len(h.Entries), err)
+	}
+	if lib, _ := counts(other.ID); lib != 1 {
+		t.Fatalf("siguiendo = %d; se esperaba 1", lib)
+	}
+	must(svc.Remove(ctx, ana, other.ID))
+	if lib, _ := counts(other.ID); lib != 0 {
+		t.Fatalf("siguiendo tras quitarla = %d; se esperaba 0", lib)
 	}
 }

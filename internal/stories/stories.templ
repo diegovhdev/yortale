@@ -134,6 +134,7 @@ templ storyCard(s Story, showAuthor, authorActions bool) {
 				</p>
 			}
 			@storyMeta(s)
+			@storyStats(s)
 			if s.IsHidden() {
 				<p class="error">Oculta por moderación{ hiddenReasonSuffix(s) }</p>
 			}

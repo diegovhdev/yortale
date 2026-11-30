@@ -108,15 +108,17 @@ templ sideThumb(s SidebarStory) {
 }
 
 // sidebarDrawer es la columna en pantallas estrechas: una barra plegable bajo la cabecera.
-// Plegada muestra la miniatura de la historia en curso y, si tiene capítulos nuevos, cuántos.
+// Plegada muestra los iconos de sus ventanas y, si la historia en curso tiene capítulos nuevos,
+// cuántos.
 templ sidebarDrawer(sb Sidebar) {
 	<details class="sidebar-drawer">
 		<summary>
-			if sb.Library != nil && sb.Library.Story != nil {
-				@sideThumb(*sb.Library.Story)
-			} else {
+			<span class="sidebar-drawer-icons">
+				if sb.Library != nil {
+					@iconBook()
+				}
 				@iconCompass()
-			}
+			</span>
 			<span class="sidebar-drawer-label">{ sb.drawerLabel() }</span>
 			if sb.Library != nil && sb.Library.StatusKind == StatusNew {
 				<span class="library-new">{ sb.Library.Status }</span>
@@ -128,8 +130,9 @@ templ sidebarDrawer(sb Sidebar) {
 	</details>
 }
 
+// iconBook es un libro abierto: dos páginas curvas unidas por el lomo.
 templ iconBook() {
-	<svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6.5A2.5 2.5 0 0 0 4 21.5v-2Z"></path><path d="M8 7h7"></path></svg>
+	<svg class="side-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-2.7-1.8-5.7-2.3-9-1.5v13c3.3-.8 6.3-.3 9 1.5"></path><path d="M12 7c2.7-1.8 5.7-2.3 9-1.5v13c-3.3-.8-6.3-.3-9 1.5"></path><path d="M12 7v13"></path></svg>
 }
 
 templ iconCompass() {

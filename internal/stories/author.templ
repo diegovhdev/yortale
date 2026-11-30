@@ -4,8 +4,9 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-// AuthorPage es el perfil público de un autor: sus datos, su descripción y sus historias publicadas.
-templ AuthorPage(v AuthorView) {
+// AuthorPage es el perfil público de un autor: sus datos, su descripción, sus historias
+// publicadas y sus favoritas (favorites, que dibuja library; ver LibraryHooks).
+templ AuthorPage(v AuthorView, favorites templ.Component) {
 	@components.Layout(v.Author.Name()) {
 		<section class="author-profile">
 			<div class="author-heading">
@@ -48,5 +49,6 @@ templ AuthorPage(v AuthorView) {
 				}
 			</ul>
 		}
+		@favorites
 	}
 }

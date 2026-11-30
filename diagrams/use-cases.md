@@ -64,6 +64,9 @@ flowchart LR
         editarComentario(["Editar o borrar<br/>su comentario"])
         guardar(["Añadir o quitar una historia<br/>de su biblioteca"])
         biblioteca(["Ver su biblioteca<br/>(sin leer y nuevos)"])
+        favorita(["Marcar o desmarcar<br/>una historia como favorita"])
+        verFavoritas(["Ver sus favoritas y elegir<br/>si salen en su perfil"])
+        historial(["Ver las leídas recientemente<br/>que no sigue"])
         seguir(["Seguir leyendo<br/>desde la columna lateral"])
         reportar(["Reportar una historia<br/>o un capítulo"])
     end
@@ -71,6 +74,7 @@ flowchart LR
     visitante --- explorar & novedades & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
     lector --- logout & editarPerfil & foto & cambiarUsername & cambiarPassword
     lector --- comentar & editarComentario & guardar & biblioteca & seguir & reportar
+    lector --- favorita & verFavoritas & historial
 
     leer -.->|"«include»"| verComentarios
     leer -.->|"«include» si hay sesión"| progreso
@@ -183,6 +187,10 @@ flowchart LR
 | Editar o borrar su comentario | Lector | `/comments/{id}/edit`, `/comments/{id}/delete` |
 | Añadir o quitar de su biblioteca | Lector | `POST /stories/{id}/library`, `…/library/remove` |
 | Ver su biblioteca | Lector | `GET /library` |
+| Marcar o desmarcar como favorita | Lector | `POST /stories/{id}/favorite`, `…/favorite/remove` |
+| Ver sus favoritas y elegir si son públicas | Lector | `GET /library/favorites`, `POST /library/favorites/visibility` |
+| Ver las leídas recientemente que no sigue | Lector | `GET /library/history` |
+| Ver las favoritas públicas de alguien | Visitante | `GET /users/{username}/favorites` (y su perfil) |
 | Seguir leyendo (ventana Biblioteca de la columna lateral) | Lector | casi todas las páginas, salvo `/library` |
 | Reportar una historia o un capítulo | Lector | `/reports/new` |
 | Ver sus historias | Autor | `GET /my/stories` |
@@ -195,6 +203,6 @@ flowchart LR
 | Cambiar el rol de una cuenta | Administrador | `POST /moderation/users/{username}/role` |
 | Gestionar géneros e idiomas | Administrador | `/admin/genres`, `/admin/languages` |
 
-**Planificados, sin construir:** marcar favoritos, valorar historias, comentar en la historia (no en un
+**Planificados, sin construir:** valorar historias, comentar en la historia (no en un
 capítulo), seguir a autores, recibir notificaciones y reportar comentarios. El esquema ya tiene sus tablas
 (ver [`er.md`](er.md)).

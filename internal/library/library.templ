@@ -7,9 +7,49 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
+// libraryNav son las pestañas de la biblioteca: current es "following", "favorites" o "history".
+templ libraryNav(current string) {
+	<nav class="library-nav" aria-label="Secciones de la biblioteca">
+		@navTab("/library", "Siguiendo", current == "following")
+		@navTab("/library/favorites", "Favoritas", current == "favorites")
+		<a
+			href="/library/history"
+			if current == "history" {
+				aria-current="page"
+			}
+		>Leídas<span class="library-nav-long">{ " recientemente" }</span></a>
+	</nav>
+}
+
+templ navTab(href, label string, current bool) {
+	<a
+		href={ templ.URL(href) }
+		if current {
+			aria-current="page"
+		}
+	>{ label }</a>
+}
+
+// pagination son los enlaces a la página anterior y la siguiente de un listado.
+templ pagination(page int, hasNext bool, pageURL func(int) string) {
+	if page > 1 || hasNext {
+		<nav class="pagination">
+			if page > 1 {
+				<a href={ templ.URL(pageURL(page - 1)) } rel="prev">← Anterior</a>
+			}
+			<span>Página { strconv.Itoa(page) }</span>
+			if hasNext {
+				<a href={ templ.URL(pageURL(page + 1)) } rel="next">Siguiente →</a>
+			}
+		</nav>
+	}
+}
+
+// LibraryPage es la pestaña «Siguiendo»: las historias guardadas en la biblioteca.
 templ LibraryPage(v View) {
 	@components.Layout("Mi biblioteca") {
 		<h1>Mi biblioteca</h1>
+		@libraryNav("following")
 		<p class="hint">
 			Las historias que sigues, con las actualizadas más recientemente arriba. Te mostramos
 			cuántos capítulos te faltan por leer en cada una y cuáles se publicaron desde tu última
@@ -29,17 +69,149 @@ templ LibraryPage(v View) {
 				}
 			</ul>
 		}
-		if v.Page > 1 || v.HasNext {
-			<nav class="pagination">
-				if v.Page > 1 {
-					<a href={ templ.URL(v.PageURL(v.Page - 1)) } rel="prev">← Anterior</a>
+		@pagination(v.Page, v.HasNext, v.PageURL)
+	}
+}
+
+// HistoryPage es la pestaña «Leídas recientemente»: las historias que el lector abrió y no
+// tiene en su biblioteca, con el botón para seguirlas.
+templ HistoryPage(v View) {
+	@components.Layout("Leídas recientemente") {
+		<h1>Mi biblioteca</h1>
+		@libraryNav("history")
+		<p class="hint">
+			Las historias que has empezado a leer sin añadirlas a tu biblioteca, la última que abriste
+			arriba. Añádelas para ver sus capítulos nuevos en «Siguiendo». Solo tú ves esta lista.
+		</p>
+		if len(v.Entries) == 0 && v.Page == 1 {
+			<p>No tienes lecturas fuera de tu biblioteca. <a href="/stories">Explora</a> y empieza alguna.</p>
+		} else if len(v.Entries) == 0 {
+			<p>No hay más historias. <a href="/library/history">Volver a la primera página</a>.</p>
+		} else {
+			<ul class="story-list">
+				for _, e := range v.Entries {
+					<li class="story-card library-entry">
+						@cardCover(e.Story)
+						<div class="story-card-body">
+							@cardHeading(e.Story)
+							@progressLine(e)
+							<div class="actions history-actions">
+								@nextLink(e)
+								@Button(ButtonState{StoryID: e.Story.ID, Next: "/library/history"})
+							</div>
+						</div>
+					</li>
 				}
-				<span>Página { strconv.Itoa(v.Page) }</span>
-				if v.HasNext {
-					<a href={ templ.URL(v.PageURL(v.Page + 1)) } rel="next">Siguiente →</a>
-				}
-			</nav>
+			</ul>
 		}
+		@pagination(v.Page, v.HasNext, v.PageURL)
+	}
+}
+
+// FavoritesPage es la pestaña «Favoritas», con el interruptor para mostrarlas u ocultarlas en
+// el perfil.
+templ FavoritesPage(v FavoritesView) {
+	@components.Layout("Mis favoritas") {
+		<h1>Mi biblioteca</h1>
+		@libraryNav("favorites")
+		if v.Saved {
+			<p class="notice" role="status">Guardado.</p>
+		}
+		<form class="favorites-visibility" method="post" action="/library/favorites/visibility">
+			if v.Public {
+				<p>Tus favoritas son <strong>públicas</strong>: salen en tu perfil.</p>
+				<input type="hidden" name="public" value="false"/>
+				<button type="submit">Hacerlas privadas</button>
+			} else {
+				<p>Tus favoritas son <strong>privadas</strong>: solo las ves tú.</p>
+				<input type="hidden" name="public" value="true"/>
+				<button type="submit">Mostrarlas en mi perfil</button>
+			}
+		</form>
+		if len(v.Stories) == 0 && v.Page == 1 {
+			<p>
+				Aún no tienes favoritas. Pulsa «Favorita» en las historias que te gusten: verás cuántos
+				lectores las marcaron.
+			</p>
+		} else if len(v.Stories) == 0 {
+			<p>No hay más historias. <a href="/library/favorites">Volver a la primera página</a>.</p>
+		} else {
+			<ul class="story-list">
+				for _, s := range v.Stories {
+					<li class="story-card">
+						@cardCover(s)
+						<div class="story-card-body">
+							@cardHeading(s)
+							@FavoriteButton(FavoriteState{StoryID: s.ID, Favorite: true, Count: s.FavoritesCount, Next: "/library/favorites"})
+						</div>
+					</li>
+				}
+			</ul>
+		}
+		@pagination(v.Page, v.HasNext, v.PageURL)
+	}
+}
+
+// cardCover y cardHeading son la portada y los datos de una tarjeta de historia, con el mismo
+// aspecto que las de los listados de stories.
+templ cardCover(s stories.Story) {
+	<a class="story-card-cover" href={ templ.URL(s.URL()) } tabindex="-1" aria-hidden="true">
+		@stories.StoryCover(s, "(max-width: 40rem) 4.5rem, 6rem")
+	</a>
+}
+
+templ cardHeading(s stories.Story) {
+	<h2><a href={ templ.URL(s.URL()) }>{ s.Title }</a></h2>
+	<p>
+		por{ " " }
+		@stories.AuthorLink(s)
+	</p>
+	@stories.StoryMeta(s)
+	@stories.StoryStats(s)
+}
+
+// ProfileFavorites son las favoritas en el perfil público de su dueño (ver
+// stories.LibraryHooks). No dibuja nada si son privadas y quien mira no es su dueño.
+templ ProfileFavorites(v ProfileFavoritesView) {
+	if !v.Private || v.IsOwner {
+		<section class="profile-favorites">
+			<h2>Favoritas</h2>
+			if v.Private {
+				<p class="hint">
+					Tus favoritas son privadas: solo tú las ves aquí.
+					<a href="/library/favorites">Cambiarlo</a>
+				</p>
+			}
+			if len(v.Stories) == 0 {
+				if v.IsOwner {
+					<p>Aún no tienes favoritas.</p>
+				} else {
+					<p>{ v.Owner.Name() } todavía no tiene favoritas.</p>
+				}
+			} else {
+				@stories.StoryCards(v.Stories)
+				if v.HasNext {
+					<p><a href={ templ.URL(v.URL()) }>Ver todas sus favoritas</a></p>
+				}
+			}
+		</section>
+	}
+}
+
+// PublicFavoritesPage es la página con todas las favoritas de un usuario.
+templ PublicFavoritesPage(v ProfileFavoritesView) {
+	@components.Layout("Favoritas de " + v.Owner.Name()) {
+		<h1>Favoritas de { v.Owner.Name() }</h1>
+		<p class="hint"><a href={ templ.URL(v.Owner.ProfileURL()) }>{ "← Perfil de @" + v.Owner.Username }</a></p>
+		if v.Private {
+			<p class="notice">Tus favoritas son privadas: solo tú ves esta página. <a href="/library/favorites">Cambiarlo</a></p>
+		}
+		if len(v.Stories) == 0 {
+			<p>No hay historias.</p>
+		} else {
+			@stories.StoryCards(v.Stories)
+		}
+		@pagination(v.Page, v.HasNext, v.PageURL)
 	}
 }
 
@@ -48,16 +220,9 @@ templ LibraryPage(v View) {
 // (RemovedEntry); si falla, el error va a su párrafo .error.
 templ entryCard(e Entry) {
 	<li class="story-card library-entry">
-		<a class="story-card-cover" href={ templ.URL(e.Story.URL()) } tabindex="-1" aria-hidden="true">
-			@stories.StoryCover(e.Story, "(max-width: 40rem) 4.5rem, 6rem")
-		</a>
+		@cardCover(e.Story)
 		<div class="story-card-body">
-			<h2><a href={ templ.URL(e.Story.URL()) }>{ e.Story.Title }</a></h2>
-			<p>
-				por{ " " }
-				@stories.AuthorLink(e.Story)
-			</p>
-			@stories.StoryMeta(e.Story)
+			@cardHeading(e.Story)
 			@progressLine(e)
 			<div class="actions">
 				@nextLink(e)
@@ -164,6 +329,61 @@ templ Button(b ButtonState) {
 		if b.Error != "" {
 			<small class="error" role="alert">{ b.Error }</small>
 		}
+	</form>
+}
+
+// ReaderButtons son los botones de la historia para el lector: seguirla y marcarla como favorita.
+templ ReaderButtons(b ButtonState, f FavoriteState) {
+	<div class="reader-buttons">
+		@Button(b)
+		@FavoriteButton(f)
+	</div>
+}
+
+// FavoriteButton marca o desmarca la historia como favorita, con el contador de lectores que la
+// tienen así (si Count es negativo, no se sabe y no se muestra). Con htmx se sustituye a sí
+// mismo por el estado nuevo; sin JS, el servidor vuelve a f.Next.
+//
+// El componente favoriteButton de Alpine (web/static/js/favorite-button.js) hace el cambio
+// optimista: el botón y el contador cambian al pulsar, antes de que responda el servidor. Lo que
+// dibuja el servidor aquí es el estado real, el mismo que se ve sin JS; las directivas de Alpine
+// lo sustituyen con el mismo texto.
+templ FavoriteButton(f FavoriteState) {
+	<form
+		class="favorite-button"
+		method="post"
+		action={ templ.URL(f.Action()) }
+		hx-post={ f.Action() }
+		hx-target="this"
+		hx-swap="outerHTML"
+		hx-disable="find button"
+		x-data="favoriteButton"
+		data-favorite={ strconv.FormatBool(f.Favorite) }
+		data-count={ strconv.FormatInt(f.Count, 10) }
+	>
+		<input type="hidden" name="next" value={ f.Next }/>
+		<button
+			type="submit"
+			aria-pressed={ strconv.FormatBool(f.Favorite) }
+			:aria-pressed="String(on)"
+			title={ favoriteTitle(f.Favorite) }
+			:title="title"
+		>
+			<svg viewBox="0 0 24 24" width="18" height="18" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 5.4 3.2 1.9-2 3.3-3.2 5.4-3.2 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20Z"></path></svg>
+			<span x-text="label">{ favoriteLabel(f.Favorite) }</span>
+			if f.Count >= 0 {
+				<span
+					class="favorite-count"
+					aria-label={ strconv.FormatInt(f.Count, 10) + " lectores la marcaron como favorita" }
+					:aria-label="countLabel"
+					x-text="count"
+				>{ strconv.FormatInt(f.Count, 10) }</span>
+			}
+		</button>
+		if f.Error != "" {
+			<small class="error" role="alert">{ f.Error }</small>
+		}
+		<small class="error" role="alert" x-show="failed" x-cloak>No se pudo guardar. Revisa tu conexión e inténtalo de nuevo.</small>
 	</form>
 }
 

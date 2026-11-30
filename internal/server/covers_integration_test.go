@@ -59,7 +59,7 @@ func TestCoverFormIntegration(t *testing.T) {
 		Auth:       authSvc,
 		Stories:    storySvc,
 		Comments:   comments.NewService(comments.NewRepository(pool), storySvc),
-		Library:    library.NewService(library.NewRepository(pool), storySvc),
+		Library:    library.NewService(library.NewRepository(pool), storySvc, authSvc),
 		Moderation: moderation.NewService(moderation.NewRepository(pool), storySvc, authSvc),
 	})
 	token, _, err := authSvc.StartSession(ctx, dbtest.CreateUser(t, pool, "portadista"))

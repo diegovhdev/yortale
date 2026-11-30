@@ -6,7 +6,7 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-// libraryButton es el botón de la biblioteca del lector (ver LibraryButton).
+// libraryButton son los botones de biblioteca y favoritas del lector (ver LibraryHooks).
 templ StoryPage(v StoryView, libraryButton templ.Component) {
 	@components.Layout(v.Story.Title) {
 		<article class="story">
@@ -19,6 +19,7 @@ templ StoryPage(v StoryView, libraryButton templ.Component) {
 						@authorLink(v.Story, true)
 					</p>
 					@storyMeta(v.Story)
+					@storyStats(v.Story)
 					@storyWarnings(v.Story)
 					@storyTags(v.Story.Tags, 0)
 				</div>
@@ -214,6 +215,21 @@ templ storyMeta(s Story) {
 	</p>
 }
 
+// storyStats son los dos contadores de los lectores: en cuántas bibliotecas está («siguiendo»)
+// y cuántos la marcaron como favorita.
+templ storyStats(s Story) {
+	<p class="story-stats">
+		<span title="Lectores que la tienen en su biblioteca">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4Z"></path></svg>
+			{ strconv.FormatInt(s.LibraryCount, 10) } siguiendo
+		</span>
+		<span title="Lectores que la marcaron como favorita">
+			<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.4-9.2-8.6C1.2 8.2 3 4.5 6.6 4.5c2.1 0 3.5 1.2 5.4 3.2 1.9-2 3.3-3.2 5.4-3.2 3.6 0 5.4 3.7 3.8 6.9C19 15.6 12 20 12 20Z"></path></svg>
+			{ plural(s.FavoritesCount, "favorito", "favoritos") }
+		</span>
+	</p>
+}
+
 // storyWarnings son las advertencias de contenido, en su propia línea para que se vean antes
 // de empezar a leer.
 templ storyWarnings(s Story) {
@@ -269,6 +285,11 @@ templ AuthorLink(s Story) {
 // StoryMeta es la línea de datos de s (tipo, géneros, estado, capítulos…).
 templ StoryMeta(s Story) {
 	@storyMeta(s)
+}
+
+// StoryStats son los contadores «siguiendo» y «favoritos» de s.
+templ StoryStats(s Story) {
+	@storyStats(s)
 }
 
 templ ConfirmDeletePage(c ConfirmDelete) {

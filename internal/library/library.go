@@ -1,9 +1,11 @@
-// Package library es la biblioteca del lector: las historias que sigue, por dónde va en cada
-// una y cuántos capítulos nuevos tienen desde el último que leyó.
+// Package library es la biblioteca del lector: las historias que sigue (por dónde va en cada
+// una y cuántos capítulos nuevos tienen desde el último que leyó), sus favoritas y las que leyó
+// sin seguirlas.
 //
-// La biblioteca es la lista reading_lists de tipo 'library' de cada usuario (como mucho una,
-// por el índice reading_lists_one_system_list). Se crea la primera vez que el lector guarda
-// una historia. Es privada: solo la ve su dueño.
+// La biblioteca y las favoritas son las listas reading_lists de tipo 'library' y 'favorites'
+// de cada usuario (como mucho una de cada, por el índice reading_lists_one_system_list). Se
+// crean la primera vez que el lector guarda una historia en ellas. La biblioteca es privada;
+// las favoritas salen en su perfil salvo que las haga privadas (reading_lists.is_public).
 package library
 
 import (
@@ -12,6 +14,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/stories"
 )
 
@@ -79,19 +82,99 @@ func (e Entry) NewLabel() string {
 	return strconv.Itoa(e.New) + " nuevos"
 }
 
-// View es la página de la biblioteca.
+// View es una página de la biblioteca («Siguiendo») o de las leídas recientemente.
 type View struct {
 	Entries []Entry
 	Page    int
 	HasNext bool
+	Base    string // la URL de la página sin ?page
 }
 
-// PageURL es el enlace a otra página de la biblioteca.
-func (v View) PageURL(page int) string {
+// PageURL es el enlace a otra página del mismo listado.
+func (v View) PageURL(page int) string { return pageURL(v.Base, page) }
+
+func pageURL(base string, page int) string {
 	if page > 1 {
-		return fmt.Sprintf("/library?page=%d", page)
+		return fmt.Sprintf("%s?page=%d", base, page)
 	}
-	return "/library"
+	return base
+}
+
+// Membership dice en qué listas del lector está una historia.
+type Membership struct {
+	InLibrary bool
+	Favorite  bool
+}
+
+// FavoritesView es la pestaña «Favoritas» de la biblioteca.
+type FavoritesView struct {
+	Stories []stories.Story
+	Public  bool // si salen en el perfil del lector
+	Saved   bool // se acaba de cambiar la visibilidad
+	Page    int
+	HasNext bool
+	Base    string
+}
+
+func (v FavoritesView) PageURL(page int) string { return pageURL(v.Base, page) }
+
+// ProfileFavoritesView son las favoritas de un usuario en su perfil público o en su página.
+type ProfileFavoritesView struct {
+	Owner   auth.User
+	IsOwner bool // quien mira es su dueño
+	Private bool // las ocultó del perfil: solo las ve su dueño
+	Stories []stories.Story
+	Page    int
+	HasNext bool
+}
+
+// URL es la página con todas las favoritas del usuario.
+func (v ProfileFavoritesView) URL() string { return FavoritesURL(v.Owner.Username) }
+
+func (v ProfileFavoritesView) PageURL(page int) string { return pageURL(v.URL(), page) }
+
+// FavoritesURL es la página pública de las favoritas de username.
+func FavoritesURL(username string) string {
+	return auth.ProfileURL(username) + "/favorites"
+}
+
+// FavoriteState es el botón para marcar o desmarcar una historia como favorita.
+type FavoriteState struct {
+	StoryID  int64
+	Favorite bool
+	Count    int64 // cuántos lectores la tienen en sus favoritas
+	// Next es la página a la que se vuelve sin JS.
+	Next  string
+	Error string
+}
+
+func (f FavoriteState) AddURL() string { return fmt.Sprintf("/stories/%d/favorite", f.StoryID) }
+func (f FavoriteState) RemoveURL() string {
+	return fmt.Sprintf("/stories/%d/favorite/remove", f.StoryID)
+}
+
+// favoriteLabel y favoriteTitle son el texto del botón de favorita y su descripción. Deben
+// coincidir con label y title de favorite-button.js, que los cambia al pulsar.
+func favoriteLabel(on bool) string {
+	if on {
+		return "Favorita"
+	}
+	return "Marcar como favorita"
+}
+
+func favoriteTitle(on bool) string {
+	if on {
+		return "Quitar de mis favoritas"
+	}
+	return "Marcar como favorita"
+}
+
+// Action es la URL del formulario: quitarla de favoritas si ya lo es, marcarla si no.
+func (f FavoriteState) Action() string {
+	if f.Favorite {
+		return f.RemoveURL()
+	}
+	return f.AddURL()
 }
 
 // ButtonState es el botón para guardar o quitar una historia de la biblioteca.

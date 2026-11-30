@@ -28,7 +28,7 @@ const storyColumns = `s.id, s.author_id, u.username::text, coalesce(nullif(u.dis
 	(SELECT coalesce(json_agg(json_build_object('name', t.name, 'slug', t.slug) ORDER BY st.position), '[]')
 		FROM story_tags st JOIN tags t ON t.id = st.tag_id WHERE st.story_id = s.id),
 	s.kind, s.title, s.slug, coalesce(s.synopsis, ''), coalesce(s.cover_url, ''), s.language, l.name, s.content_rating, s.warnings, s.status,
-	s.published_at, s.last_chapter_at, s.reads_count,
+	s.published_at, s.last_chapter_at, s.reads_count, s.library_count, s.favorites_count,
 	(SELECT count(*) FROM chapters c WHERE c.story_id = s.id AND c.is_published),
 	s.hidden_at, coalesce(s.hidden_reason, ''), s.created_at, s.updated_at`
 
@@ -41,7 +41,7 @@ func scanStory(row pgx.Row) (Story, error) {
 	var s Story
 	err := row.Scan(&s.ID, &s.AuthorID, &s.AuthorUsername, &s.AuthorName,
 		&s.Genres, &s.Tags, &s.Kind, &s.Title, &s.Slug, &s.Synopsis, &s.CoverURL, &s.Language, &s.LanguageName, &s.ContentRating, &s.Warnings, &s.Status,
-		&s.PublishedAt, &s.LastChapterAt, &s.ReadsCount, &s.ChapterCount,
+		&s.PublishedAt, &s.LastChapterAt, &s.ReadsCount, &s.LibraryCount, &s.FavoritesCount, &s.ChapterCount,
 		&s.HiddenAt, &s.HiddenReason, &s.CreatedAt, &s.UpdatedAt)
 	return s, err
 }
@@ -286,6 +286,8 @@ func exploreOrder(sort string) string {
 		return `s.published_at DESC NULLS LAST, s.id DESC`
 	case SortOldest:
 		return `s.published_at ASC NULLS LAST, s.id ASC`
+	case SortFavorites:
+		return `s.favorites_count DESC, s.last_chapter_at DESC NULLS LAST, s.id DESC`
 	}
 	return `CASE WHEN $1 = '' THEN 0
 			ELSE ts_rank(s.search, websearch_to_tsquery('spanish', $1))

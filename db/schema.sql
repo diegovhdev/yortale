@@ -128,6 +128,10 @@ CREATE TABLE stories (
     published_at     timestamptz,                    -- primera publicación
     last_chapter_at  timestamptz,                    -- para "actualizadas recientemente"
     reads_count      bigint NOT NULL DEFAULT 0,      -- contador desnormalizado
+    -- Contadores desnormalizados de reading_list_items: en cuántas bibliotecas está («siguiendo») y
+    -- cuántos lectores la marcaron como favorita. Los mantiene library al añadir y quitar.
+    library_count    bigint NOT NULL DEFAULT 0,
+    favorites_count  bigint NOT NULL DEFAULT 0,
     -- Oculta por moderación: no sale en ningún listado público; solo la ven el autor y el equipo.
     hidden_at        timestamptz,
     hidden_reason    text,
@@ -150,6 +154,8 @@ CREATE INDEX stories_author_idx  ON stories (author_id);
 CREATE INDEX stories_search_idx  ON stories USING gin (search);
 CREATE INDEX stories_title_trgm  ON stories USING gin (title gin_trgm_ops);
 CREATE INDEX stories_explore_idx ON stories (last_chapter_at DESC)
+    WHERE status <> 'draft' AND hidden_at IS NULL;
+CREATE INDEX stories_favorites_idx ON stories (favorites_count DESC)
     WHERE status <> 'draft' AND hidden_at IS NULL;
 
 -- Hasta 3 géneros por historia. position solo es el orden en que se muestran (lo elige el autor).
@@ -235,7 +241,8 @@ CREATE TABLE reading_lists (
     created_at   timestamptz NOT NULL DEFAULT now(),
     UNIQUE (user_id, name)
 );
--- Cada usuario tiene como máximo una lista "favorites" y una "library"
+-- Cada usuario tiene como máximo una lista "favorites" y una "library". La de favoritos se crea
+-- pública (sale en su perfil) y la biblioteca, privada.
 CREATE UNIQUE INDEX reading_lists_one_system_list
     ON reading_lists (user_id, kind) WHERE kind <> 'custom';
 
