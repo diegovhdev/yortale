@@ -560,7 +560,7 @@ func userMenu(v Viewer) templ.Component {
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
-		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</span> <small>Ver mi perfil</small></a><ul><li><a href=\"/my/stories\">Mis historias</a></li><li><a href=\"/settings\">Configuración</a></li>")
+		templ_7745c5c3_Err = templruntime.WriteString(templ_7745c5c3_Buffer, 37, "</span> <small>Ver mi perfil</small></a><ul><li><a href=\"/library\">Mi biblioteca</a></li><li><a href=\"/my/stories\">Mis historias</a></li><li><a href=\"/settings\">Configuración</a></li>")
 		if templ_7745c5c3_Err != nil {
 			return templ_7745c5c3_Err
 		}
