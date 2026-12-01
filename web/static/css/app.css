@@ -2214,8 +2214,9 @@ a.comment-author:hover {
   background: var(--color-umber-700);
 }
 
-.profile-favorites {
-  margin-top: 2.5rem;
+/* Pestañas del perfil (Historias / Favoritas): usan el aspecto de .library-nav. */
+.profile-tabs {
+  margin-top: 1.5rem;
 }
 
 /* En «Leídas recientemente», seguir leyendo es la acción principal y añadirla, la secundaria
@@ -2246,6 +2247,17 @@ a.comment-author:hover {
 
 .history-actions .library-button .hint {
   display: none;
+}
+
+/* Mientras htmx carga otra pestaña de la biblioteca, la actual se atenúa; con retraso, para que
+   no parpadee si la respuesta llega enseguida. */
+.library-tab-body {
+  transition: opacity 0.15s ease;
+}
+
+#library-tab.htmx-request .library-tab-body {
+  opacity: 0.55;
+  transition-delay: 0.15s;
 }
 
 /* Las pestañas de la biblioteca no se parten: en pantallas estrechas se acortan y, si aun así

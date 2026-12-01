@@ -33,9 +33,10 @@ func Render(w http.ResponseWriter, r *http.Request, status int, c templ.Componen
 	}
 	h := w.Header()
 	h.Set("Content-Type", "text/html; charset=utf-8")
-	// La misma URL devuelve una página completa o solo un fragmento según HX-Request,
-	// y comprimida o no según Accept-Encoding.
+	// La misma URL devuelve una página completa o solo un fragmento según HX-Request (y
+	// HX-History-Restore-Request, ver IsPartial), y comprimida o no según Accept-Encoding.
 	h.Add("Vary", "HX-Request")
+	h.Add("Vary", "HX-History-Restore-Request")
 	h.Add("Vary", "Accept-Encoding")
 
 	body := buf.Bytes()
@@ -70,6 +71,14 @@ func AcceptsGzip(r *http.Request) bool {
 // IsHTMX indica si la petición la hizo htmx (y por tanto espera un fragmento).
 func IsHTMX(r *http.Request) bool {
 	return r.Header.Get("HX-Request") == "true"
+}
+
+// IsPartial dice si un GET de htmx espera solo un fragmento de la página. Al volver atrás o
+// adelante en el historial a una URL que htmx puso (hx-push-url), htmx la vuelve a pedir con
+// HX-Request y HX-History-Restore-Request para sustituir el <body> entero: entonces hace falta
+// la página completa.
+func IsPartial(r *http.Request) bool {
+	return IsHTMX(r) && r.Header.Get("HX-History-Restore-Request") != "true"
 }
 
 // Redirect envía al usuario a otra URL. Con htmx se usa el header HX-Redirect

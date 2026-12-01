@@ -33,7 +33,8 @@ type CommentSection interface {
 // debe impedir leer ni ver un perfil.
 //   - StoryButton: los botones para seguir la historia (biblioteca) y marcarla como favorita,
 //     en la página de la historia y al final de cada capítulo.
-//   - ProfileFavorites: las favoritas de user en su perfil público, si las tiene públicas.
+//   - ProfileFavorites: la pestaña «Favoritas» del perfil público de user, o nil si quien mira
+//     no puede verlas (son privadas) o no se pudieron cargar: entonces el perfil no la muestra.
 type LibraryHooks interface {
 	StoryButton(r *http.Request, s Story) templ.Component
 	ProfileFavorites(r *http.Request, user auth.User) templ.Component
@@ -210,14 +211,24 @@ func (h *Handler) AuthorProfile(w http.ResponseWriter, r *http.Request) {
 	// El username no distingue mayúsculas (citext); si se escribió distinto, se redirige
 	// a la forma guardada para que cada perfil tenga una sola URL.
 	if r.PathValue("username") != view.Author.Username {
-		http.Redirect(w, r, view.Author.ProfileURL(), http.StatusMovedPermanently)
+		target := view.Author.ProfileURL()
+		if r.URL.RawQuery != "" {
+			target += "?" + r.URL.RawQuery
+		}
+		http.Redirect(w, r, target, http.StatusMovedPermanently)
 		return
 	}
-	var favorites templ.Component = templ.NopComponent
+	// Las dos pestañas se cargan y se envían juntas; ?tab= solo elige cuál se ve al abrir la
+	// página (sin JS, las pestañas son enlaces a ?tab=; con JS se cambia sin pedir nada).
+	var favorites templ.Component
 	if h.library != nil {
 		favorites = h.library.ProfileFavorites(r, view.Author)
 	}
-	httpx.Render(w, r, http.StatusOK, AuthorPage(view, favorites))
+	tab := profileTabStories
+	if favorites != nil && r.URL.Query().Get("tab") == profileTabFavorites {
+		tab = profileTabFavorites
+	}
+	httpx.Render(w, r, http.StatusOK, AuthorPage(view, favorites, tab))
 }
 
 // ---------- Ver ----------

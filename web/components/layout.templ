@@ -11,7 +11,8 @@ templ Layout(title string) {
 }
 
 // FocusLayout es Layout sin la columna lateral, para las páginas en las que distraería: leer un
-// capítulo, los formularios de historias, capítulos y comentarios, y la moderación.
+// capítulo, crear cuenta e iniciar sesión, los formularios de historias, capítulos y
+// comentarios, y la moderación.
 templ FocusLayout(title string) {
 	@page(title, nil) {
 		{ children... }
@@ -49,6 +50,7 @@ templ page(title string, sb *Sidebar) {
 			<script src={ web.Asset("js/cover-picker.js") } defer></script>
 			<script src={ web.Asset("js/avatar-picker.js") } defer></script>
 			<script src={ web.Asset("js/user-menu.js") } defer></script>
+			<script src={ web.Asset("js/profile-tabs.js") } defer></script>
 			<script src={ web.Asset("js/favorite-button.js") } defer></script>
 			<script src={ web.Asset("js/alpine.min.js") } defer></script>
 		</head>

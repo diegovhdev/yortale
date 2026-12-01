@@ -4,9 +4,10 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-// AuthorPage es el perfil público de un autor: sus datos, su descripción, sus historias
-// publicadas y sus favoritas (favorites, que dibuja library; ver LibraryHooks).
-templ AuthorPage(v AuthorView, favorites templ.Component) {
+// AuthorPage es el perfil público de un autor: sus datos, su descripción y, en pestañas, sus
+// historias publicadas y sus favoritas (favorites, que dibuja library; ver LibraryHooks). Si
+// favorites es nil no hay pestañas, solo las historias. tab es la pestaña que se ve al abrir.
+templ AuthorPage(v AuthorView, favorites templ.Component, tab string) {
 	@components.Layout(v.Author.Name()) {
 		<section class="author-profile">
 			<div class="author-heading">
@@ -39,16 +40,64 @@ templ AuthorPage(v AuthorView, favorites templ.Component) {
 				<p class="flags"><a href={ templ.URL(v.ModerationURL()) }>Moderar esta cuenta</a></p>
 			}
 		</section>
-		<h2>Historias</h2>
-		if len(v.Stories) == 0 {
-			<p>{ v.Author.Name() } todavía no ha publicado ninguna historia.</p>
+		if favorites == nil {
+			<h2>Historias</h2>
+			@authorStories(v)
 		} else {
-			<ul class="story-list">
-				for _, s := range v.Stories {
-					@storyCard(s, false, false)
-				}
-			</ul>
+			<div class="profile-tabs" x-data={ "profileTabs('" + tab + "')" }>
+				<nav class="library-nav" aria-label="Secciones del perfil">
+					@profileTab(v, profileTabStories, "Historias", tab)
+					@profileTab(v, profileTabFavorites, "Favoritas", tab)
+				</nav>
+				<section
+					id="profile-panel-stories"
+					aria-labelledby="profile-tab-stories"
+					if tab != profileTabStories {
+						hidden
+					}
+					:hidden={ "tab !== '" + profileTabStories + "'" }
+				>
+					@authorStories(v)
+				</section>
+				<section
+					id="profile-panel-favorites"
+					aria-labelledby="profile-tab-favorites"
+					if tab != profileTabFavorites {
+						hidden
+					}
+					:hidden={ "tab !== '" + profileTabFavorites + "'" }
+				>
+					@favorites
+				</section>
+			</div>
 		}
-		@favorites
+	}
+}
+
+// profileTab es un enlace de las pestañas del perfil. Sin JS lleva a ?tab= (el servidor
+// muestra esa pestaña); con JS, profileTabs cambia de pestaña sin recargar.
+templ profileTab(v AuthorView, name, label, current string) {
+	<a
+		id={ "profile-tab-" + name }
+		href={ templ.URL(v.TabURL(name)) }
+		aria-controls={ "profile-panel-" + name }
+		if name == current {
+			aria-current="page"
+		}
+		:aria-current={ "tab === '" + name + "' ? 'page' : false" }
+		@click.prevent={ "show('" + name + "', $el.href)" }
+	>{ label }</a>
+}
+
+// authorStories son las historias publicadas del autor.
+templ authorStories(v AuthorView) {
+	if len(v.Stories) == 0 {
+		<p>{ v.Author.Name() } todavía no ha publicado ninguna historia.</p>
+	} else {
+		<ul class="story-list">
+			for _, s := range v.Stories {
+				@storyCard(s, false, false)
+			}
+		</ul>
 	}
 }

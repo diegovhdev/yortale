@@ -164,12 +164,15 @@ Notas:
   entera lleva a su página: **Biblioteca** (`/library`), con la historia de la biblioteca abierta más
   recientemente, que lleva al capítulo por el que va el lector (a los visitantes les ofrece Iniciar
   sesión y Crear cuenta), y **Explorar** (`/stories`), con las últimas historias publicadas, que llevan a
-  su página. Sale en todas las páginas salvo la lectura de capítulos, los formularios de historias,
-  capítulos y comentarios, las confirmaciones de borrado, los reportes, la moderación y la
-  administración. En `/library` no sale la ventana Biblioteca.
+  su página. Sale en todas las páginas salvo la lectura de capítulos, Crear cuenta, Iniciar sesión,
+  los formularios de historias, capítulos y comentarios, las confirmaciones de borrado, los reportes,
+  la moderación y la administración. En `/library` no sale la ventana Biblioteca.
 - El buscador de la cabecera, en todas las páginas, lleva a Explorar (`/stories?q=…`); su botón «Filtros»
   lleva a la misma página con el desplegable de filtros abierto (`&filters=1`). En pantallas estrechas
   desaparece «Filtros» (está en Explorar).
+- El perfil de un usuario (`/users/{username}`) tiene dos pestañas, Historias y Favoritas, que vienen en la
+  misma página (`?tab=favorites` abre la segunda). Si sus favoritas son privadas, los demás solo ven sus
+  historias, sin pestañas.
 - `/settings` no es una página: redirige a `/settings/profile`. Las dos páginas de configuración se enlazan
   entre sí con pestañas.
 - Editar y borrar un comentario tienen página propia solo para quien navega sin JavaScript; con htmx se

@@ -7,27 +7,68 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
+// libraryPage es una página completa de la biblioteca: el título y la pestaña current (ver
+// libraryTab), con su contenido body.
+templ libraryPage(title, current string, body templ.Component) {
+	@components.Layout(title) {
+		<h1>Mi biblioteca</h1>
+		@libraryTab(current, body)
+	}
+}
+
+// LibraryTabFragment es lo que reciben las pestañas al pulsarlas con htmx: solo la pestaña, sin
+// el resto de la página. El <title> no se inserta: htmx lo usa para cambiar el de la página.
+templ LibraryTabFragment(title, current string, body templ.Component) {
+	<title>{ title } · YorTale</title>
+	@libraryTab(current, body)
+}
+
+// libraryTab son las pestañas de la biblioteca y el contenido de la actual. Al pulsar otra, htmx
+// pide solo esa pestaña a su URL (LibraryTabFragment) y sustituye este bloque, sin recargar la
+// página; sin JS son enlaces normales.
+templ libraryTab(current string, body templ.Component) {
+	<div id="library-tab">
+		@libraryNav(current)
+		<div class="library-tab-body">
+			@body
+		</div>
+	</div>
+}
+
 // libraryNav son las pestañas de la biblioteca: current es "following", "favorites" o "history".
 templ libraryNav(current string) {
 	<nav class="library-nav" aria-label="Secciones de la biblioteca">
-		@navTab("/library", "Siguiendo", current == "following")
-		@navTab("/library/favorites", "Favoritas", current == "favorites")
-		<a
-			href="/library/history"
-			if current == "history" {
-				aria-current="page"
-			}
-		>Leídas<span class="library-nav-long">{ " recientemente" }</span></a>
+		@navTab(tabFollowing, "/library", current) {
+			Siguiendo
+		}
+		@navTab(tabFavorites, "/library/favorites", current) {
+			Favoritas
+		}
+		@navTab(tabHistory, "/library/history", current) {
+			Leídas<span class="library-nav-long">{ " recientemente" }</span>
+		}
 	</nav>
 }
 
-templ navTab(href, label string, current bool) {
+// navTab es una pestaña de la biblioteca. Con htmx carga solo la pestaña (hx-get a la misma
+// URL), la pone en el historial y aborta la carga de otra pestaña pulsada antes (hx-sync). El
+// id permite a htmx devolver el foco a la pestaña pulsada tras sustituir el bloque.
+templ navTab(name, href, current string) {
 	<a
+		id={ "library-tab-" + name }
 		href={ templ.URL(href) }
-		if current {
+		if name == current {
 			aria-current="page"
 		}
-	>{ label }</a>
+		hx-get={ href }
+		hx-target="#library-tab"
+		hx-swap="outerHTML"
+		hx-push-url="true"
+		hx-sync="closest nav:replace"
+		hx-indicator="#library-tab"
+	>
+		{ children... }
+	</a>
 }
 
 // pagination son los enlaces a la página anterior y la siguiente de un listado.
@@ -45,111 +86,99 @@ templ pagination(page int, hasNext bool, pageURL func(int) string) {
 	}
 }
 
-// LibraryPage es la pestaña «Siguiendo»: las historias guardadas en la biblioteca.
-templ LibraryPage(v View) {
-	@components.Layout("Mi biblioteca") {
-		<h1>Mi biblioteca</h1>
-		@libraryNav("following")
-		<p class="hint">
-			Las historias que sigues, con las actualizadas más recientemente arriba. Te mostramos
-			cuántos capítulos te faltan por leer en cada una y cuáles se publicaron desde tu última
-			lectura. Solo tú ves tu biblioteca.
+// followingTab es la pestaña «Siguiendo»: las historias guardadas en la biblioteca.
+templ followingTab(v View) {
+	<p class="hint">
+		Las historias que sigues, con las actualizadas más recientemente arriba. Te mostramos
+		cuántos capítulos te faltan por leer en cada una y cuáles se publicaron desde tu última
+		lectura. Solo tú ves tu biblioteca.
+	</p>
+	if len(v.Entries) == 0 && v.Page == 1 {
+		<p>
+			Aún no has guardado ninguna historia. <a href="/stories">Explora</a> y pulsa
+			«Añadir a mi biblioteca» en las que quieras seguir.
 		</p>
-		if len(v.Entries) == 0 && v.Page == 1 {
-			<p>
-				Aún no has guardado ninguna historia. <a href="/stories">Explora</a> y pulsa
-				«Añadir a mi biblioteca» en las que quieras seguir.
-			</p>
-		} else if len(v.Entries) == 0 {
-			<p>No hay más historias. <a href="/library">Volver a la primera página</a>.</p>
-		} else {
-			<ul class="story-list">
-				for _, e := range v.Entries {
-					@entryCard(e)
-				}
-			</ul>
-		}
-		@pagination(v.Page, v.HasNext, v.PageURL)
-	}
-}
-
-// HistoryPage es la pestaña «Leídas recientemente»: las historias que el lector abrió y no
-// tiene en su biblioteca, con el botón para seguirlas.
-templ HistoryPage(v View) {
-	@components.Layout("Leídas recientemente") {
-		<h1>Mi biblioteca</h1>
-		@libraryNav("history")
-		<p class="hint">
-			Las historias que has empezado a leer sin añadirlas a tu biblioteca, la última que abriste
-			arriba. Añádelas para ver sus capítulos nuevos en «Siguiendo». Solo tú ves esta lista.
-		</p>
-		if len(v.Entries) == 0 && v.Page == 1 {
-			<p>No tienes lecturas fuera de tu biblioteca. <a href="/stories">Explora</a> y empieza alguna.</p>
-		} else if len(v.Entries) == 0 {
-			<p>No hay más historias. <a href="/library/history">Volver a la primera página</a>.</p>
-		} else {
-			<ul class="story-list">
-				for _, e := range v.Entries {
-					<li class="story-card library-entry">
-						@cardCover(e.Story)
-						<div class="story-card-body">
-							@cardHeading(e.Story)
-							@progressLine(e)
-							<div class="actions history-actions">
-								@nextLink(e)
-								@Button(ButtonState{StoryID: e.Story.ID, Next: "/library/history"})
-							</div>
-						</div>
-					</li>
-				}
-			</ul>
-		}
-		@pagination(v.Page, v.HasNext, v.PageURL)
-	}
-}
-
-// FavoritesPage es la pestaña «Favoritas», con el interruptor para mostrarlas u ocultarlas en
-// el perfil.
-templ FavoritesPage(v FavoritesView) {
-	@components.Layout("Mis favoritas") {
-		<h1>Mi biblioteca</h1>
-		@libraryNav("favorites")
-		if v.Saved {
-			<p class="notice" role="status">Guardado.</p>
-		}
-		<form class="favorites-visibility" method="post" action="/library/favorites/visibility">
-			if v.Public {
-				<p>Tus favoritas son <strong>públicas</strong>: salen en tu perfil.</p>
-				<input type="hidden" name="public" value="false"/>
-				<button type="submit">Hacerlas privadas</button>
-			} else {
-				<p>Tus favoritas son <strong>privadas</strong>: solo las ves tú.</p>
-				<input type="hidden" name="public" value="true"/>
-				<button type="submit">Mostrarlas en mi perfil</button>
+	} else if len(v.Entries) == 0 {
+		<p>No hay más historias. <a href="/library">Volver a la primera página</a>.</p>
+	} else {
+		<ul class="story-list">
+			for _, e := range v.Entries {
+				@entryCard(e)
 			}
-		</form>
-		if len(v.Stories) == 0 && v.Page == 1 {
-			<p>
-				Aún no tienes favoritas. Pulsa «Favorita» en las historias que te gusten: verás cuántos
-				lectores las marcaron.
-			</p>
-		} else if len(v.Stories) == 0 {
-			<p>No hay más historias. <a href="/library/favorites">Volver a la primera página</a>.</p>
-		} else {
-			<ul class="story-list">
-				for _, s := range v.Stories {
-					<li class="story-card">
-						@cardCover(s)
-						<div class="story-card-body">
-							@cardHeading(s)
-							@FavoriteButton(FavoriteState{StoryID: s.ID, Favorite: true, Count: s.FavoritesCount, Next: "/library/favorites"})
-						</div>
-					</li>
-				}
-			</ul>
-		}
-		@pagination(v.Page, v.HasNext, v.PageURL)
+		</ul>
 	}
+	@pagination(v.Page, v.HasNext, v.PageURL)
+}
+
+// historyTab es la pestaña «Leídas recientemente»: las historias que el lector abrió y no
+// tiene en su biblioteca, con el botón para seguirlas.
+templ historyTab(v View) {
+	<p class="hint">
+		Las historias que has empezado a leer sin añadirlas a tu biblioteca, la última que abriste
+		arriba. Añádelas para ver sus capítulos nuevos en «Siguiendo». Solo tú ves esta lista.
+	</p>
+	if len(v.Entries) == 0 && v.Page == 1 {
+		<p>No tienes lecturas fuera de tu biblioteca. <a href="/stories">Explora</a> y empieza alguna.</p>
+	} else if len(v.Entries) == 0 {
+		<p>No hay más historias. <a href="/library/history">Volver a la primera página</a>.</p>
+	} else {
+		<ul class="story-list">
+			for _, e := range v.Entries {
+				<li class="story-card library-entry">
+					@cardCover(e.Story)
+					<div class="story-card-body">
+						@cardHeading(e.Story)
+						@progressLine(e)
+						<div class="actions history-actions">
+							@nextLink(e)
+							@Button(ButtonState{StoryID: e.Story.ID, Next: "/library/history"})
+						</div>
+					</div>
+				</li>
+			}
+		</ul>
+	}
+	@pagination(v.Page, v.HasNext, v.PageURL)
+}
+
+// favoritesTab es la pestaña «Favoritas», con el interruptor para mostrarlas u ocultarlas en
+// el perfil.
+templ favoritesTab(v FavoritesView) {
+	if v.Saved {
+		<p class="notice" role="status">Guardado.</p>
+	}
+	<form class="favorites-visibility" method="post" action="/library/favorites/visibility">
+		if v.Public {
+			<p>Tus favoritas son <strong>públicas</strong>: salen en tu perfil.</p>
+			<input type="hidden" name="public" value="false"/>
+			<button type="submit">Hacerlas privadas</button>
+		} else {
+			<p>Tus favoritas son <strong>privadas</strong>: solo las ves tú.</p>
+			<input type="hidden" name="public" value="true"/>
+			<button type="submit">Mostrarlas en mi perfil</button>
+		}
+	</form>
+	if len(v.Stories) == 0 && v.Page == 1 {
+		<p>
+			Aún no tienes favoritas. Pulsa «Favorita» en las historias que te gusten: verás cuántos
+			lectores las marcaron.
+		</p>
+	} else if len(v.Stories) == 0 {
+		<p>No hay más historias. <a href="/library/favorites">Volver a la primera página</a>.</p>
+	} else {
+		<ul class="story-list">
+			for _, s := range v.Stories {
+				<li class="story-card">
+					@cardCover(s)
+					<div class="story-card-body">
+						@cardHeading(s)
+						@FavoriteButton(FavoriteState{StoryID: s.ID, Favorite: true, Count: s.FavoritesCount, Next: "/library/favorites"})
+					</div>
+				</li>
+			}
+		</ul>
+	}
+	@pagination(v.Page, v.HasNext, v.PageURL)
 }
 
 // cardCover y cardHeading son la portada y los datos de una tarjeta de historia, con el mismo
@@ -170,31 +199,27 @@ templ cardHeading(s stories.Story) {
 	@stories.StoryStats(s)
 }
 
-// ProfileFavorites son las favoritas en el perfil público de su dueño (ver
-// stories.LibraryHooks). No dibuja nada si son privadas y quien mira no es su dueño.
+// ProfileFavorites es el contenido de la pestaña «Favoritas» del perfil público de su dueño
+// (ver stories.LibraryHooks). El handler no la dibuja si son privadas y quien mira no es su
+// dueño.
 templ ProfileFavorites(v ProfileFavoritesView) {
-	if !v.Private || v.IsOwner {
-		<section class="profile-favorites">
-			<h2>Favoritas</h2>
-			if v.Private {
-				<p class="hint">
-					Tus favoritas son privadas: solo tú las ves aquí.
-					<a href="/library/favorites">Cambiarlo</a>
-				</p>
-			}
-			if len(v.Stories) == 0 {
-				if v.IsOwner {
-					<p>Aún no tienes favoritas.</p>
-				} else {
-					<p>{ v.Owner.Name() } todavía no tiene favoritas.</p>
-				}
-			} else {
-				@stories.StoryCards(v.Stories)
-				if v.HasNext {
-					<p><a href={ templ.URL(v.URL()) }>Ver todas sus favoritas</a></p>
-				}
-			}
-		</section>
+	if v.Private {
+		<p class="hint">
+			Tus favoritas son privadas: solo tú las ves aquí.
+			<a href="/library/favorites">Cambiarlo</a>
+		</p>
+	}
+	if len(v.Stories) == 0 {
+		if v.IsOwner {
+			<p>Aún no tienes favoritas.</p>
+		} else {
+			<p>{ v.Owner.Name() } todavía no tiene favoritas.</p>
+		}
+	} else {
+		@stories.StoryCards(v.Stories)
+		if v.HasNext {
+			<p><a href={ templ.URL(v.URL()) }>Ver todas sus favoritas</a></p>
+		}
 	}
 }
 

@@ -57,12 +57,17 @@ func (h *Handler) StoryButton(r *http.Request, s stories.Story) templ.Component 
 	)
 }
 
-// ProfileFavorites cumple stories.LibraryHooks: las favoritas de user en su perfil público.
+// ProfileFavorites cumple stories.LibraryHooks: la pestaña «Favoritas» del perfil público de
+// user. Devuelve nil (el perfil queda sin esa pestaña) si son privadas y quien mira no es su
+// dueño, o si no se pudieron cargar.
 func (h *Handler) ProfileFavorites(r *http.Request, user auth.User) templ.Component {
 	v, err := h.library.ProfileFavorites(r.Context(), auth.CurrentUser(r.Context()), user)
 	if err != nil {
 		slog.Error("cargar las favoritas del perfil", "err", err, "user_id", user.ID)
-		return templ.NopComponent
+		return nil
+	}
+	if v.Private && !v.IsOwner {
+		return nil
 	}
 	return ProfileFavorites(v)
 }
@@ -80,7 +85,7 @@ func (h *Handler) Show(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error interno", http.StatusInternalServerError)
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, LibraryPage(v))
+	h.renderTab(w, r, "Mi biblioteca", tabFollowing, followingTab(v))
 }
 
 // GET /library/history
@@ -91,7 +96,7 @@ func (h *Handler) ShowHistory(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Error interno", http.StatusInternalServerError)
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, HistoryPage(v))
+	h.renderTab(w, r, "Leídas recientemente", tabHistory, historyTab(v))
 }
 
 // GET /library/favorites
@@ -103,7 +108,24 @@ func (h *Handler) ShowFavorites(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	v.Saved = r.URL.Query().Get("saved") == "visibility"
-	httpx.Render(w, r, http.StatusOK, FavoritesPage(v))
+	h.renderTab(w, r, "Mis favoritas", tabFavorites, favoritesTab(v))
+}
+
+// Pestañas de la biblioteca (libraryNav).
+const (
+	tabFollowing = "following"
+	tabFavorites = "favorites"
+	tabHistory   = "history"
+)
+
+// renderTab dibuja una pestaña de la biblioteca: la página entera, o solo la pestaña cuando la
+// pide htmx al pulsarla (navTab). Al volver atrás en el historial, htmx pide la página entera.
+func (h *Handler) renderTab(w http.ResponseWriter, r *http.Request, title, current string, body templ.Component) {
+	if httpx.IsPartial(r) {
+		httpx.Render(w, r, http.StatusOK, LibraryTabFragment(title, current, body))
+		return
+	}
+	httpx.Render(w, r, http.StatusOK, libraryPage(title, current, body))
 }
 
 // POST /library/favorites/visibility

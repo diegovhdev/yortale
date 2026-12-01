@@ -198,6 +198,21 @@ type AuthorView struct {
 	CanModerate bool
 }
 
+// Pestañas del perfil público: el valor de ?tab= y del estado de profileTabs
+// (web/static/js/profile-tabs.js).
+const (
+	profileTabStories   = "stories"
+	profileTabFavorites = "favorites"
+)
+
+// TabURL es el enlace a una pestaña del perfil. La de historias es la URL sin más.
+func (v AuthorView) TabURL(tab string) string {
+	if tab == profileTabStories {
+		return v.Author.ProfileURL()
+	}
+	return v.Author.ProfileURL() + "?tab=" + tab
+}
+
 // ModerationURL es la página de moderación de la cuenta del autor (paquete moderation).
 func (v AuthorView) ModerationURL() string {
 	return "/moderation/users/" + url.PathEscape(v.Author.Username)
