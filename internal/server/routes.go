@@ -164,6 +164,10 @@ func NewRouter(d Deps) http.Handler {
 	// pasar por LoadUser: si no, cada archivo costaría una consulta de sesión a la base de datos.
 	root := http.NewServeMux()
 	root.Handle("GET /static/", http.StripPrefix("/static/", web.StaticHandler()))
+	// Algunos clientes (navegadores antiguos, lectores RSS, iOS) piden los iconos en la raíz
+	// sin mirar el <head>. Son los mismos archivos de web/static.
+	root.Handle("GET /favicon.ico", http.StripPrefix("/", web.StaticHandler()))
+	root.Handle("GET /apple-touch-icon.png", http.StripPrefix("/", web.StaticHandler()))
 	root.Handle("/", app)
 	return middleware.Logger(root)
 }

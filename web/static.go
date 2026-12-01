@@ -43,6 +43,11 @@ var assets = sync.OnceValue(func() map[string]*asset {
 			hash:        hex.EncodeToString(sum[:6]),
 			contentType: mime.TypeByExtension(path.Ext(p)),
 		}
+		if a.contentType == "" {
+			// La tabla de Go no incluye todas las extensiones (.ico, por ejemplo) y la del
+			// sistema depende del servidor; en ese caso se deduce del contenido.
+			a.contentType = http.DetectContentType(data)
+		}
 		if strings.HasPrefix(a.contentType, "text/") || strings.Contains(a.contentType, "javascript") {
 			var buf bytes.Buffer
 			zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
