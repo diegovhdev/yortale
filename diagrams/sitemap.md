@@ -180,6 +180,11 @@ Notas:
   o la moderación.
 - `/stories/{id}` (sin slug) y `/comments/{id}` no son páginas: redirigen a la historia y al comentario
   dentro de su capítulo.
+- `/chapters/{id}/comments?comments=N` tampoco es una página: con htmx devuelve una página de comentarios para
+  cambiarla bajo el capítulo sin recargarlo; sin JS redirige al capítulo con `?comments=N`.
+- Con htmx, Explorar (buscar, filtrar y paginar), la paginación de un tag, las pestañas de la biblioteca y su
+  paginación, y la de los comentarios cambian solo su bloque y ponen la URL en el historial: son las mismas
+  páginas, a las que sin JS se llega navegando.
 - Añadir una historia a la biblioteca o quitarla (`POST /stories/{id}/library` y `…/library/remove`) se
   hace desde la historia, desde el final de cada capítulo y, para quitarla, desde la propia biblioteca.
   A los visitantes se les ofrece iniciar sesión en su lugar.

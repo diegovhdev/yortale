@@ -129,6 +129,28 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, http.StatusOK, Created(form, scope, c, total))
 }
 
+// GET /chapters/{id}/comments?comments=N
+// Una página de comentarios del capítulo, para la paginación con htmx (CommentsPage). Sin htmx
+// lleva a esa página dentro del capítulo.
+func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	if !ok {
+		http.NotFound(w, r)
+		return
+	}
+	page, _ := strconv.Atoi(r.URL.Query().Get("comments"))
+	sec, err := h.comments.SectionByChapter(r.Context(), auth.CurrentUser(r.Context()), id, page)
+	if err != nil {
+		fail(w, err, "cargar comentarios")
+		return
+	}
+	if !httpx.IsPartial(r) {
+		http.Redirect(w, r, sec.PageURL(sec.Page, "comments"), http.StatusFound)
+		return
+	}
+	httpx.Render(w, r, http.StatusOK, CommentsPage(sec))
+}
+
 // GET /comments/{id}
 // Sin htmx lleva al comentario en su capítulo; con htmx devuelve solo el comentario
 // (lo usa «Cancelar» al editar en el sitio).

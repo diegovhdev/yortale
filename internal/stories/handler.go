@@ -145,6 +145,11 @@ func (h *Handler) Explore(w http.ResponseWriter, r *http.Request) {
 		fail(w, err, "explorar historias")
 		return
 	}
+	// Con htmx (buscar, filtrar o cambiar de página dentro de Explorar), solo los resultados.
+	if httpx.IsPartial(r) {
+		httpx.Render(w, r, http.StatusOK, ExploreResultsFragment(view))
+		return
+	}
 	httpx.Render(w, r, http.StatusOK, ExplorePage(view))
 }
 
@@ -169,6 +174,11 @@ func (h *Handler) ShowTag(w http.ResponseWriter, r *http.Request) {
 	view, err := h.stories.TagPage(r.Context(), slug, page)
 	if err != nil {
 		fail(w, err, "mostrar tag")
+		return
+	}
+	// Con htmx (cambiar de página), solo las historias.
+	if httpx.IsPartial(r) {
+		httpx.Render(w, r, http.StatusOK, TagResults(view))
 		return
 	}
 	httpx.Render(w, r, http.StatusOK, TagPage(view))

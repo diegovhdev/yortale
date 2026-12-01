@@ -83,6 +83,11 @@ func (s Scope) PageURL(page int, anchor string) string {
 	return u + "#" + anchor
 }
 
+// FragmentURL es la página de comentarios sola, sin el capítulo (la que pide htmx).
+func (s Scope) FragmentURL(page int) string {
+	return "/chapters/" + strconv.FormatInt(s.Chapter.ID, 10) + "/comments?comments=" + strconv.Itoa(max(page, 1))
+}
+
 // LoginURL lleva a iniciar sesión y vuelve al capítulo.
 func (s Scope) LoginURL() string {
 	return "/login?next=" + url.QueryEscape(s.ChapterURL())
@@ -153,6 +158,16 @@ func (s *Service) ChapterSection(ctx context.Context, viewer *auth.User, story s
 	}
 	sec.Total, err = s.store.Count(ctx, chapter.ID)
 	return sec, err
+}
+
+// SectionByChapter es ChapterSection a partir del id del capítulo, con las mismas reglas de
+// visibilidad que leerlo. Devuelve ErrNotFound si viewer no puede verlo.
+func (s *Service) SectionByChapter(ctx context.Context, viewer *auth.User, chapterID int64, page int) (Section, error) {
+	scope, err := s.scope(ctx, viewer, chapterID)
+	if err != nil {
+		return Section{}, err
+	}
+	return s.ChapterSection(ctx, viewer, scope.Story, scope.Chapter, page)
 }
 
 func (s *Service) Count(ctx context.Context, chapterID int64) (int, error) {

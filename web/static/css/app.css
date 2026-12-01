@@ -1535,6 +1535,20 @@ form[action$="/delete"] button:hover {
   font-size: 0.9rem;
 }
 
+/* Bloques que htmx sustituye (resultados de Explorar y de un tag, pestañas de la biblioteca,
+   páginas de comentarios): mientras llega la respuesta el actual se atenúa, con retraso para
+   que no parpadee si llega enseguida. Al cambiar de página, htmx lleva la vista al principio del
+   bloque nuevo; scroll-margin-top deja sitio para la cabecera fija. */
+.swap-region {
+  scroll-margin-top: 5rem;
+  transition: opacity 0.15s ease;
+}
+
+.swap-region.htmx-request {
+  opacity: 0.55;
+  transition-delay: 0.15s;
+}
+
 /* Páginas legales */
 
 .legal h2 {
@@ -2247,17 +2261,6 @@ a.comment-author:hover {
 
 .history-actions .library-button .hint {
   display: none;
-}
-
-/* Mientras htmx carga otra pestaña de la biblioteca, la actual se atenúa; con retraso, para que
-   no parpadee si la respuesta llega enseguida. */
-.library-tab-body {
-  transition: opacity 0.15s ease;
-}
-
-#library-tab.htmx-request .library-tab-body {
-  opacity: 0.55;
-  transition-delay: 0.15s;
 }
 
 /* Las pestañas de la biblioteca no se parten: en pantallas estrechas se acortan y, si aun así

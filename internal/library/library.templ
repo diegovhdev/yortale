@@ -27,11 +27,9 @@ templ LibraryTabFragment(title, current string, body templ.Component) {
 // pide solo esa pestaña a su URL (LibraryTabFragment) y sustituye este bloque, sin recargar la
 // página; sin JS son enlaces normales.
 templ libraryTab(current string, body templ.Component) {
-	<div id="library-tab">
+	<div id="library-tab" class="swap-region">
 		@libraryNav(current)
-		<div class="library-tab-body">
-			@body
-		</div>
+		@body
 	</div>
 }
 
@@ -51,8 +49,9 @@ templ libraryNav(current string) {
 }
 
 // navTab es una pestaña de la biblioteca. Con htmx carga solo la pestaña (hx-get a la misma
-// URL), la pone en el historial y aborta la carga de otra pestaña pulsada antes (hx-sync). El
-// id permite a htmx devolver el foco a la pestaña pulsada tras sustituir el bloque.
+// URL), la pone en el historial y aborta otra carga pendiente del bloque, de una pestaña o de
+// la paginación (hx-sync sobre #library-tab). El id permite a htmx devolver el foco a la
+// pestaña pulsada tras sustituir el bloque.
 templ navTab(name, href, current string) {
 	<a
 		id={ "library-tab-" + name }
@@ -64,26 +63,22 @@ templ navTab(name, href, current string) {
 		hx-target="#library-tab"
 		hx-swap="outerHTML"
 		hx-push-url="true"
-		hx-sync="closest nav:replace"
+		hx-sync="#library-tab:replace"
 		hx-indicator="#library-tab"
 	>
 		{ children... }
 	</a>
 }
 
-// pagination son los enlaces a la página anterior y la siguiente de un listado.
-templ pagination(page int, hasNext bool, pageURL func(int) string) {
-	if page > 1 || hasNext {
-		<nav class="pagination">
-			if page > 1 {
-				<a href={ templ.URL(pageURL(page - 1)) } rel="prev">← Anterior</a>
-			}
-			<span>Página { strconv.Itoa(page) }</span>
-			if hasNext {
-				<a href={ templ.URL(pageURL(page + 1)) } rel="next">Siguiente →</a>
-			}
-		</nav>
-	}
+// tabPagination es la paginación dentro de una pestaña de la biblioteca: con htmx, cambiar de
+// página sustituye solo la pestaña, como pulsar una pestaña (renderTab).
+templ tabPagination(page int, hasNext bool, pageURL func(int) string) {
+	@components.Pagination(components.PaginationProps{
+		Page:    page,
+		HasNext: hasNext,
+		URL:     pageURL,
+		Target:  "#library-tab",
+	})
 }
 
 // followingTab es la pestaña «Siguiendo»: las historias guardadas en la biblioteca.
@@ -107,7 +102,7 @@ templ followingTab(v View) {
 			}
 		</ul>
 	}
-	@pagination(v.Page, v.HasNext, v.PageURL)
+	@tabPagination(v.Page, v.HasNext, v.PageURL)
 }
 
 // historyTab es la pestaña «Leídas recientemente»: las historias que el lector abrió y no
@@ -138,7 +133,7 @@ templ historyTab(v View) {
 			}
 		</ul>
 	}
-	@pagination(v.Page, v.HasNext, v.PageURL)
+	@tabPagination(v.Page, v.HasNext, v.PageURL)
 }
 
 // favoritesTab es la pestaña «Favoritas», con el interruptor para mostrarlas u ocultarlas en
@@ -178,7 +173,7 @@ templ favoritesTab(v FavoritesView) {
 			}
 		</ul>
 	}
-	@pagination(v.Page, v.HasNext, v.PageURL)
+	@tabPagination(v.Page, v.HasNext, v.PageURL)
 }
 
 // cardCover y cardHeading son la portada y los datos de una tarjeta de historia, con el mismo
@@ -236,7 +231,7 @@ templ PublicFavoritesPage(v ProfileFavoritesView) {
 		} else {
 			@stories.StoryCards(v.Stories)
 		}
-		@pagination(v.Page, v.HasNext, v.PageURL)
+		@components.Pagination(components.PaginationProps{Page: v.Page, HasNext: v.HasNext, URL: v.PageURL})
 	}
 }
 

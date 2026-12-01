@@ -107,6 +107,7 @@ func NewRouter(d Deps) http.Handler {
 
 	// Comentarios de los capítulos. Se muestran en la página de lectura (stories llama a
 	// commentHandler.ChapterSection); estas rutas son para escribirlos, editarlos y borrarlos.
+	mux.HandleFunc("GET /chapters/{id}/comments", commentHandler.Page)
 	mux.Handle("POST /chapters/{id}/comments", member(commentHandler.Create))
 	mux.HandleFunc("GET /comments/{id}", commentHandler.Show)
 	mux.Handle("GET /comments/{id}/edit", member(commentHandler.Edit))

@@ -108,7 +108,7 @@ flowchart TB
 
     subgraph plat["Compartido sin lógica de negocio"]
         platform["internal/platform<br/>config, database, httpx,<br/>middleware, cloudinary, images"]
-        web["web<br/>components (Layout, Sidebar, Field, Avatar)<br/>y static"]
+        web["web<br/>components (Layout, Sidebar, Field, Avatar, Pagination)<br/>y static"]
     end
 
     main --> server

@@ -1,10 +1,6 @@
 package stories
 
-import (
-	"strconv"
-
-	"github.com/diegovhdev/yortale/web/components"
-)
+import "github.com/diegovhdev/yortale/web/components"
 
 // TagPage lista las historias publicadas con un tag.
 templ TagPage(v TagView) {
@@ -14,6 +10,14 @@ templ TagPage(v TagView) {
 			Tag · { plural(v.Tag.Uses, "historia publicada", "historias publicadas") } ·
 			<a href={ templ.URL(v.ExploreURL()) }>Combinar con otros filtros</a>
 		</p>
+		@TagResults(v)
+	}
+}
+
+// TagResults son las historias del tag y su paginación. Con htmx, cambiar de página pide solo
+// este bloque (es la respuesta a htmx de la página del tag).
+templ TagResults(v TagView) {
+	<div id="tag-results" class="swap-region">
 		if len(v.Stories) == 0 {
 			<p>Todavía no hay historias publicadas con este tag.</p>
 		} else {
@@ -23,16 +27,11 @@ templ TagPage(v TagView) {
 				}
 			</ul>
 		}
-		if v.Page > 1 || v.HasNext {
-			<nav class="pagination">
-				if v.Page > 1 {
-					<a href={ templ.URL(v.PageURL(v.Page - 1)) } rel="prev">← Anterior</a>
-				}
-				<span>Página { strconv.Itoa(v.Page) }</span>
-				if v.HasNext {
-					<a href={ templ.URL(v.PageURL(v.Page + 1)) } rel="next">Siguiente →</a>
-				}
-			</nav>
-		}
-	}
+		@components.Pagination(components.PaginationProps{
+			Page:    v.Page,
+			HasNext: v.HasNext,
+			URL:     v.PageURL,
+			Target:  "#tag-results",
+		})
+	</div>
 }

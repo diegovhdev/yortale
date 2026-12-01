@@ -12,6 +12,16 @@ templ ChapterComments(s Section) {
 	<section id="comments" class="comments">
 		<h2>Comentarios (<span id="comments-count">{ strconv.Itoa(s.Total) }</span>)</h2>
 		@postArea(s.Scope)
+		@CommentsPage(s)
+	</section>
+}
+
+// CommentsPage es una página de comentarios con su paginación. Con htmx, cambiar de página
+// pide solo este bloque (GET /chapters/{id}/comments) y lo sustituye: no se recarga el capítulo
+// ni se pierde lo que se esté escribiendo en el formulario de arriba. La barra de direcciones
+// queda en el capítulo con ?comments=N, que sin JS da la misma página.
+templ CommentsPage(s Section) {
+	<div id="comments-page" class="swap-region">
 		<ol id="comments-list" class="comment-list">
 			for _, t := range s.Threads {
 				@thread(s.Scope, t)
@@ -25,23 +35,22 @@ templ ChapterComments(s Section) {
 				Todavía no hay comentarios. ¡Sé el primero en comentar!
 			}
 		</p>
-		if s.Page > 1 || s.HasNext {
-			<nav class="pagination" aria-label="Páginas de comentarios">
-				if s.Page > 1 {
-					<a href={ templ.URL(s.PageURL(s.Page-1, "comments")) } rel="prev">← Más recientes</a>
-				}
-				<span>Página { strconv.Itoa(s.Page) }</span>
-				if s.HasNext {
-					<a href={ templ.URL(s.PageURL(s.Page+1, "comments")) } rel="next">Más antiguos →</a>
-				}
-			</nav>
-		}
-	</section>
+		@components.Pagination(components.PaginationProps{
+			Page:        s.Page,
+			HasNext:     s.HasNext,
+			URL:         func(page int) string { return s.PageURL(page, "comments") },
+			FragmentURL: s.FragmentURL,
+			Target:      "#comments-page",
+			Label:       "Páginas de comentarios",
+			PrevLabel:   "← Más recientes",
+			NextLabel:   "Más antiguos →",
+		})
+	</div>
 }
 
 // postArea es el formulario para comentar, o el motivo por el que no se puede.
 templ postArea(s Scope) {
-	switch {
+	switch  {
 		case s.CanPost():
 			@FormFragment(newForm(s.Chapter.ID))
 		case s.Viewer == nil:

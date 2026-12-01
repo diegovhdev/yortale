@@ -7,10 +7,25 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
+// ExplorePage es Explorar. Con htmx, buscar, aplicar filtros y cambiar de página piden solo
+// los resultados (ExploreResultsFragment) y sustituyen #explore-results, sin recargar la página;
+// sin JS, el formulario y los enlaces navegan como siempre.
 templ ExplorePage(v ExploreView) {
 	@components.Layout("Explorar historias") {
 		<h1>Explorar historias</h1>
-		<form class="search" action="/stories" method="get" role="search">
+		<form
+			id="explore-form"
+			class="search"
+			action="/stories"
+			method="get"
+			role="search"
+			hx-get="/stories"
+			hx-target="#explore-results"
+			hx-swap="outerHTML"
+			hx-push-url="true"
+			hx-sync="#explore-results:replace"
+			hx-indicator="#explore-results"
+		>
 			<div class="field">
 				<label for="q">Buscar</label>
 				<div class="search-row">
@@ -34,14 +49,40 @@ templ ExplorePage(v ExploreView) {
 			<details class="search-filters" open?={ v.FiltersOpen() }>
 				<summary>
 					Filtros
-					if n := v.ActiveFilters(); n > 0 {
-						<span class="badge">{ strconv.Itoa(n) }</span>
-					}
+					@filtersBadge(v)
 				</summary>
 				@exploreFilters(v)
 				<button type="submit">Aplicar filtros</button>
 			</details>
 		</form>
+		@exploreResults(v)
+	}
+}
+
+// ExploreResultsFragment es la respuesta a htmx en Explorar: los resultados y, aparte, el
+// contador de filtros activos del desplegable, que el formulario no sustituye.
+templ ExploreResultsFragment(v ExploreView) {
+	@exploreResults(v)
+	<hx-partial hx-target="#explore-filters-badge" hx-swap="outerHTML">
+		@filtersBadge(v)
+	</hx-partial>
+}
+
+// filtersBadge es el número de filtros activos. Está siempre (oculto si no hay ninguno) para
+// que htmx tenga dónde ponerlo.
+templ filtersBadge(v ExploreView) {
+	<span
+		id="explore-filters-badge"
+		class="badge"
+		if v.ActiveFilters() == 0 {
+			hidden
+		}
+	>{ strconv.Itoa(v.ActiveFilters()) }</span>
+}
+
+// exploreResults son las historias encontradas y su paginación.
+templ exploreResults(v ExploreView) {
+	<div id="explore-results" class="swap-region">
 		if len(v.Stories) == 0 {
 			if v.Filtered() {
 				<p>No encontramos historias con esa búsqueda.</p>
@@ -55,18 +96,13 @@ templ ExplorePage(v ExploreView) {
 				}
 			</ul>
 		}
-		if v.Page > 1 || v.HasNext {
-			<nav class="pagination">
-				if v.Page > 1 {
-					<a href={ templ.URL(v.PageURL(v.Page - 1)) } rel="prev">← Anterior</a>
-				}
-				<span>Página { strconv.Itoa(v.Page) }</span>
-				if v.HasNext {
-					<a href={ templ.URL(v.PageURL(v.Page + 1)) } rel="next">Siguiente →</a>
-				}
-			</nav>
-		}
-	}
+		@components.Pagination(components.PaginationProps{
+			Page:    v.Page,
+			HasNext: v.HasNext,
+			URL:     v.PageURL,
+			Target:  "#explore-results",
+		})
+	</div>
 }
 
 // exploreFilters son los filtros de Explorar, dentro del desplegable «Filtros» del buscador.

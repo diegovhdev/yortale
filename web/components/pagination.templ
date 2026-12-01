@@ -1,0 +1,78 @@
+package components
+
+import "strconv"
+
+// PaginationProps son los enlaces a la página anterior y la siguiente de un listado.
+type PaginationProps struct {
+	Page    int
+	HasNext bool
+	// URL es la dirección de cada página: la de los enlaces sin JS y la que queda en la barra
+	// de direcciones con htmx.
+	URL func(page int) string
+	// Target es el selector del bloque que htmx sustituye (outerHTML) por la página pedida. La
+	// respuesta debe ser ese mismo bloque, con el mismo id. Vacío: enlaces normales.
+	Target string
+	// FragmentURL es la dirección que pide htmx, si no es URL (nil: la misma).
+	FragmentURL func(page int) string
+	// Label es el aria-label del <nav>; PrevLabel y NextLabel, el texto de los enlaces (por
+	// defecto «← Anterior» y «Siguiente →»).
+	Label     string
+	PrevLabel string
+	NextLabel string
+}
+
+func (p PaginationProps) prevLabel() string {
+	if p.PrevLabel != "" {
+		return p.PrevLabel
+	}
+	return "← Anterior"
+}
+
+func (p PaginationProps) nextLabel() string {
+	if p.NextLabel != "" {
+		return p.NextLabel
+	}
+	return "Siguiente →"
+}
+
+// htmxAttrs son los atributos de htmx del enlace a page: pide la página, sustituye Target,
+// lleva la vista al principio del bloque nuevo, pone URL en el historial y, si se pulsa otra
+// página antes de que llegue la respuesta, aborta la anterior (hx-sync sobre el mismo bloque,
+// como el resto de peticiones que lo sustituyen).
+func (p PaginationProps) htmxAttrs(page int) templ.Attributes {
+	if p.Target == "" {
+		return nil
+	}
+	get := p.URL(page)
+	if p.FragmentURL != nil {
+		get = p.FragmentURL(page)
+	}
+	return templ.Attributes{
+		"hx-get":       get,
+		"hx-target":    p.Target,
+		"hx-swap":      "outerHTML show:top showTarget:" + p.Target,
+		"hx-push-url":  p.URL(page),
+		"hx-sync":      p.Target + ":replace",
+		"hx-indicator": p.Target,
+	}
+}
+
+// Pagination dibuja los enlaces si hay más de una página.
+templ Pagination(p PaginationProps) {
+	if p.Page > 1 || p.HasNext {
+		<nav
+			class="pagination"
+			if p.Label != "" {
+				aria-label={ p.Label }
+			}
+		>
+			if p.Page > 1 {
+				<a href={ templ.URL(p.URL(p.Page - 1)) } rel="prev" { p.htmxAttrs(p.Page - 1)... }>{ p.prevLabel() }</a>
+			}
+			<span>Página { strconv.Itoa(p.Page) }</span>
+			if p.HasNext {
+				<a href={ templ.URL(p.URL(p.Page + 1)) } rel="next" { p.htmxAttrs(p.Page + 1)... }>{ p.nextLabel() }</a>
+			}
+		</nav>
+	}
+}
