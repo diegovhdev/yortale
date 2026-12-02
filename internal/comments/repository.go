@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -137,21 +136,31 @@ func (r *Repository) Count(ctx context.Context, chapterID int64) (int, error) {
 	return n, nil
 }
 
-// Version resume el estado de los comentarios del capítulo: cambia al publicar, editar o borrar
-// cualquiera de ellos. Los borrados cuentan porque el borrado suave es un UPDATE, que también
-// mueve updated_at (lo pone el trigger). No cambia si un comentarista cambia su nombre o su foto.
-func (r *Repository) Version(ctx context.Context, chapterID int64) (string, error) {
-	var n int
-	var last *time.Time
+// LastID es el id más alto de los comentarios del capítulo (0 si no tiene), incluidos los
+// borrados. Los ids crecen al crear, así que marca hasta dónde llega lo que ya se ha mostrado.
+func (r *Repository) LastID(ctx context.Context, chapterID int64) (int64, error) {
+	var id int64
 	err := r.db.QueryRow(ctx,
-		`SELECT count(*), max(updated_at) FROM comments WHERE chapter_id = $1`, chapterID).Scan(&n, &last)
+		`SELECT coalesce(max(id), 0) FROM comments WHERE chapter_id = $1`, chapterID).Scan(&id)
 	if err != nil {
-		return "", fmt.Errorf("versión de los comentarios: %w", err)
+		return 0, fmt.Errorf("último comentario: %w", err)
 	}
-	if last == nil {
-		return "0", nil
+	return id, nil
+}
+
+// CountNewer cuenta los comentarios sin borrar del capítulo (respuestas incluidas) posteriores
+// a afterID que no escribió exceptUserID (0 para no excluir a nadie): los suyos ya los ve, porque
+// se añaden a la lista al publicarlos.
+func (r *Repository) CountNewer(ctx context.Context, chapterID, afterID, exceptUserID int64) (int, error) {
+	var n int
+	err := r.db.QueryRow(ctx, `
+		SELECT count(*) FROM comments
+		WHERE chapter_id = $1 AND id > $2 AND deleted_at IS NULL
+		  AND user_id IS DISTINCT FROM $3`, chapterID, afterID, exceptUserID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("contar comentarios nuevos: %w", err)
 	}
-	return fmt.Sprintf("%d-%d", n, last.UnixMicro()), nil
+	return n, nil
 }
 
 type CreateParams struct {

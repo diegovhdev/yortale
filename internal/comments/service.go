@@ -19,7 +19,8 @@ type store interface {
 	Threads(ctx context.Context, chapterID int64, limit, offset int) ([]Comment, bool, error)
 	ThreadsBefore(ctx context.Context, chapterID, threadID int64) (int, error)
 	Count(ctx context.Context, chapterID int64) (int, error)
-	Version(ctx context.Context, chapterID int64) (string, error)
+	LastID(ctx context.Context, chapterID int64) (int64, error)
+	CountNewer(ctx context.Context, chapterID, afterID, exceptUserID int64) (int, error)
 	Create(ctx context.Context, p CreateParams) (Comment, error)
 	UpdateBody(ctx context.Context, id int64, body string) (Comment, error)
 	Delete(ctx context.Context, id int64) (Comment, error)
@@ -90,10 +91,9 @@ func (s Scope) FragmentURL(page int) string {
 	return "/chapters/" + strconv.FormatInt(s.Chapter.ID, 10) + "/comments?comments=" + strconv.Itoa(max(page, 1))
 }
 
-// RefreshURL es la primera página de comentarios con la versión que ya se tiene: si no ha
-// cambiado nada, el servidor responde 204 y htmx no toca la página.
-func (s Section) RefreshURL() string {
-	return s.FragmentURL(1) + "&v=" + url.QueryEscape(s.Version)
+// NewURL es la consulta periódica de comentarios nuevos posteriores a LastID (NewComments).
+func (s Section) NewURL() string {
+	return "/chapters/" + strconv.FormatInt(s.Chapter.ID, 10) + "/comments/new?after=" + strconv.FormatInt(s.LastID, 10)
 }
 
 // LoginURL lleva a iniciar sesión y vuelve al capítulo.
@@ -143,34 +143,28 @@ type Section struct {
 	Total   int // comentarios sin borrar, respuestas incluidas
 	Page    int
 	HasNext bool
-	// Version es la de Repository.Version, solo en la primera página, la que se actualiza sola
-	// (las demás no, porque los comentarios nuevos van arriba). "" si no se pudo calcular.
-	Version string
+	// Live dice si la página avisa de los comentarios nuevos: solo la primera, que es donde
+	// aparecen (van los más nuevos arriba), y si se pudo calcular LastID.
+	Live bool
+	// LastID es el de Repository.LastID al cargar la página: los posteriores son los nuevos.
+	LastID int64
 }
 
 // ChapterSection reúne una página de comentarios. La visibilidad del capítulo ya la comprobó
 // quien lo muestra (stories.Service.ReadChapter), así que no se vuelve a consultar.
 func (s *Service) ChapterSection(ctx context.Context, viewer *auth.User, story stories.Story, chapter stories.Chapter, page int) (Section, error) {
-	scope := Scope{Viewer: viewer, Story: story, Chapter: chapter}
-	version := ""
-	if page <= 1 {
-		var err error
-		if version, err = s.store.Version(ctx, chapter.ID); err != nil {
-			// Sin versión la sección se muestra igual, solo que no se actualiza sola.
-			slog.Error("versión de los comentarios", "err", err, "chapter_id", chapter.ID)
-			version = ""
+	sec := Section{Scope: Scope{Viewer: viewer, Story: story, Chapter: chapter}, Page: max(page, 1)}
+	var err error
+	// LastID va antes que los comentarios: si entre medias llega uno, la página ya lo muestra y
+	// el aviso lo cuenta como nuevo, que es mejor que al revés (uno nuevo del que nunca se avisa).
+	if sec.Page == 1 {
+		if sec.LastID, err = s.store.LastID(ctx, chapter.ID); err != nil {
+			// Sin él la sección se muestra igual, solo que no avisa de los nuevos.
+			slog.Error("último comentario", "err", err, "chapter_id", chapter.ID)
+		} else {
+			sec.Live = true
 		}
 	}
-	return s.section(ctx, scope, page, version)
-}
-
-// section carga una página de comentarios. version se calcula antes que los comentarios: si
-// entre medias llega uno nuevo, la página ya lo trae con una versión anterior, y lo único que
-// pasa es que la siguiente actualización la vuelve a pedir.
-func (s *Service) section(ctx context.Context, scope Scope, page int, version string) (Section, error) {
-	sec := Section{Scope: scope, Page: max(page, 1), Version: version}
-	chapter := scope.Chapter
-	var err error
 	sec.Threads, sec.HasNext, err = s.store.Threads(ctx, chapter.ID, threadsPerPage, (sec.Page-1)*threadsPerPage)
 	if err != nil {
 		return sec, err
@@ -199,23 +193,20 @@ func (s *Service) SectionByChapter(ctx context.Context, viewer *auth.User, chapt
 	return s.ChapterSection(ctx, viewer, scope.Story, scope.Chapter, page)
 }
 
-// Refresh es la actualización periódica de la primera página de comentarios. Si la versión
-// sigue siendo since, devuelve changed = false y no carga nada más; si no, la página nueva.
-// Comprueba la visibilidad como leer el capítulo: si deja de verse, ErrNotFound.
-func (s *Service) Refresh(ctx context.Context, viewer *auth.User, chapterID int64, since string) (sec Section, changed bool, err error) {
+// NewComments cuenta los comentarios publicados en el capítulo después de afterID por otros
+// lectores, para el aviso de «comentarios nuevos». Comprueba la visibilidad como leer el
+// capítulo: si deja de verse, ErrNotFound.
+func (s *Service) NewComments(ctx context.Context, viewer *auth.User, chapterID, afterID int64) (Scope, int, error) {
 	scope, err := s.scope(ctx, viewer, chapterID)
 	if err != nil {
-		return Section{}, false, err
+		return Scope{}, 0, err
 	}
-	version, err := s.store.Version(ctx, chapterID)
-	if err != nil {
-		return Section{}, false, err
+	var except int64
+	if viewer != nil {
+		except = viewer.ID
 	}
-	if version == since {
-		return Section{}, false, nil
-	}
-	sec, err = s.section(ctx, scope, 1, version)
-	return sec, true, err
+	n, err := s.store.CountNewer(ctx, chapterID, afterID, except)
+	return scope, n, err
 }
 
 func (s *Service) Count(ctx context.Context, chapterID int64) (int, error) {

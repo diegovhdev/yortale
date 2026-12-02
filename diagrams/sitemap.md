@@ -182,6 +182,9 @@ Notas:
   dentro de su capítulo.
 - `/chapters/{id}/comments?comments=N` tampoco es una página: con htmx devuelve una página de comentarios para
   cambiarla bajo el capítulo sin recargarlo; sin JS redirige al capítulo con `?comments=N`.
+- `/chapters/{id}/comments/new?after=ID` tampoco: la primera página de comentarios la consulta cada 5 segundos
+  mientras está a la vista y, si hay comentarios nuevos de otros lectores, muestra el aviso «Hay N comentarios
+  nuevos · Mostrar», que trae la página al día sin recargar el capítulo. Sin JS redirige a los comentarios.
 - Con htmx, Explorar (buscar, filtrar y paginar), la paginación de un tag, las pestañas de la biblioteca y su
   paginación, y la de los comentarios cambian solo su bloque y ponen la URL en el historial: son las mismas
   páginas, a las que sin JS se llega navegando.

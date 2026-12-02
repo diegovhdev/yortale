@@ -164,42 +164,45 @@ func TestCommentsIntegration(t *testing.T) {
 		t.Fatalf("enlace permanente: %q, se esperaba %q", link, want)
 	}
 
-	// ---------- Actualización periódica ----------
-	sec, err = svc.ChapterSection(ctx, nil, story, chapter, 1)
+	// ---------- Comentarios nuevos ----------
+	sec, err = svc.ChapterSection(ctx, reader, story, chapter, 1)
 	must(err)
-	if sec.Version == "" {
-		t.Fatal("la primera página debe llevar versión")
+	if !sec.Live || sec.LastID != last.ID {
+		t.Fatalf("la primera página debe avisar desde el último comentario: live %v, lastID %d (se esperaba %d)", sec.Live, sec.LastID, last.ID)
 	}
-	if page2, err := svc.ChapterSection(ctx, nil, story, chapter, 2); err != nil || page2.Version != "" {
-		t.Fatalf("la página 2 no se actualiza sola: versión %q, err %v", page2.Version, err)
+	if page2, err := svc.ChapterSection(ctx, reader, story, chapter, 2); err != nil || page2.Live {
+		t.Fatalf("la página 2 no avisa: live %v, err %v", page2.Live, err)
 	}
-	if _, changed, err := svc.Refresh(ctx, nil, chapter.ID, sec.Version); err != nil || changed {
-		t.Fatalf("sin cambios: changed %v, err %v", changed, err)
-	}
-	// Publicar, editar y borrar cambian la versión, y Refresh trae la página nueva.
-	since := sec.Version
-	steps := []struct {
-		name string
-		do   func() error
-	}{
-		{"publicar", func() error {
-			_, last, err = svc.Create(ctx, reader, chapter.ID, Input{Body: "Recién llegado"})
-			return err
-		}},
-		{"editar", func() error { _, err := svc.Update(ctx, reader, last.ID, "Recién editado"); return err }},
-		{"borrar", func() error { _, err := svc.Delete(ctx, reader, last.ID); return err }},
-	}
-	for _, step := range steps {
-		must(step.do())
-		fresh, changed, err := svc.Refresh(ctx, nil, chapter.ID, since)
+	newCount := func(viewer *auth.User) int {
+		t.Helper()
+		_, n, err := svc.NewComments(ctx, viewer, chapter.ID, sec.LastID)
 		must(err)
-		if !changed || fresh.Version == since || fresh.Page != 1 {
-			t.Fatalf("%s: changed %v, versión %q (antes %q), página %d", step.name, changed, fresh.Version, since, fresh.Page)
-		}
-		since = fresh.Version
+		return n
 	}
-	if fresh, _, _ := svc.Refresh(ctx, nil, chapter.ID, "0"); len(fresh.Threads) == 0 || fresh.Threads[0].ID == last.ID {
-		t.Fatalf("el comentario borrado sin respuestas no debe salir: %+v", fresh.Threads)
+	if n := newCount(reader); n != 0 {
+		t.Fatalf("sin comentarios nuevos: %d", n)
+	}
+	// Un comentario y una respuesta de otros cuentan; el propio no, porque ya se ve al publicarlo.
+	_, fresh, err := svc.Create(ctx, other, chapter.ID, Input{Body: "Recién llegado"})
+	must(err)
+	_, _, err = svc.Create(ctx, author, chapter.ID, Input{Body: "Respuesta", ParentID: strconv.FormatInt(fresh.ID, 10)})
+	must(err)
+	_, _, err = svc.Create(ctx, reader, chapter.ID, Input{Body: "El mío"})
+	must(err)
+	if n := newCount(reader); n != 2 {
+		t.Fatalf("el lector debe ver 2 nuevos (no el suyo): %d", n)
+	}
+	if n := newCount(nil); n != 3 {
+		t.Fatalf("un visitante debe ver 3 nuevos: %d", n)
+	}
+	// Los borrados dejan de contar.
+	_, err = svc.Delete(ctx, other, fresh.ID)
+	must(err)
+	if n := newCount(reader); n != 1 {
+		t.Fatalf("tras borrar uno: %d", n)
+	}
+	if _, _, err := svc.NewComments(ctx, reader, draft.ID, 0); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("comentarios nuevos de un borrador ajeno: se esperaba ErrNotFound, llegó %v", err)
 	}
 
 	// ---------- Historia oculta ----------
@@ -214,7 +217,7 @@ func TestCommentsIntegration(t *testing.T) {
 	if _, err := svc.Update(ctx, other, last.ID, "Editado"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("editar en una historia oculta: se esperaba ErrNotFound, llegó %v", err)
 	}
-	if _, _, err := svc.Refresh(ctx, nil, chapter.ID, since); !errors.Is(err, ErrNotFound) {
-		t.Fatalf("actualizar los comentarios de una historia oculta: se esperaba ErrNotFound, llegó %v", err)
+	if _, _, err := svc.NewComments(ctx, other, chapter.ID, 0); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("comentarios nuevos de una historia oculta: se esperaba ErrNotFound, llegó %v", err)
 	}
 }

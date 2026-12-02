@@ -1985,6 +1985,38 @@ form[action$="/suspend"] button:hover {
   display: none;
 }
 
+/* Aviso de comentarios nuevos (NewCommentsNotice): una barra sobre la lista que la cambia por la
+   página nueva al pulsarla. Aparece con un fundido para que se note sin mover nada de golpe. */
+.comments-news {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 0.6rem 1rem;
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-brand-primary);
+  border-radius: var(--radius-md);
+  transition: opacity 0.2s ease, background-color 0.15s ease;
+}
+
+@starting-style {
+  .comments-news {
+    opacity: 0;
+  }
+}
+
+.comments-news:hover {
+  background: var(--color-surface);
+}
+
+.comments-news-action {
+  font-weight: 600;
+  color: var(--color-link);
+}
+
 /* El aviso de «no hay comentarios» desaparece en cuanto la lista tiene alguno (también con htmx). */
 .comment-list:has(li) ~ .comments-empty {
   display: none;
