@@ -158,7 +158,14 @@ templ Article(s Scope, c Comment) {
 					<span class="badge">Autor</span>
 				}
 				<a href={ templ.URL(s.ChapterURL() + "#" + c.Anchor()) } class="comment-time">
-					<time datetime={ c.CreatedAt.UTC().Format(time.RFC3339) }>{ formatDateTime(c.CreatedAt) }</time>
+					// relativeTime (relative-time.js) la cambia por «hace 5 minutos»; sin JS se ve tal cual.
+					<time
+						datetime={ c.CreatedAt.UTC().Format(time.RFC3339) }
+						x-data="relativeTime"
+						x-effect="label && ($el.textContent = label)"
+						:title="title || null"
+						@relative-time-tick.window="update()"
+					>{ formatDateTime(c.CreatedAt) }</time>
 				</a>
 				if c.Edited() {
 					<span title={ "Editado el " + formatDateTime(c.UpdatedAt) }>(editado)</span>
