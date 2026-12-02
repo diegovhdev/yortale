@@ -20,6 +20,10 @@ const (
 	// editedAfter: un comentario cambiado después de este margen se marca como editado,
 	// para que corregir una errata justo al publicar no lo marque.
 	editedAfter = time.Minute
+	// refreshEvery es cada cuánto se actualiza sola la primera página de comentarios mientras
+	// se ve (refresher en comments.templ). Si no hay cambios, cada petición es una consulta
+	// pequeña y un 204 sin cuerpo.
+	refreshEvery = "5s"
 )
 
 type Comment struct {

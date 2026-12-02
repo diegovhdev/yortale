@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
@@ -134,6 +135,23 @@ func (r *Repository) Count(ctx context.Context, chapterID int64) (int, error) {
 		return 0, fmt.Errorf("contar comentarios: %w", err)
 	}
 	return n, nil
+}
+
+// Version resume el estado de los comentarios del capítulo: cambia al publicar, editar o borrar
+// cualquiera de ellos. Los borrados cuentan porque el borrado suave es un UPDATE, que también
+// mueve updated_at (lo pone el trigger). No cambia si un comentarista cambia su nombre o su foto.
+func (r *Repository) Version(ctx context.Context, chapterID int64) (string, error) {
+	var n int
+	var last *time.Time
+	err := r.db.QueryRow(ctx,
+		`SELECT count(*), max(updated_at) FROM comments WHERE chapter_id = $1`, chapterID).Scan(&n, &last)
+	if err != nil {
+		return "", fmt.Errorf("versión de los comentarios: %w", err)
+	}
+	if last == nil {
+		return "0", nil
+	}
+	return fmt.Sprintf("%d-%d", n, last.UnixMicro()), nil
 }
 
 type CreateParams struct {

@@ -164,6 +164,44 @@ func TestCommentsIntegration(t *testing.T) {
 		t.Fatalf("enlace permanente: %q, se esperaba %q", link, want)
 	}
 
+	// ---------- Actualización periódica ----------
+	sec, err = svc.ChapterSection(ctx, nil, story, chapter, 1)
+	must(err)
+	if sec.Version == "" {
+		t.Fatal("la primera página debe llevar versión")
+	}
+	if page2, err := svc.ChapterSection(ctx, nil, story, chapter, 2); err != nil || page2.Version != "" {
+		t.Fatalf("la página 2 no se actualiza sola: versión %q, err %v", page2.Version, err)
+	}
+	if _, changed, err := svc.Refresh(ctx, nil, chapter.ID, sec.Version); err != nil || changed {
+		t.Fatalf("sin cambios: changed %v, err %v", changed, err)
+	}
+	// Publicar, editar y borrar cambian la versión, y Refresh trae la página nueva.
+	since := sec.Version
+	steps := []struct {
+		name string
+		do   func() error
+	}{
+		{"publicar", func() error {
+			_, last, err = svc.Create(ctx, reader, chapter.ID, Input{Body: "Recién llegado"})
+			return err
+		}},
+		{"editar", func() error { _, err := svc.Update(ctx, reader, last.ID, "Recién editado"); return err }},
+		{"borrar", func() error { _, err := svc.Delete(ctx, reader, last.ID); return err }},
+	}
+	for _, step := range steps {
+		must(step.do())
+		fresh, changed, err := svc.Refresh(ctx, nil, chapter.ID, since)
+		must(err)
+		if !changed || fresh.Version == since || fresh.Page != 1 {
+			t.Fatalf("%s: changed %v, versión %q (antes %q), página %d", step.name, changed, fresh.Version, since, fresh.Page)
+		}
+		since = fresh.Version
+	}
+	if fresh, _, _ := svc.Refresh(ctx, nil, chapter.ID, "0"); len(fresh.Threads) == 0 || fresh.Threads[0].ID == last.ID {
+		t.Fatalf("el comentario borrado sin respuestas no debe salir: %+v", fresh.Threads)
+	}
+
 	// ---------- Historia oculta ----------
 	_, err = pool.Exec(ctx, `UPDATE stories SET hidden_at = now(), hidden_reason = 'prueba' WHERE id = $1`, story.ID)
 	must(err)
@@ -175,5 +213,8 @@ func TestCommentsIntegration(t *testing.T) {
 	}
 	if _, err := svc.Update(ctx, other, last.ID, "Editado"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("editar en una historia oculta: se esperaba ErrNotFound, llegó %v", err)
+	}
+	if _, _, err := svc.Refresh(ctx, nil, chapter.ID, since); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("actualizar los comentarios de una historia oculta: se esperaba ErrNotFound, llegó %v", err)
 	}
 }

@@ -22,6 +22,9 @@ templ ChapterComments(s Section) {
 // queda en el capítulo con ?comments=N, que sin JS da la misma página.
 templ CommentsPage(s Section) {
 	<div id="comments-page" class="swap-region">
+		if s.Page == 1 && s.Version != "" {
+			@refresher(s)
+		}
 		<ol id="comments-list" class="comment-list">
 			for _, t := range s.Threads {
 				@thread(s.Scope, t)
@@ -46,6 +49,33 @@ templ CommentsPage(s Section) {
 			NextLabel:   "Más antiguos →",
 		})
 	</div>
+}
+
+// PageFragment es la respuesta de htmx con una página de comentarios: el bloque y, con
+// <hx-partial>, el contador de la cabecera al día.
+templ PageFragment(s Section) {
+	@CommentsPage(s)
+	<hx-partial hx-target="#comments-count" hx-swap="innerHTML">{ strconv.Itoa(s.Total) }</hx-partial>
+}
+
+// refresher pide la primera página cada refreshEvery mientras commentsCanRefresh
+// (comments-refresh.js) lo permita: la pestaña y los comentarios a la vista, y nadie
+// escribiendo, respondiendo ni seleccionando texto en ellos. Va en un elemento aparte para que
+// el bloque no se atenúe en cada petición (.swap-region.htmx-request); al sustituirse el
+// bloque, htmx para su temporizador. hx-sync comparte la cola con la paginación: si se cambia
+// de página, esta petición se aborta, y si ya hay otra en curso, no sale. Un error (el capítulo
+// dejó de verse, el servidor falló) no toca la página.
+templ refresher(s Section) {
+	<div
+		hidden
+		hx-get={ s.RefreshURL() }
+		hx-trigger={ "every " + refreshEvery + " [commentsCanRefresh(this)]" }
+		hx-target="#comments-page"
+		hx-swap="outerHTML"
+		hx-sync="#comments-page:drop"
+		hx-status:4xx="swap:none"
+		hx-status:5xx="swap:none"
+	></div>
 }
 
 // postArea es el formulario para comentar, o el motivo por el que no se puede.
