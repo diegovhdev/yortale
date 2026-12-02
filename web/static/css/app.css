@@ -2123,6 +2123,21 @@ a.comment-author:hover {
   min-height: 5rem;
 }
 
+/* Contador de caracteres del comentario (charCount): discreto, a la derecha bajo el texto, y
+   en el color de la marca cuando quedan pocos. */
+.comment-form .char-count {
+  display: block;
+  margin-top: 0.25rem;
+  text-align: right;
+  color: var(--color-text-subtle);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.comment-form .char-count.near {
+  color: var(--color-brand-primary);
+}
+
 /* Tablas de datos de las páginas de administración (idiomas). En pantallas estrechas se
    desplaza la tabla, no la página. */
 .data-table {

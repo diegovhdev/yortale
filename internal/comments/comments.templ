@@ -212,7 +212,8 @@ templ FormFragment(f Form) {
 		if f.Inline {
 			<input type="hidden" name="inline" value="1"/>
 		}
-		<div class="field">
+		// charCount (char-count.js) cuenta los caracteres; el contador solo se dibuja con JS.
+		<div class="field" x-data="charCount" data-max={ strconv.Itoa(maxBodyRunes) }>
 			<label for={ f.BodyID() }>{ f.Label() }</label>
 			<textarea
 				id={ f.BodyID() }
@@ -224,7 +225,17 @@ templ FormFragment(f Form) {
 					aria-invalid="true"
 					aria-describedby={ f.BodyID() + "-error" }
 				}
+				x-init="count($el.value)"
+				@input="count($event.target.value)"
 			>{ f.Body }</textarea>
+			<template x-if="true">
+				<small
+					class="char-count"
+					:class="{ near: near }"
+					:aria-live="near ? 'polite' : 'off'"
+					x-text="label"
+				></small>
+			</template>
 			if f.Errors["body"] != "" {
 				<small id={ f.BodyID() + "-error" } class="error">{ f.Errors["body"] }</small>
 			}
