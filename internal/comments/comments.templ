@@ -145,7 +145,8 @@ templ Article(s Scope, c Comment) {
 			<p>Comentario borrado.</p>
 		</article>
 	} else {
-		<article id={ c.Anchor() } class="comment">
+		// commentClamp (comment-clamp.js) recorta los comentarios largos; sin JS se ven enteros.
+		<article id={ c.Anchor() } class="comment" x-data="commentClamp">
 			<header class="comment-meta">
 				@components.Avatar(c.Avatar())
 				if c.AuthorURL() != "" {
@@ -163,7 +164,22 @@ templ Article(s Scope, c Comment) {
 					<span title={ "Editado el " + formatDateTime(c.UpdatedAt) }>(editado)</span>
 				}
 			</header>
-			<div class="comment-body">{ c.Body }</div>
+			<div
+				id={ c.Anchor() + "-body" }
+				class="comment-body"
+				x-ref="body"
+				:class="{ clamp: long, open: open, animate: animate }"
+			>{ c.Body }</div>
+			<template x-if="long">
+				<button
+					type="button"
+					class="comment-more"
+					aria-controls={ c.Anchor() + "-body" }
+					:aria-expanded="open.toString()"
+					@click="toggle()"
+					x-text="open ? 'Ver menos' : 'Ver más'"
+				></button>
+			</template>
 			if s.CanEdit(c) || s.CanDelete(c) {
 				<p class="comment-actions">
 					if s.CanEdit(c) {

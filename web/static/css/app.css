@@ -2023,6 +2023,8 @@ form[action$="/suspend"] button:hover {
 }
 
 .comment {
+  /* Sitio para la cabecera fija al saltar a un comentario (#comment-N, «Ver menos»). */
+  scroll-margin-top: 5rem;
   padding: 0.9rem 1.1rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -2080,9 +2082,46 @@ a.comment-author:hover {
 }
 
 .comment-body {
+  /* Líneas que se ven de un comentario largo antes de «Ver más» (también lo lee comment-clamp.js). */
+  --clamp-lines: 10;
   white-space: pre-line;
   overflow-wrap: anywhere;
   color: var(--color-text-reading);
+}
+
+/* Comentario largo (commentClamp): plegado, se corta a --clamp-lines líneas y se desvanece al
+   final; desplegado, vuelve a su altura. interpolate-size permite animar hasta height: auto;
+   donde no se soporta, cambia al momento. .animate llega un fotograma después de cargar, para
+   que el primer recorte no se vea animado. */
+.comment-body.clamp {
+  overflow: hidden;
+  interpolate-size: allow-keywords;
+}
+
+.comment-body.clamp:not(.open) {
+  height: calc(var(--clamp-lines) * 1lh);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
+}
+
+.comment-body.clamp.animate {
+  transition: height 0.25s ease;
+}
+
+/* «Ver más» parece un enlace, no el botón principal de global.css. */
+.comment-more {
+  padding: 0;
+  margin-top: 0.35rem;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.comment-more:hover {
+  background: none;
+  color: var(--color-link-hover);
+  text-decoration: underline;
 }
 
 .comment-actions {
