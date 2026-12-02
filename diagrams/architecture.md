@@ -49,7 +49,7 @@ flowchart LR
   estáticos van dentro del binario (`go:embed`) y se sirven fuera de la cadena de sesión.
 - **PostgreSQL (Neon).** Única fuente de datos. La búsqueda usa `tsvector` y `pg_trgm` de PostgreSQL, sin
   motor de búsqueda aparte. El esquema está en [`db/schema.sql`](../db/schema.sql) y el modelo relacional en
-  [`er.md`](er.md).
+  [`relational.md`](relational.md).
 - **Cloudinary.** El servidor sube y borra las portadas y las fotos de perfil con su API REST. Las páginas
   enlazan directamente a la CDN de Cloudinary, que entrega cada tamaño en el formato que acepte el navegador;
   las imágenes no pasan por el servidor. Sin `CLOUDINARY_URL`, la aplicación funciona con portadas y avatares

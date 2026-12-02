@@ -1,10 +1,21 @@
-# Diagrama entidad-relación
+# Modelo relacional
 
-Sale de [`db/schema.sql`](../db/schema.sql); si cambia el esquema, hay que actualizar este archivo.
-Primero va una vista general solo con las relaciones, y después el detalle de cada área con sus columnas.
+Sale de [`db/schema.sql`](../db/schema.sql); si cambia el esquema, hay que actualizar este archivo y el
+diagrama entidad-relación conceptual, [`entity-relationship.md`](entity-relationship.md).
+Primero va una vista general con las tablas y sus claves foráneas, y después el detalle de cada área con
+sus columnas.
 
-Notación de las relaciones (pata de gallo): `||` exactamente uno, `|o` cero o uno, `o{` cero o muchos.
-Una relación `|o` significa que la clave foránea admite `NULL`.
+Cómo leerlo:
+
+- Cada caja es una tabla, con sus columnas y su tipo en PostgreSQL. `PK` es la clave primaria, `FK` una
+  clave foránea y `UK` una restricción `UNIQUE`. Las relaciones N:M ya están resueltas en tablas
+  intermedias (`story_genres`, `story_tags`, `reading_list_items`…), cuya clave primaria es compuesta.
+- Cada línea es una clave foránea, y su etiqueta es la columna que la contiene, en la tabla del lado
+  «muchos». Por ejemplo, `users ||--o{ stories : "author_id"` es `stories.author_id → users.id`.
+- Los extremos usan la notación pata de gallo: `||` exactamente uno, `|o` cero o uno, `o{` cero o
+  muchos. Un extremo `|o` significa que la clave foránea admite `NULL`.
+- Los diagramas usan `erDiagram` porque es la sintaxis de Mermaid para dibujar tablas con columnas y
+  claves; el contenido es el modelo lógico, no un diagrama conceptual.
 
 ## Estado de cada tabla
 
@@ -25,41 +36,46 @@ Una relación `|o` significa que la clave foránea admite `NULL`.
 
 ```mermaid
 erDiagram
-    users ||--o{ sessions : "inicia"
-    users ||--o{ follows : "sigue"
-    users ||--o{ follows : "es seguido"
-    users ||--o{ stories : "escribe"
-    languages ||--o{ stories : "idioma"
+    users ||--o{ sessions : "user_id"
+    users ||--o{ follows : "follower_id"
+    users ||--o{ follows : "followed_id"
+    users ||--o{ stories : "author_id"
+    languages ||--o{ stories : "language"
 
-    stories ||--o{ chapters : "contiene"
-    stories ||--o{ story_genres : ""
-    genres ||--o{ story_genres : ""
-    stories ||--o{ story_tags : ""
-    tags ||--o{ story_tags : ""
+    stories ||--o{ chapters : "story_id"
+    stories ||--o{ story_genres : "story_id"
+    genres ||--o{ story_genres : "genre_id"
+    stories ||--o{ story_tags : "story_id"
+    tags ||--o{ story_tags : "tag_id"
 
-    users |o--o{ comments : "escribe"
-    stories ||--o{ comments : "recibe"
-    chapters |o--o{ comments : "recibe"
-    comments |o--o{ comments : "responde a"
-    users ||--o{ story_ratings : "valora"
-    stories ||--o{ story_ratings : "recibe"
+    users |o--o{ comments : "user_id"
+    stories ||--o{ comments : "story_id"
+    chapters |o--o{ comments : "chapter_id"
+    comments |o--o{ comments : "parent_id"
+    users ||--o{ story_ratings : "user_id"
+    stories ||--o{ story_ratings : "story_id"
 
-    users ||--o{ reading_lists : "tiene"
-    reading_lists ||--o{ reading_list_items : "contiene"
-    stories ||--o{ reading_list_items : "aparece en"
-    users ||--o{ reading_progress : "lee"
-    stories ||--o{ reading_progress : ""
-    chapters |o--o{ reading_progress : "último leído"
+    users ||--o{ reading_lists : "user_id"
+    reading_lists ||--o{ reading_list_items : "list_id"
+    stories ||--o{ reading_list_items : "story_id"
+    users ||--o{ reading_progress : "user_id"
+    stories ||--o{ reading_progress : "story_id"
+    chapters |o--o{ reading_progress : "chapter_id"
 
-    users ||--o{ notifications : "recibe"
+    users ||--o{ notifications : "user_id"
+    users |o--o{ notifications : "actor_id"
+    stories |o--o{ notifications : "story_id"
+    chapters |o--o{ notifications : "chapter_id"
+    comments |o--o{ notifications : "comment_id"
 
-    users |o--o{ reports : "reporta"
-    stories |o--o{ reports : ""
-    chapters |o--o{ reports : ""
-    comments |o--o{ reports : ""
-    users |o--o{ moderation_actions : "modera"
-    users |o--o{ moderation_actions : "afectada"
-    stories |o--o{ moderation_actions : ""
+    users |o--o{ reports : "reporter_id"
+    users |o--o{ reports : "reviewed_by"
+    stories |o--o{ reports : "story_id"
+    chapters |o--o{ reports : "chapter_id"
+    comments |o--o{ reports : "comment_id"
+    users |o--o{ moderation_actions : "moderator_id"
+    users |o--o{ moderation_actions : "target_user_id"
+    stories |o--o{ moderation_actions : "story_id"
 ```
 
 ## Usuarios y sesiones
@@ -69,9 +85,9 @@ erDiagram
 
 ```mermaid
 erDiagram
-    users ||--o{ sessions : "inicia"
-    users ||--o{ follows : "sigue (follower_id)"
-    users ||--o{ follows : "es seguido (followed_id)"
+    users ||--o{ sessions : "user_id"
+    users ||--o{ follows : "follower_id"
+    users ||--o{ follows : "followed_id"
 
     users {
         bigint id PK
@@ -112,13 +128,13 @@ ya lo tienen lo conservan.
 
 ```mermaid
 erDiagram
-    users ||--o{ stories : "escribe"
-    languages ||--o{ stories : "idioma"
-    stories ||--o{ chapters : "contiene"
-    stories ||--o{ story_genres : ""
-    genres ||--o{ story_genres : ""
-    stories ||--o{ story_tags : ""
-    tags ||--o{ story_tags : ""
+    users ||--o{ stories : "author_id"
+    languages ||--o{ stories : "language"
+    stories ||--o{ chapters : "story_id"
+    stories ||--o{ story_genres : "story_id"
+    genres ||--o{ story_genres : "genre_id"
+    stories ||--o{ story_tags : "story_id"
+    tags ||--o{ story_tags : "tag_id"
 
     stories {
         bigint id PK
@@ -191,12 +207,12 @@ borrado es suave (`deleted_at`), y si se borra la cuenta, el comentario se queda
 
 ```mermaid
 erDiagram
-    users |o--o{ comments : "escribe"
-    stories ||--o{ comments : "recibe"
-    chapters |o--o{ comments : "recibe"
-    comments |o--o{ comments : "responde a (parent_id)"
-    users ||--o{ story_ratings : "valora"
-    stories ||--o{ story_ratings : "recibe"
+    users |o--o{ comments : "user_id"
+    stories ||--o{ comments : "story_id"
+    chapters |o--o{ comments : "chapter_id"
+    comments |o--o{ comments : "parent_id"
+    users ||--o{ story_ratings : "user_id"
+    stories ||--o{ story_ratings : "story_id"
 
     comments {
         bigint id PK
@@ -226,12 +242,12 @@ quitar una historia de una de las dos, la misma sentencia actualiza `stories.lib
 
 ```mermaid
 erDiagram
-    users ||--o{ reading_lists : "tiene"
-    reading_lists ||--o{ reading_list_items : "contiene"
-    stories ||--o{ reading_list_items : "aparece en"
-    users ||--o{ reading_progress : "lee"
-    stories ||--o{ reading_progress : ""
-    chapters |o--o{ reading_progress : "último leído"
+    users ||--o{ reading_lists : "user_id"
+    reading_lists ||--o{ reading_list_items : "list_id"
+    stories ||--o{ reading_list_items : "story_id"
+    users ||--o{ reading_progress : "user_id"
+    stories ||--o{ reading_progress : "story_id"
+    chapters |o--o{ reading_progress : "chapter_id"
 
     reading_lists {
         bigint id PK
@@ -249,7 +265,7 @@ erDiagram
     reading_progress {
         bigint user_id PK, FK
         bigint story_id PK, FK
-        bigint chapter_id FK "nullable"
+        bigint chapter_id FK "nullable: último capítulo abierto"
         timestamptz updated_at
     }
 ```
@@ -258,11 +274,11 @@ erDiagram
 
 ```mermaid
 erDiagram
-    users ||--o{ notifications : "recibe (user_id)"
-    users |o--o{ notifications : "provoca (actor_id)"
-    stories |o--o{ notifications : ""
-    chapters |o--o{ notifications : ""
-    comments |o--o{ notifications : ""
+    users ||--o{ notifications : "user_id"
+    users |o--o{ notifications : "actor_id"
+    stories |o--o{ notifications : "story_id"
+    chapters |o--o{ notifications : "chapter_id"
+    comments |o--o{ notifications : "comment_id"
 
     notifications {
         bigint id PK
@@ -284,14 +300,14 @@ Un reporte apunta al menos a una historia, un capítulo o un comentario. El regi
 
 ```mermaid
 erDiagram
-    users |o--o{ reports : "reporta (reporter_id)"
-    users |o--o{ reports : "cierra (reviewed_by)"
-    stories |o--o{ reports : ""
-    chapters |o--o{ reports : ""
-    comments |o--o{ reports : ""
-    users |o--o{ moderation_actions : "modera (moderator_id)"
-    users |o--o{ moderation_actions : "afectada (target_user_id)"
-    stories |o--o{ moderation_actions : ""
+    users |o--o{ reports : "reporter_id"
+    users |o--o{ reports : "reviewed_by"
+    stories |o--o{ reports : "story_id"
+    chapters |o--o{ reports : "chapter_id"
+    comments |o--o{ reports : "comment_id"
+    users |o--o{ moderation_actions : "moderator_id"
+    users |o--o{ moderation_actions : "target_user_id"
+    stories |o--o{ moderation_actions : "story_id"
 
     reports {
         bigint id PK

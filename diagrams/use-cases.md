@@ -205,4 +205,4 @@ flowchart LR
 
 **Planificados, sin construir:** valorar historias, comentar en la historia (no en un
 capítulo), seguir a autores, recibir notificaciones y reportar comentarios. El esquema ya tiene sus tablas
-(ver [`er.md`](er.md)).
+(ver [`relational.md`](relational.md)).
