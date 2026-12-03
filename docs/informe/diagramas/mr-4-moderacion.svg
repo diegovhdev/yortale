@@ -1,0 +1,135 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="540" viewBox="0 0 1000 540" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Modelo relacional: moderación</title>
+<desc id="d">Tablas reports y moderation_actions con sus claves foráneas hacia users, stories, chapters y comments. Todas admiten NULL.</desc>
+<defs>
+  <marker id="abierta" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L11 6 L1 11" fill="none" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+  <marker id="llena" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#4a3f36"/>
+  </marker>
+  <marker id="hueca" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L15 8 L1 15 z" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+</defs>
+<rect width="1000" height="540" fill="#ffffff"/>
+<path d="M440.0 93.0 L300.0 93.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M440.0 119.0 L300.0 119.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M440.0 230.0 L400.0 230.0 L400.0 145.0 L300.0 145.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M440.0 350.0 L370.0 350.0 L370.0 171.0 L300.0 171.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M440.0 470.0 L340.0 470.0 L340.0 197.0 L300.0 197.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M570.0 93.0 L690.0 93.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M570.0 119.0 L690.0 119.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M570.0 230.0 L640.0 230.0 L640.0 145.0 L690.0 145.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<rect x="440" y="56" width="130.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<path d="M440 90 V62 Q440 56 446 56 H564.0 Q570.0 56 570.0 62 V90 Z" fill="#efe9e4" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="452.0" y="79.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">users</text>
+<text x="450.0" y="108.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="500.0" y="108.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<rect x="440" y="190" width="130.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<path d="M440 224 V196 Q440 190 446 190 H564.0 Q570.0 190 570.0 196 V224 Z" fill="#efe9e4" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="452.0" y="213.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">stories</text>
+<text x="450.0" y="242.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="500.0" y="242.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<rect x="440" y="310" width="130.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<path d="M440 344 V316 Q440 310 446 310 H564.0 Q570.0 310 570.0 316 V344 Z" fill="#efe9e4" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="452.0" y="333.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">chapters</text>
+<text x="450.0" y="362.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="500.0" y="362.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<rect x="440" y="430" width="130.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<path d="M440 464 V436 Q440 430 446 430 H564.0 Q570.0 430 570.0 436 V464 Z" fill="#efe9e4" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="452.0" y="453.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">comments</text>
+<text x="450.0" y="482.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="500.0" y="482.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<rect x="30" y="20" width="270.0" height="190" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+<path d="M30 54 V26 Q30 20 36 20 H294.0 Q300.0 20 300.0 26 V54 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
+<text x="42.0" y="43.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">reports</text>
+<text x="40.0" y="72.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="90.0" y="72.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<line x1="30" y1="80" x2="300.0" y2="80" stroke="#e4dcd4" stroke-width="1"/>
+<text x="40.0" y="98.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="90.0" y="98.0" font-size="15" text-anchor="start" fill="#2b231d">reporter_id</text>
+<text x="290.0" y="98.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
+<line x1="30" y1="106" x2="300.0" y2="106" stroke="#e4dcd4" stroke-width="1"/>
+<text x="40.0" y="124.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="90.0" y="124.0" font-size="15" text-anchor="start" fill="#2b231d">reviewed_by</text>
+<text x="290.0" y="124.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
+<line x1="30" y1="132" x2="300.0" y2="132" stroke="#e4dcd4" stroke-width="1"/>
+<text x="40.0" y="150.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="90.0" y="150.0" font-size="15" text-anchor="start" fill="#2b231d">story_id</text>
+<text x="290.0" y="150.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ stories</text>
+<line x1="30" y1="158" x2="300.0" y2="158" stroke="#e4dcd4" stroke-width="1"/>
+<text x="40.0" y="176.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="90.0" y="176.0" font-size="15" text-anchor="start" fill="#2b231d">chapter_id</text>
+<text x="290.0" y="176.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ chapters</text>
+<line x1="30" y1="184" x2="300.0" y2="184" stroke="#e4dcd4" stroke-width="1"/>
+<text x="40.0" y="202.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="90.0" y="202.0" font-size="15" text-anchor="start" fill="#2b231d">comment_id</text>
+<text x="290.0" y="202.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ comments</text>
+<rect x="690" y="20" width="290.0" height="138" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+<path d="M690 54 V26 Q690 20 696 20 H974.0 Q980.0 20 980.0 26 V54 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
+<text x="702.0" y="43.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">moderation_actions</text>
+<text x="700.0" y="72.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="750.0" y="72.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<line x1="690" y1="80" x2="980.0" y2="80" stroke="#e4dcd4" stroke-width="1"/>
+<text x="700.0" y="98.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="750.0" y="98.0" font-size="15" text-anchor="start" fill="#2b231d">moderator_id</text>
+<text x="970.0" y="98.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
+<line x1="690" y1="106" x2="980.0" y2="106" stroke="#e4dcd4" stroke-width="1"/>
+<text x="700.0" y="124.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="750.0" y="124.0" font-size="15" text-anchor="start" fill="#2b231d">target_user_id</text>
+<text x="970.0" y="124.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
+<line x1="690" y1="132" x2="980.0" y2="132" stroke="#e4dcd4" stroke-width="1"/>
+<text x="700.0" y="150.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="750.0" y="150.0" font-size="15" text-anchor="start" fill="#2b231d">story_id</text>
+<text x="970.0" y="150.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ stories</text>
+<line x1="432.0" y1="85.0" x2="432.0" y2="101.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="420.0" cy="93.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="93.0" x2="300.0" y2="84.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="93.0" x2="300.0" y2="93.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="93.0" x2="300.0" y2="102.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="322.0" cy="93.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="432.0" y1="111.0" x2="432.0" y2="127.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="420.0" cy="119.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="119.0" x2="300.0" y2="110.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="119.0" x2="300.0" y2="119.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="119.0" x2="300.0" y2="128.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="322.0" cy="119.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="432.0" y1="222.0" x2="432.0" y2="238.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="420.0" cy="230.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="145.0" x2="300.0" y2="136.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="145.0" x2="300.0" y2="145.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="145.0" x2="300.0" y2="154.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="322.0" cy="145.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="432.0" y1="342.0" x2="432.0" y2="358.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="420.0" cy="350.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="171.0" x2="300.0" y2="162.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="171.0" x2="300.0" y2="171.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="171.0" x2="300.0" y2="180.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="322.0" cy="171.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="432.0" y1="462.0" x2="432.0" y2="478.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="420.0" cy="470.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="197.0" x2="300.0" y2="188.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="197.0" x2="300.0" y2="197.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="315.0" y1="197.0" x2="300.0" y2="206.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="322.0" cy="197.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="578.0" y1="101.0" x2="578.0" y2="85.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="590.0" cy="93.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="93.0" x2="690.0" y2="102.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="93.0" x2="690.0" y2="93.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="93.0" x2="690.0" y2="84.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="668.0" cy="93.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="578.0" y1="127.0" x2="578.0" y2="111.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="590.0" cy="119.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="119.0" x2="690.0" y2="128.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="119.0" x2="690.0" y2="119.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="119.0" x2="690.0" y2="110.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="668.0" cy="119.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="578.0" y1="238.0" x2="578.0" y2="222.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="590.0" cy="230.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="145.0" x2="690.0" y2="154.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="145.0" x2="690.0" y2="145.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="675.0" y1="145.0" x2="690.0" y2="136.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="668.0" cy="145.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<text x="500.0" y="525.0" font-size="13" text-anchor="middle" fill="#6b5a4b">Las tablas con borde punteado se describen en otras figuras; aquí solo aparece su clave primaria.</text>
+</svg>
