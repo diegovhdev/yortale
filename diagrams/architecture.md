@@ -11,25 +11,37 @@ htmx y Alpine.js. No hay API JSON ni aplicación de página única: cada página
 
 ```mermaid
 flowchart LR
-    subgraph cliente["Navegador"]
-        html["HTML renderizado en el servidor"]
-        htmx["htmx 4<br/>formularios y fragmentos"]
-        alpine["Alpine.js 3<br/>componentes pequeños"]
+    subgraph frontend["Frontend"]
+        subgraph cliente["Navegador"]
+            html["HTML renderizado en el servidor"]
+            htmx["htmx 4<br/>formularios y fragmentos"]
+            alpine["Alpine.js 3<br/>componentes pequeños"]
+        end
+
+        subgraph vista["Servidor Go: presentación"]
+            templ["Plantillas templ"]
+            static["/static/<br/>css y js con go:embed"]
+        end
     end
 
-    subgraph servidor["Servidor Go (un solo binario)"]
-        mux["net/http ServeMux<br/>+ middleware"]
-        features["Features<br/>handler → service → repository"]
-        templ["Plantillas templ"]
-        static["/static/<br/>css y js con go:embed"]
+    subgraph backend["Backend"]
+        subgraph logica["Servidor Go: lógica"]
+            mux["net/http ServeMux<br/>+ middleware"]
+            features["Features<br/>handler → service → repository"]
+        end
+
+        subgraph externos["Servicios externos"]
+            neon[("PostgreSQL en Neon<br/>pgx/v5")]
+            cdnApi["Cloudinary<br/>Upload API (REST)"]
+            cdn["Cloudinary CDN<br/>cover_sm / cover_lg,<br/>avatar_sm / avatar_md / avatar_lg, f_auto"]
+        end
     end
 
-    subgraph externos["Servicios externos"]
-        neon[("PostgreSQL en Neon<br/>pgx/v5")]
-        cdnApi["Cloudinary<br/>Upload API (REST)"]
-        cdn["Cloudinary CDN<br/>cover_sm / cover_lg,<br/>avatar_sm / avatar_md / avatar_lg, f_auto"]
-    end
-
+    %% Los dos enlaces invisibles van primero a propósito: fijan el orden de las columnas
+    %% (navegador → presentación → lógica → servicios), porque features → templ → html
+    %% apunta hacia la izquierda y, sin ellos, el frontend acaba debajo del backend.
+    html ~~~ templ
+    templ ~~~ mux
     html -- "GET / POST" --> mux
     htmx -- "hx-post / hx-get<br/>(HX-Request: true)" --> mux
     html -- "css, js" --> static
@@ -40,7 +52,15 @@ flowchart LR
     features -- "subir y borrar portadas<br/>y fotos de perfil" --> cdnApi
     html -- "portadas y fotos de perfil" --> cdn
     cdnApi -.-|"originales"| cdn
+
+    style frontend fill:#8b5cf61a,stroke:#8b5cf6,stroke-width:2px,stroke-dasharray:6 4
+    style backend fill:#f973161a,stroke:#f97316,stroke-width:2px,stroke-dasharray:6 4
 ```
+
+Los dos fondos separan lo que acaba en el navegador (**frontend**) de la lógica y los datos (**backend**),
+venga de donde venga. Los dos recuadros «Servidor Go» son **el mismo binario**: aparece partido porque
+las plantillas y los estáticos solo producen lo que el navegador recibe, mientras que el router, los
+handlers, los servicios y los repositorios deciden qué hacer y con qué datos.
 
 - **Navegador.** Recibe HTML ya renderizado. htmx envía los formularios y sustituye solo el fragmento que
   cambia; Alpine.js da interactividad local (selector de géneros y tags, vista previa de portada y de
