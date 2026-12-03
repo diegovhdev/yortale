@@ -22,15 +22,18 @@ flowchart LR
 
     lector -->|"hereda de"| visitante
     autor -->|"hereda de"| lector
-    moderador -->|"hereda de"| lector
+    moderador -->|"hereda de"| autor
     admin -->|"hereda de"| moderador
 ```
 
-- **Visitante:** cualquiera, sin iniciar sesión. Lee todo lo publicado.
+- **Visitante:** cualquiera, sin iniciar sesión. Lee todo lo publicado. «Crear una cuenta» e «Iniciar
+  sesión» son solo suyos: la herencia no los pasa al lector, porque con la sesión iniciada `/register` y
+  `/login` redirigen a otra página.
 - **Lector:** tiene cuenta. No es un rol aparte: es cualquier usuario con sesión.
-- **Autor:** el mismo usuario cuando escribe. Solo es autor *de sus propias* historias: sobre las ajenas es
-  un lector más.
-- **Moderador y administrador:** roles de `users.role`. El administrador puede todo lo del moderador.
+- **Autor:** el mismo usuario cuando escribe. Tampoco es un rol: cualquier cuenta puede escribir, incluidas
+  las de moderación. Solo es autor *de sus propias* historias: sobre las ajenas es un lector más.
+- **Moderador y administrador:** roles de `users.role`. Además de leer y escribir como cualquier cuenta,
+  el moderador modera, y el administrador puede todo lo del moderador.
 
 ## Lectura y cuenta
 
@@ -53,6 +56,7 @@ flowchart LR
         leer(["Leer un capítulo"])
         verTag(["Ver historias de un tag"])
         verPerfil(["Ver perfil de un autor"])
+        verFavoritasAjenas(["Ver las favoritas públicas<br/>de un usuario"])
         verComentarios(["Ver comentarios"])
         legal(["Consultar términos y privacidad"])
         registrarse(["Crear una cuenta"])
@@ -65,7 +69,8 @@ flowchart LR
         cambiarPassword(["Cambiar su contraseña"])
         verificarPassword(["Confirmar la contraseña actual"])
         cerrarOtras(["Cerrar las sesiones<br/>de otros dispositivos"])
-        progreso(["Registrar el progreso<br/>de lectura"])
+        registrarProgreso(["Registrar el progreso<br/>de lectura"])
+        calcularProgreso(["Calcular capítulos<br/>sin leer y nuevos"])
         comentar(["Comentar un capítulo"])
         responder(["Responder a un comentario"])
         editarComentario(["Editar o borrar<br/>su comentario"])
@@ -90,11 +95,13 @@ flowchart LR
     excluirAdvertencias -.->|"«extend»"| explorar
     filtrarFechas -.->|"«extend»"| explorar
     ordenar -.->|"«extend»"| explorar
+    verFavoritasAjenas -.->|"«extend»"| verPerfil
     leer -.->|"«include»"| verComentarios
-    leer -.->|"«include» si hay sesión"| progreso
+    registrarProgreso -.->|"«extend»<br/>con sesión, si no es el autor"| leer
     responder -.->|"«extend»"| comentar
-    seguir -.->|"«include»"| progreso
-    biblioteca -.->|"«include»"| progreso
+    biblioteca -.->|"«include»"| calcularProgreso
+    seguir -.->|"«include»"| calcularProgreso
+    historial -.->|"«include»"| calcularProgreso
     cambiarPassword -.->|"«include»"| verificarPassword
     cambiarPassword -.->|"«include»"| cerrarOtras
 ```
@@ -121,7 +128,7 @@ flowchart LR
         moderarComentarios(["Borrar comentarios<br/>en sus historias"])
     end
 
-    autor --- misHistorias & crear & editar & borrar & nuevoCap & editarCap & ordenar & borrarCap & moderarComentarios
+    autor --- misHistorias & crear & editar & borrar & nuevoCap & editarCap & publicar & ordenar & borrarCap & moderarComentarios
 
     crear -.->|"«include»"| clasificar
     editar -.->|"«include»"| clasificar
@@ -132,6 +139,9 @@ flowchart LR
     despublicar -.->|"«extend»"| editarCap
 ```
 
+- Un capítulo se publica al escribirlo o al editarlo (casilla «Publicar») o con el botón de publicar de
+  la lista de capítulos (`POST /chapters/{id}/publish`); por eso «Publicar un capítulo» es a la vez
+  extensión de esos dos casos y un caso propio del autor.
 - Una historia nueva empieza como borrador y se publica al publicar su primer capítulo.
 - Para publicar, el capítulo necesita al menos 100 palabras y la historia una sinopsis de al menos 20.
 - Los capítulos publicados van siempre antes que los borradores: publicar coloca el capítulo detrás del
@@ -149,6 +159,7 @@ flowchart LR
         reportar(["Reportar una historia<br/>o un capítulo"])
         cola(["Revisar la cola de reportes"])
         revisarHistoria(["Revisar una historia reportada"])
+        verOcultas(["Ver y leer historias ocultas"])
         ocultar(["Ocultar o volver a mostrar<br/>una historia"])
         descartar(["Descartar reportes"])
         revisarCuenta(["Revisar una cuenta"])
@@ -163,10 +174,9 @@ flowchart LR
     end
 
     lector --- reportar
-    moderador --- cola & revisarHistoria & ocultar & descartar & revisarCuenta & suspender & registro & borrarComentario
+    moderador --- cola & revisarHistoria & verOcultas & ocultar & descartar & revisarCuenta & suspender & registro & borrarComentario
     admin --- roles & generos & idiomas
 
-    reportar -.->|"aparece en"| cola
     revisarHistoria -.->|"«extend»"| cola
     ocultar -.->|"«include»"| registrarAccion
     descartar -.->|"«include»"| registrarAccion
@@ -174,6 +184,10 @@ flowchart LR
     roles -.->|"«include»"| registrarAccion
 ```
 
+- Los reportes que envía un lector son los que el equipo revisa en la cola. Son casos de actores
+  distintos, así que el diagrama no los une con una flecha.
+- El equipo de moderación ve y lee las historias ocultas por las mismas rutas que el resto; para los demás,
+  salvo su autor, no existen. Sus lecturas de una historia oculta no cuentan ni registran progreso.
 - Un moderador solo suspende a usuarios normales, y como mucho 30 días. Un administrador suspende también a
   moderadores, de forma indefinida si hace falta. Nadie actúa sobre sí mismo ni suspende a un administrador.
 - Un administrador cambia los roles de las demás cuentas, nunca el suyo, para que siempre quede uno.
@@ -215,6 +229,7 @@ flowchart LR
 | Escribir, editar o borrar un capítulo | Autor | `/stories/{id}/chapters/new`, `/chapters/{id}/edit`, `/chapters/{id}/delete` |
 | Publicar o reordenar capítulos | Autor | `POST /chapters/{id}/publish`, `POST /chapters/{id}/move` |
 | Revisar la cola y el registro | Moderador | `GET /moderation`, `GET /moderation/log` |
+| Ver y leer historias ocultas | Moderador | las mismas rutas de historias y capítulos |
 | Ocultar una historia o descartar reportes | Moderador | `/moderation/stories/{id}/…` |
 | Suspender o reactivar una cuenta | Moderador | `/moderation/users/{username}/…` |
 | Cambiar el rol de una cuenta | Administrador | `POST /moderation/users/{username}/role` |
