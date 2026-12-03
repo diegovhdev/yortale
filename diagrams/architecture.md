@@ -62,6 +62,13 @@ venga de donde venga. Los dos recuadros «Servidor Go» son **el mismo binario**
 las plantillas y los estáticos solo producen lo que el navegador recibe, mientras que el router, los
 handlers, los servicios y los repositorios deciden qué hacer y con qué datos.
 
+Mermaid no deja que un recuadro cruce el borde de otro, así que la misma vista está también dibujada a
+mano en [`architecture-overview.svg`](architecture-overview.svg), con el servidor Go como un solo
+rectángulo atravesado por la línea entre frontend y backend. Ese SVG no se genera: si cambia este
+diagrama, hay que editar sus coordenadas a mano.
+
+![Arquitectura de YorTale: frontend y backend](architecture-overview.svg)
+
 - **Navegador.** Recibe HTML ya renderizado. htmx envía los formularios y sustituye solo el fragmento que
   cambia; Alpine.js da interactividad local (selector de géneros y tags, vista previa de portada y de
   foto de perfil, reordenar capítulos, cerrar el menú de la cuenta). Sin JavaScript, los mismos formularios hacen un POST normal y una redirección 303.
