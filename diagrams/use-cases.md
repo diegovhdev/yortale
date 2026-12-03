@@ -40,7 +40,14 @@ flowchart LR
     lector["«actor»<br/>Lector"]
 
     subgraph sistema["YorTale: lectura y cuenta"]
-        explorar(["Explorar y buscar historias<br/>(título, sinopsis y tags, desde la cabecera;<br/>géneros, tipo, advertencias y fechas<br/>con «Filtros»)"])
+        explorar(["Explorar historias"])
+        buscarTexto(["Buscar por texto<br/>(título, sinopsis y tags)"])
+        filtrarGeneros(["Filtrar por géneros"])
+        filtrarTipo(["Filtrar por tipo"])
+        filtrarTags(["Incluir o excluir tags"])
+        excluirAdvertencias(["Ocultar advertencias<br/>de contenido"])
+        filtrarFechas(["Filtrar por fecha de<br/>publicación o actualización"])
+        ordenar(["Ordenar los resultados"])
         novedades(["Ver las novedades<br/>(columna lateral)"])
         verHistoria(["Ver una historia"])
         leer(["Leer un capítulo"])
@@ -76,6 +83,13 @@ flowchart LR
     lector --- comentar & editarComentario & guardar & biblioteca & seguir & reportar
     lector --- favorita & verFavoritas & historial
 
+    buscarTexto -.->|"«extend»"| explorar
+    filtrarGeneros -.->|"«extend»"| explorar
+    filtrarTipo -.->|"«extend»"| explorar
+    filtrarTags -.->|"«extend»"| explorar
+    excluirAdvertencias -.->|"«extend»"| explorar
+    filtrarFechas -.->|"«extend»"| explorar
+    ordenar -.->|"«extend»"| explorar
     leer -.->|"«include»"| verComentarios
     leer -.->|"«include» si hay sesión"| progreso
     responder -.->|"«extend»"| comentar
@@ -170,7 +184,10 @@ flowchart LR
 
 | Caso de uso | Actor | Ruta |
 |---|---|---|
-| Explorar y buscar historias (también desde el buscador de la cabecera) | Visitante | `GET /stories?q=…`, `&filters=1` abre los filtros |
+| Explorar historias | Visitante | `GET /stories` |
+| Buscar por texto (también desde el buscador de la cabecera) | Visitante | `GET /stories?q=…`, `&filters=1` abre los filtros |
+| Filtrar por géneros, tipo, tags, advertencias o fechas | Visitante | `?genre=…`, `?kind=…`, `?tags=…&exclude_tags=…`, `?exclude=…`, `?published=…&updated=…` |
+| Ordenar los resultados | Visitante | `?sort=…` |
 | Ver las novedades (ventana Explorar de la columna lateral) | Visitante | casi todas las páginas |
 | Ver una historia | Visitante | `GET /stories/{id}/{slug}` |
 | Leer un capítulo (y ver sus comentarios) | Visitante | `GET /stories/{id}/{slug}/chapters/{id}` |
