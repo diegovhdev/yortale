@@ -2578,6 +2578,12 @@ a.follow-button:hover {
   background: var(--color-umber-700);
 }
 
+/* hx-disable lo desactiva mientras se guarda, pero el cambio ya se ve (actualización optimista
+   en follow-button.js): no se atenúa como los demás botones desactivados. */
+.follow-button:disabled {
+  opacity: 1;
+}
+
 .follower-count {
   color: var(--color-text-muted);
   font-size: 0.925rem;

@@ -40,7 +40,8 @@ func (b Box) LoginURL() string {
 	return "/login?next=" + url.QueryEscape(auth.ProfileURL(b.Username))
 }
 
-// FollowersLabel es «1 seguidor» o «N seguidores».
+// FollowersLabel es «1 seguidor» o «N seguidores». Debe coincidir con countLabel de
+// web/static/js/follow-button.js.
 func (b Box) FollowersLabel() string {
 	if b.Followers == 1 {
 		return "1 seguidor"
@@ -48,7 +49,8 @@ func (b Box) FollowersLabel() string {
 	return strconv.FormatInt(b.Followers, 10) + " seguidores"
 }
 
-// buttonLabel y buttonTitle son el texto del botón y su descripción.
+// buttonLabel y buttonTitle son el texto del botón y su descripción. Deben coincidir con label y
+// title de web/static/js/follow-button.js, que los cambia al pulsar.
 func (b Box) buttonLabel() string {
 	if b.Following {
 		return "Siguiendo"
