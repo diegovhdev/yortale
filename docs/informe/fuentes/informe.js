@@ -184,10 +184,10 @@ const portada = [
   centro([new TextRun({ text: titulo, bold: true })]),
   new Paragraph({ children: [] }),
   centro(runs(integrantes)),
-  centro(runs("[[Programa académico]], Universidad del Valle, [[Sede]]")),
-  centro(runs("[[Código y nombre de la asignatura]]")),
+  centro(runs("Tecnología en Desarrollo de Software, Universidad del Valle, [[Sede]]")),
+  centro(runs("Desarrollo de Software 2")),
   centro(runs("Profesor: Cristhian Johan Rodriguez Cardona")),
-  centro(runs("[[Fecha de entrega]]")),
+  centro(runs("7 de diciembre de 2026")),
 ];
 
 const indice = [
@@ -302,7 +302,7 @@ const arquitectura2 = [
   ]),
 ];
 
-// Historias de usuario del tablero de Trello (estado del 3 de diciembre de 2026).
+// Historias de usuario del tablero de Trello (estado del 4 de diciembre de 2026).
 const hu = [
   ["HU1", "Como visitante, quiero registrar un usuario para poder interactuar con las historias.", "Hecha"],
   ["HU2", "Como usuario, quiero iniciar sesión para poder interactuar con las historias.", "Hecha"],
@@ -310,20 +310,17 @@ const hu = [
   ["HU4", "Como usuario, quiero que haya un sistema de advertencias de contenido para poder evitar historias cuyo contenido me pueda disgustar.", "Hecha"],
   ["HU5", "Como usuario escritor, quiero crear mis historias para compartirlas una vez que estén listas.", "Hecha"],
   ["HU6", "Como usuario escritor, quiero subir un capítulo a una de mis historias para agregar y actualizar mi contenido.", "Hecha"],
-  ["HU7", "Como usuario, quiero seguir a un escritor para que me lleguen notificaciones de las actualizaciones de sus historias.", "Sprint Backlog"],
+  ["HU7", "Como usuario, quiero seguir a un escritor para que me lleguen notificaciones de las actualizaciones de sus historias.", "Hecha"],
   ["HU8", "Como usuario lector, quiero leer historias para entretenerme.", "Hecha"],
   ["HU9", "Como usuario lector, quiero guardar una historia en mi biblioteca para poder leerla más tarde y retomarla donde la dejé.", "Hecha"],
   ["HU10", "Como usuario, quiero comentar en un capítulo para decir lo que opino de él.", "Hecha"],
-  ["HU11", "Como usuario lector, quiero darle «me gusta» a un capítulo para hacerle saber al autor que algo me gustó.", "Sprint Backlog"],
-  ["HU12", "Como usuario escritor, quiero poder editar capítulos de mis historias para mejorar la escritura.", "Hecha"],
-  ["HU13", "Como usuario escritor, quiero tener un borrador de la historia para tenerla lista cuando la quiera publicar.", "Hecha"],
-  ["HU14", "Como usuario lector, quiero que haya un sistema de etiquetas para poder buscar historias con contenidos que me gustan.", "Hecha"],
-  ["HU15", "Como usuario lector, quiero comentar capítulos para hacerle saber al autor qué pienso de ellos.", "Hecha"],
-  ["HU16", "Como usuario lector, quiero ver qué historias que sigo tienen capítulos nuevos para saber qué leer sin revisar cada historia.", "Hecha"],
-  ["HU21", "Como usuario, quiero reportar un comentario que incumpla las normas para que el equipo de moderación lo revise.", "Product Backlog"],
-  ["HU22", "Como moderador, quiero quitar la portada de una historia para retirar una imagen inapropiada sin ocultar toda la historia.", "Product Backlog"],
-  ["HU24", "Como usuario lector, quiero que la búsqueda encuentre historias aunque escriba sin tildes.", "Product Backlog"],
-  ["HU26", "Como usuario escritor, quiero dar formato al texto de mis capítulos (negrita, cursiva, separadores).", "Product Backlog"],
+  ["HU11", "Como usuario escritor, quiero poder editar capítulos de mis historias para mejorar la escritura.", "Hecha"],
+  ["HU12", "Como usuario escritor, quiero tener un borrador de la historia para tenerla lista cuando la quiera publicar.", "Hecha"],
+  ["HU13", "Como usuario lector, quiero que haya un sistema de etiquetas para poder buscar historias con contenidos que me gustan.", "Hecha"],
+  ["HU14", "Como usuario lector, quiero comentar capítulos para hacerle saber al autor qué pienso de ellos.", "Hecha"],
+  ["HU15", "Como usuario lector, quiero ver qué historias que sigo tienen capítulos nuevos para saber qué leer sin revisar cada historia.", "Hecha"],
+  ["HU16", "Como usuario, quiero reportar un comentario que incumpla las normas para que el equipo de moderación lo revise.", "Product Backlog"],
+  ["HU17", "Como moderador, quiero quitar la portada de una historia para retirar una imagen inapropiada sin ocultar toda la historia.", "Product Backlog"],
 ];
 
 const rf = [
@@ -333,14 +330,14 @@ const rf = [
   ["RF-04", "Cambiar el nombre de usuario y la contraseña (pidiendo la actual y cerrando las demás sesiones).", "—"],
   ["RF-05", "Crear, editar y borrar historias con título, sinopsis, tipo (original o fanfic), idioma, clasificación por edad, estado y portada opcional.", "HU5"],
   ["RF-06", "Asignar a cada historia hasta 3 géneros, en el orden que elija el autor.", "HU3"],
-  ["RF-07", "Asignar hasta 20 etiquetas ordenables y ver las historias de una etiqueta.", "HU14"],
+  ["RF-07", "Asignar hasta 20 etiquetas ordenables y ver las historias de una etiqueta.", "HU13"],
   ["RF-08", "Exigir al menos una advertencia de contenido por historia («ninguna», «el autor prefiere no advertir» o advertencias concretas).", "HU4"],
-  ["RF-09", "Guardar historias como borrador; la historia se publica al publicar su primer capítulo, que necesita al menos 100 palabras, y la sinopsis al menos 20.", "HU13"],
-  ["RF-10", "Escribir, editar, publicar, devolver a borrador, reordenar y borrar capítulos.", "HU6, HU12"],
-  ["RF-11", "Explorar historias con búsqueda por texto, filtros por géneros, tipo, etiquetas incluidas o excluidas, advertencias y fechas, y varios órdenes.", "HU3, HU4, HU14"],
+  ["RF-09", "Guardar historias como borrador; la historia se publica al publicar su primer capítulo, que necesita al menos 100 palabras, y la sinopsis al menos 20.", "HU12"],
+  ["RF-10", "Escribir, editar, publicar, devolver a borrador, reordenar y borrar capítulos.", "HU6, HU11"],
+  ["RF-11", "Explorar historias con búsqueda por texto, filtros por géneros, tipo, etiquetas incluidas o excluidas, advertencias y fechas, y varios órdenes.", "HU3, HU4, HU13"],
   ["RF-12", "Leer historias y capítulos publicados sin necesidad de cuenta.", "HU8"],
-  ["RF-13", "Comentar capítulos, responder a un comentario, y editar o borrar los propios comentarios.", "HU10, HU15"],
-  ["RF-14", "Seguir historias en una biblioteca que muestra los capítulos sin leer y los nuevos, y retomar la lectura desde la columna lateral.", "HU9, HU16"],
+  ["RF-13", "Comentar capítulos, responder a un comentario, y editar o borrar los propios comentarios.", "HU10, HU14"],
+  ["RF-14", "Seguir historias en una biblioteca que muestra los capítulos sin leer y los nuevos, y retomar la lectura desde la columna lateral.", "HU9, HU15"],
   ["RF-15", "Marcar historias como favoritas y decidir si las favoritas se muestran en el perfil.", "—"],
   ["RF-16", "Ver las historias leídas recientemente que no se siguen.", "—"],
   ["RF-17", "Ver el perfil público de un autor con sus historias publicadas, su número de seguidores y, si son públicas, sus favoritas.", "—"],
@@ -403,7 +400,7 @@ const requerimientos = [
   H2("Historias de usuario"),
   P("Los requerimientos partieron de las historias de usuario del tablero de Trello, escritas con el formato «como… quiero… para…» y repartidas entre el Product Backlog, el Sprint Backlog y la lista de terminadas (Tabla 3)."),
   ...tabla("Historias de usuario del proyecto", [["ID", 900], ["Historia de usuario", 6660], ["Estado", 1800]], hu, {
-    nota: "Estado en el tablero «YorTale - Desarrollo» el 3 de diciembre de 2026. Las historias que no aparecen (HU17 a HU20, HU23 y HU25) no están en el tablero.",
+    nota: "Estado en el tablero «YorTale - Desarrollo» el 4 de diciembre de 2026.",
   }),
   H2("Requerimientos funcionales"),
   ...tabla("Requerimientos funcionales", [["ID", 1000], ["Requerimiento", 6760], ["Historia", 1600]], rf, {
@@ -570,11 +567,11 @@ const mrTablas = [
 const evidencias = [
   H1("Evidencias del desarrollo"),
   H2("Tablero de Trello"),
-  P(["El trabajo se organizó en el tablero público ", enlace("«YorTale - Desarrollo»", URL_TRELLO), ", con tres listas: Product Backlog (historias pendientes), Sprint Backlog (las elegidas para la iteración en curso) y Done (las terminadas). Cada tarjeta es una historia de usuario con una lista de comprobación de sus tareas. El 3 de diciembre de 2026 había 14 historias terminadas, 2 en el Sprint Backlog y 4 en el Product Backlog (Figura 18)."]),
-  ...figura("Tablero del proyecto en Trello", "trello.png", { maxH: 420, nota: "Captura del 3 de diciembre de 2026." }),
+  P(["El trabajo se organizó en el tablero público ", enlace("«YorTale - Desarrollo»", URL_TRELLO), ", con tres listas: Product Backlog (historias pendientes), Sprint Backlog (las elegidas para la iteración en curso) y Done (las terminadas). Cada tarjeta es una historia de usuario con una lista de comprobación de sus tareas. El 4 de diciembre de 2026 había 15 historias terminadas y 2 en el Product Backlog, con el Sprint Backlog vacío (Figura 18)."]),
+  ...figura("Tablero del proyecto en Trello", "trello.png", { maxH: 560, nota: "Captura del 4 de diciembre de 2026." }),
   H2("Repositorio en GitHub"),
-  P(["El código fuente está en el repositorio público ", enlace(URL_REPO, URL_REPO), " (Figura 19). Entre el 29 de septiembre y el 3 de diciembre de 2026 se registraron 42 commits, escritos con la convención `tipo: descripción` (`feat`, `docs`, `chore`…) para que el historial se lea como una lista de cambios (Figura 20). El proyecto tiene 84 archivos Go escritos a mano (unas 13 600 líneas, sin contar el código generado por templ), 25 plantillas templ y 24 archivos de pruebas; las pruebas unitarias se ejecutan con `go test ./...` y las de integración prueban los flujos completos contra un esquema temporal de PostgreSQL."]),
-  ...figura("Repositorio del proyecto en GitHub", "github.png", { maxH: 460, nota: "Captura del 3 de diciembre de 2026." }),
+  P(["El código fuente está en el repositorio público ", enlace(URL_REPO, URL_REPO), " (Figura 19). Entre el 29 de septiembre y el 4 de diciembre de 2026 se registraron 46 commits, escritos con la convención `tipo: descripción` (`feat`, `docs`, `chore`…) para que el historial se lea como una lista de cambios (Figura 20). El proyecto tiene 96 archivos Go escritos a mano (unas 14 800 líneas, sin contar el código generado por templ), 27 plantillas templ y 26 archivos de pruebas; las pruebas unitarias se ejecutan con `go test ./...` y las de integración prueban los flujos completos contra un esquema temporal de PostgreSQL."]),
+  ...figura("Repositorio del proyecto en GitHub", "github.png", { maxH: 460, nota: "Captura del 4 de diciembre de 2026." }),
   ...figura("Historial de commits en GitHub", "github-commits.png", { maxH: 560, nota: "Commits más recientes de la rama main." }),
   H2("Prototipo en Figma"),
   P(["El prototipo está en ", enlace("Figma", URL_FIGMA), "; la sección Prototipado explica cómo se pasó de él al diseño final."]),
