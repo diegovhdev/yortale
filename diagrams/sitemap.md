@@ -25,6 +25,7 @@ flowchart TD
         login["Iniciar sesión<br/>/login"]
         settings["Configuración: perfil y foto<br/>/settings/profile"]
         settingsAccount["Configuración: cuenta<br/>(usuario y contraseña)<br/>/settings/account"]
+        notifications["Notificaciones<br/>/notifications"]
     end
 
     subgraph lectura["Lectura"]
@@ -87,6 +88,10 @@ flowchart TD
     home --> settings
     home --> queue
     settings <--> settingsAccount
+    home -->|"menú de la cuenta"| notifications
+    notifications -->|"comentario"| chapter
+    notifications -->|"historia nueva"| story
+    notifications -->|"quien la provocó"| author
     settings --> author
     author --> settings
     home -. pie de página .-> terms
@@ -147,7 +152,7 @@ flowchart TD
     classDef admin fill:#ece4f7,stroke:#6c4fa3,color:#2a1d45
 
     class home,register,login,explore,story,chapter,tag,author,terms,privacy,publicFavorites publico
-    class settings,settingsAccount,library,favorites,history,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
+    class settings,settingsAccount,notifications,library,favorites,history,myStories,newStory,report,reportSent,commentEdit,commentDelete sesion
     class editStory,deleteStory,newChapter,editChapter,deleteChapter autor
     class queue,modLog,modStory,modUser moderacion
     class genres,editGenre,languages,editLanguage admin
@@ -157,8 +162,10 @@ Notas:
 
 - La cabecera de todas las páginas enlaza a Inicio (el logo) y Escribir (`/stories/new`), y el pie a
   Términos y Privacidad. A la derecha de la cabecera, los visitantes ven Iniciar sesión y Crear cuenta;
-  con sesión, la pestaña de la cuenta abre un menú con su perfil público, Mi biblioteca, Mis historias,
-  Configuración, el panel de moderación (solo moderación) y Cerrar sesión. No se dibujan esas flechas desde cada página
+  con sesión, la pestaña de la cuenta abre un menú con su perfil público, Notificaciones, Mi biblioteca,
+  Mis historias, Configuración, el panel de moderación (solo moderación) y Cerrar sesión. Si hay
+  notificaciones sin leer, su número sale sobre la foto de la pestaña y, con el menú abierto, junto a
+  Notificaciones. No se dibujan esas flechas desde cada página
   para que el diagrama se lea.
 - La columna lateral (plegable bajo la cabecera en pantallas estrechas) tiene dos ventanas, y cada una
   entera lleva a su página: **Biblioteca** (`/library`), con la historia de la biblioteca abierta más
@@ -187,7 +194,7 @@ Notas:
   mientras está a la vista y, si hay comentarios nuevos de otros lectores, muestra el aviso «Hay N comentarios
   nuevos · Mostrar», que trae la página al día sin recargar el capítulo. Sin JS redirige a los comentarios.
 - Con htmx, Explorar (buscar, filtrar y paginar), la paginación de un tag, las pestañas de la biblioteca y su
-  paginación, y la de los comentarios cambian solo su bloque y ponen la URL en el historial: son las mismas
+  paginación, la de las notificaciones y la de los comentarios cambian solo su bloque y ponen la URL en el historial: son las mismas
   páginas, a las que sin JS se llega navegando.
 - Añadir una historia a la biblioteca o quitarla (`POST /stories/{id}/library` y `…/library/remove`) se
   hace desde la historia, desde el final de cada capítulo y, para quitarla, desde la propia biblioteca.

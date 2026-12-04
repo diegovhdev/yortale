@@ -92,7 +92,7 @@ flowchart TB
     staticH["web.StaticHandler<br/>archivos embebidos"]
     csrf["http.CrossOriginProtection<br/>rechaza POST de otros sitios"]
     load["auth.LoadUser<br/>cookie yortale_session → *auth.User en el contexto"]
-    side["home.Sidebar<br/>guarda en el contexto cómo cargar la columna lateral"]
+    side["home.Sidebar y notifications.Unread<br/>guardan en el contexto cómo cargar la columna lateral<br/>y contar las notificaciones sin leer"]
     mux["ServeMux<br/>rutas de routes.go"]
     guard["auth.RequireUser / RequireRole<br/>(solo en rutas protegidas)"]
     handler["Handler de la feature<br/>lee el formulario, elige página o fragmento"]
@@ -128,6 +128,7 @@ flowchart TB
         legal["legal<br/>términos y privacidad"]
         library["library<br/>biblioteca del lector"]
         follows["follows<br/>seguir a autores"]
+        notifications["notifications<br/>notificaciones"]
         comments["comments<br/>comentarios"]
         moderation["moderation<br/>reportes y moderación"]
         stories["stories<br/>historias, capítulos, tags,<br/>géneros, idiomas, perfiles"]
@@ -140,7 +141,7 @@ flowchart TB
     end
 
     main --> server
-    server --> home & legal & library & follows & comments & moderation & stories & auth
+    server --> home & legal & library & follows & notifications & comments & moderation & stories & auth
 
     home --> library & stories & auth
     library --> stories & auth
@@ -148,11 +149,13 @@ flowchart TB
     moderation --> stories & auth
     legal --> auth
     follows --> auth
+    notifications --> auth
     stories --> auth
 
     comments -. "implementa stories.CommentSection" .-> stories
     library -. "implementa stories.LibraryHooks" .-> stories
     follows -. "implementa stories.FollowHooks" .-> stories
+    notifications -. "implementa los Notifier de<br/>stories, comments y follows" .-> stories & comments & follows
     auth -. "*auth.Service implementa<br/>el authorStore de stories" .-> stories
 
     feat --> platform & web
@@ -165,7 +168,13 @@ flowchart TB
   el botón de biblioteca bajo cada capítulo, pero no puede importar `comments` ni `library` (que ya lo
   importan a él): declara una interfaz pequeña y `main.go`/`routes.go` le pasan la implementación. Lo
   mismo con `follows`: no importa `stories`, pero el perfil público lo sirve `stories`, así que este
-  pide el bloque de seguidores a través de `stories.FollowHooks` en lugar de importar `follows`. Del mismo
+  pide el bloque de seguidores a través de `stories.FollowHooks` en lugar de importar `follows`.
+- `notifications` no importa a quienes crean las notificaciones, ni ellos a él: `stories`, `comments` y
+  `follows` declaran cada uno una interfaz `Notifier` con lo que avisan (publicar una historia, comentar,
+  seguir) y `main.go` les pasa `*notifications.Service`. Las consultas de `notifications` leen las tablas
+  de historias, capítulos, comentarios y usuarios para dibujar cada aviso. El número sin leer de la
+  cabecera llega al `Layout` como la columna lateral: el middleware `notifications.Handler.Unread` guarda
+  en el contexto una función que lo cuenta, y el `Layout` la llama a la vez que carga la columna. Del mismo
   modo, `stories` busca autores a través de una interfaz que cumple `*auth.Service`.
 - `web/components` no puede importar `auth` (es `auth` quien lo importa), así que el `Layout` no conoce
   `auth.User`: `auth.LoadUser` guarda además en el contexto un `components.Viewer` (nombre, foto, si es del

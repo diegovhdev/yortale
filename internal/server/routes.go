@@ -11,6 +11,7 @@ import (
 	"github.com/diegovhdev/yortale/internal/legal"
 	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/moderation"
+	"github.com/diegovhdev/yortale/internal/notifications"
 	"github.com/diegovhdev/yortale/internal/platform/middleware"
 	"github.com/diegovhdev/yortale/internal/stories"
 	"github.com/diegovhdev/yortale/web"
@@ -22,6 +23,7 @@ type Deps struct {
 	Comments      *comments.Service
 	Library       *library.Service
 	Follows       *follows.Service
+	Notifications *notifications.Service
 	Moderation    *moderation.Service
 	SecureCookies bool
 }
@@ -35,6 +37,7 @@ func NewRouter(d Deps) http.Handler {
 	storyHandler := stories.NewHandler(d.Stories, commentHandler, libraryHandler, followHandler)
 	homeHandler := home.NewHandler(d.Stories, d.Library)
 	modHandler := moderation.NewHandler(d.Moderation)
+	notifHandler := notifications.NewHandler(d.Notifications)
 
 	// member envuelve las rutas que exigen sesión iniciada; staff, las del equipo de moderación,
 	// y admin, las que solo pueden usar los administradores. El servicio de moderación vuelve
@@ -86,6 +89,10 @@ func NewRouter(d Deps) http.Handler {
 	// quitar van bajo la historia; no hay GET en esas rutas, así que no compiten con
 	// /stories/{id}/{slug}. «remove» y no «delete», porque los formularios que acaban en
 	// /delete se pintan como acción destructiva.
+	// Notificaciones: abrir la página las marca como leídas. Las crean otras features (ver
+	// notifications.Service); el número sin leer de la cabecera lo prepara notifHandler.Unread.
+	mux.Handle("GET /notifications", member(notifHandler.Show))
+
 	mux.Handle("GET /library", member(libraryHandler.Show))
 	mux.Handle("GET /library/favorites", member(libraryHandler.ShowFavorites))
 	mux.Handle("POST /library/favorites/visibility", member(libraryHandler.SetFavoritesVisibility))
@@ -162,8 +169,9 @@ func NewRouter(d Deps) http.Handler {
 	}))
 
 	// El orden importa: Logger envuelve todo, luego la protección CSRF, luego la sesión y luego
-	// la columna lateral, que necesita saber quién es el usuario.
+	// la columna lateral y el número de notificaciones, que necesitan saber quién es el usuario.
 	var app http.Handler = mux
+	app = notifHandler.Unread(app)
 	app = homeHandler.Sidebar(app)
 	app = auth.LoadUser(d.Auth, d.SecureCookies)(app)
 	app = csrf.Handler(app)

@@ -8,8 +8,8 @@ import (
 )
 
 type store interface {
-	Follow(ctx context.Context, followerID, followedID int64) error
-	Unfollow(ctx context.Context, followerID, followedID int64) error
+	Follow(ctx context.Context, followerID, followedID int64) (bool, error)
+	Unfollow(ctx context.Context, followerID, followedID int64) (bool, error)
 	Stats(ctx context.Context, followedID, viewerID int64) (followers int64, following bool, err error)
 }
 
@@ -18,14 +18,26 @@ type userFinder interface {
 	UserByUsername(ctx context.Context, username string) (auth.User, error)
 }
 
+// Notifier avisa a un usuario de sus seguidores nuevos (y retira el aviso si dejan de seguirle
+// antes de que lo lea). Lo cumple *notifications.Service; no devuelve error porque un aviso
+// fallido no debe impedir seguir.
+type Notifier interface {
+	Followed(ctx context.Context, followerID, followedID int64)
+	Unfollowed(ctx context.Context, followerID, followedID int64)
+}
+
 type Service struct {
-	store store
-	users userFinder
+	store    store
+	users    userFinder
+	notifier Notifier // nil: no se avisa a nadie (en las pruebas)
 }
 
 func NewService(store store, users userFinder) *Service {
 	return &Service{store: store, users: users}
 }
+
+// SetNotifier hace que el servicio avise de cada seguidor nuevo a través de n.
+func (s *Service) SetNotifier(n Notifier) { s.notifier = n }
 
 // ProfileBox es el bloque de seguidores del perfil de owner tal como lo ve viewer (nil si es un
 // visitante).
@@ -60,13 +72,21 @@ func (s *Service) SetFollow(ctx context.Context, viewer *auth.User, username str
 		}
 		return b, ErrSelfFollow
 	}
+	var changed bool
 	if on {
-		err = s.store.Follow(ctx, viewer.ID, target.ID)
+		changed, err = s.store.Follow(ctx, viewer.ID, target.ID)
 	} else {
-		err = s.store.Unfollow(ctx, viewer.ID, target.ID)
+		changed, err = s.store.Unfollow(ctx, viewer.ID, target.ID)
 	}
 	if err != nil {
 		return Box{Username: target.Username, Following: !on, Followers: -1}, err
+	}
+	if changed && s.notifier != nil {
+		if on {
+			s.notifier.Followed(ctx, viewer.ID, target.ID)
+		} else {
+			s.notifier.Unfollowed(ctx, viewer.ID, target.ID)
+		}
 	}
 	return s.ProfileBox(ctx, viewer, target)
 }

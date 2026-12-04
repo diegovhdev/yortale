@@ -31,14 +31,25 @@ type chapterFinder interface {
 	VisibleChapter(ctx context.Context, viewer *auth.User, chapterID int64) (stories.Story, stories.Chapter, error)
 }
 
+// Notifier avisa de los comentarios nuevos (respuestas y comentarios en capítulos ajenos). Lo
+// cumple *notifications.Service; no devuelve error porque un aviso fallido no debe impedir
+// comentar.
+type Notifier interface {
+	CommentPosted(ctx context.Context, commentID int64)
+}
+
 type Service struct {
 	store    store
 	chapters chapterFinder
+	notifier Notifier // nil: no se avisa a nadie (en las pruebas)
 }
 
 func NewService(store store, chapters chapterFinder) *Service {
 	return &Service{store: store, chapters: chapters}
 }
+
+// SetNotifier hace que el servicio avise de cada comentario nuevo a través de n.
+func (s *Service) SetNotifier(n Notifier) { s.notifier = n }
 
 // ---------- Permisos ----------
 
@@ -281,6 +292,9 @@ func (s *Service) Create(ctx context.Context, viewer *auth.User, chapterID int64
 		p.ParentID = &parent.ID
 	}
 	c, err := s.store.Create(ctx, p)
+	if err == nil && s.notifier != nil {
+		s.notifier.CommentPosted(ctx, c.ID)
+	}
 	return scope, c, err
 }
 

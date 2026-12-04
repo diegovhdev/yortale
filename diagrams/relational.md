@@ -29,7 +29,7 @@ Cómo leerlo:
 | Interacción | `story_ratings` | Planificada |
 | Biblioteca | `reading_progress` | En uso (registra las lecturas; da el progreso de la biblioteca) |
 | Biblioteca | `reading_lists`, `reading_list_items` | En uso (listas `library` y `favorites`; `custom`, planificadas) |
-| Notificaciones | `notifications` | Planificada |
+| Notificaciones | `notifications` | En uso (tipos `comment_reply`, `new_comment`, `new_follower` y `new_story`; `new_chapter` y `new_rating` no se usan) |
 | Moderación | `reports`, `moderation_actions` | En uso |
 
 ## Vista general

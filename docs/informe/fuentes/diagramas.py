@@ -262,14 +262,15 @@ def cu_cuenta():
 
 
 def cu_lector():
-    alto = 930
-    s = SVG(ANCHO_CU, alto, "Casos de uso: comentarios, biblioteca y seguimiento",
+    alto = 1015
+    s = SVG(ANCHO_CU, alto, "Casos de uso: comentarios, biblioteca, seguimiento y notificaciones",
             "El Lector comenta capítulos (responder extiende comentar), edita o borra sus comentarios, "
             "reporta contenido, guarda historias en su biblioteca, marca favoritas y ve su biblioteca, "
-            "sus favoritas y su historial, y sigue o deja de seguir a autores; la biblioteca, seguir "
-            "leyendo y el historial incluyen calcular los capítulos sin leer.")
-    sistema(s, alto, "YorTale: comentarios, biblioteca y seguimiento")
-    lec = actor(s, 62, 475, "Lector\n(con sesión)")
+            "sus favoritas y su historial, sigue o deja de seguir a autores y ve sus notificaciones; la "
+            "biblioteca, seguir leyendo y el historial incluyen calcular los capítulos sin leer, y ver "
+            "las notificaciones incluye marcarlas como leídas.")
+    sistema(s, alto, "YorTale: comentarios, biblioteca, seguimiento y notificaciones")
+    lec = actor(s, 62, 515, "Lector\n(con sesión)")
     cu = columna(s, lec, [("comentar", 85, "Comentar un capítulo"),
                           ("editarCom", 165, "Editar o borrar\nsu comentario"),
                           ("reportar", 255, "Reportar una historia\no un capítulo"),
@@ -279,13 +280,16 @@ def cu_lector():
                           ("biblioteca", 608, "Ver su biblioteca"),
                           ("seguir", 690, "Seguir leyendo desde\nla columna lateral"),
                           ("historial", 780, "Ver las leídas recientemente\nque no sigue"),
-                          ("seguirAutor", 868, "Seguir o dejar de seguir\na un autor")])
+                          ("seguirAutor", 868, "Seguir o dejar de seguir\na un autor"),
+                          ("notificaciones", 950, "Ver sus notificaciones")])
     cu.update(columna(s, None, [("responder", 85, "Responder a\nun comentario"),
-                                ("calcular", 690, "Calcular capítulos\nsin leer y nuevos")], x=COL_DER))
+                                ("calcular", 690, "Calcular capítulos\nsin leer y nuevos"),
+                                ("marcar", 950, "Marcarlas como leídas")], x=COL_DER))
     relacion(s, cu["responder"], cu["comentar"], "«extend»")
     relacion(s, cu["biblioteca"], cu["calcular"], "«include»", t=0.5, dy=-8)
     relacion(s, cu["seguir"], cu["calcular"], "«include»")
     relacion(s, cu["historial"], cu["calcular"], "«include»", t=0.5, dy=20)
+    relacion(s, cu["notificaciones"], cu["marcar"], "«include»")
     s.guardar("cu-4-comentarios-biblioteca.svg")
 
 

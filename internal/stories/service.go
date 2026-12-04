@@ -78,12 +78,21 @@ type authorStore interface {
 	UserByUsername(ctx context.Context, username string) (auth.User, error)
 }
 
+// Notifier avisa a los seguidores de un autor cuando publica una historia. Lo cumple
+// *notifications.Service, que solo avisa si la historia ya está publicada y visible, y como
+// mucho una vez por historia y seguidor, así que se puede llamar de más. No devuelve error porque
+// un aviso fallido no debe impedir publicar.
+type Notifier interface {
+	StoryPublished(ctx context.Context, storyID int64)
+}
+
 type Service struct {
 	stories   storyStore
 	chapters  chapterStore
 	languages languageStore
 	authors   authorStore
 	covers    CoverStore // nil si no hay servicio de imágenes configurado
+	notifier  Notifier   // nil: no se avisa a nadie (en las pruebas)
 
 	genreCache    cached[Genre]
 	languageCache cached[Language]
@@ -95,6 +104,18 @@ type Service struct {
 func NewService(stories storyStore, chapters chapterStore, languages languageStore, authors authorStore, covers CoverStore) *Service {
 	return &Service{stories: stories, chapters: chapters, languages: languages, authors: authors, covers: covers,
 		newestCache: cached[Story]{ttl: newestTTL}}
+}
+
+// SetNotifier hace que el servicio avise a los seguidores del autor al publicar una historia.
+func (s *Service) SetNotifier(n Notifier) { s.notifier = n }
+
+// notifyIfFirstPublished avisa a los seguidores del autor si before (la historia antes del
+// cambio) aún no se había publicado nunca y el cambio la publica. published dice si el cambio
+// puede haberla publicado (un capítulo publicado, o salir del borrador).
+func (s *Service) notifyIfFirstPublished(ctx context.Context, before Story, published bool) {
+	if published && before.PublishedAt == nil && s.notifier != nil {
+		s.notifier.StoryPublished(ctx, before.ID)
+	}
 }
 
 // CoversEnabled dice si se pueden subir portadas.
@@ -249,6 +270,7 @@ func (s *Service) Update(ctx context.Context, authorID, id int64, in StoryInput)
 		return Story{}, err
 	}
 	s.newestCache.reset()
+	s.notifyIfFirstPublished(ctx, current, p.Status != StatusDraft)
 	return story, nil
 }
 
@@ -760,6 +782,9 @@ func (s *Service) CreateChapter(ctx context.Context, authorID, storyID int64, in
 	}
 	downgradeIfBlocked(story, &p)
 	c, err := s.chapters.Create(ctx, story.ID, p)
+	if err == nil {
+		s.notifyIfFirstPublished(ctx, story, p.Publish)
+	}
 	return story, c, err
 }
 
@@ -808,6 +833,9 @@ func (s *Service) UpdateChapter(ctx context.Context, authorID, chapterID int64, 
 		return story, c, auth.ValidationErrors{"publish": "Solo el último capítulo publicado puede volver a " +
 			"borrador, para no dejar huecos en lo que ya leen los lectores."}
 	}
+	if err == nil {
+		s.notifyIfFirstPublished(ctx, story, p.Publish)
+	}
 	return story, updated, err
 }
 
@@ -828,6 +856,9 @@ func (s *Service) PublishChapter(ctx context.Context, authorID, chapterID int64)
 		return story, c, err
 	}
 	c, err = s.chapters.Update(ctx, chapterID, p)
+	if err == nil {
+		s.notifyIfFirstPublished(ctx, story, true)
+	}
 	return story, c, err
 }
 

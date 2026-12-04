@@ -231,7 +231,7 @@ const justificacion = [
   H1("Justificación"),
   P("YorTale busca fomentar la lectura y la escritura creando un espacio en el que ambas actividades se alimentan: quien lee descubre autores nuevos y les responde con comentarios y favoritos, y quien escribe encuentra lectores y una forma ordenada de publicar. El brief del proyecto lo plantea como una plataforma participativa, donde el usuario puede consumir contenido y, al mismo tiempo, crearlo."),
   P("Para el lector, la plataforma reúne en una sola búsqueda el texto (título, sinopsis y etiquetas), los géneros, el tipo de obra, las etiquetas que quiere incluir o excluir, las advertencias de contenido y las fechas de publicación. Las advertencias siguen el modelo de Archive of Our Own (Organization for Transformative Works, s.f.): el autor debe elegir al menos una, incluida la opción de no advertir, y el lector puede ocultar las historias que las tengan. La biblioteca personal calcula los capítulos sin leer y los nuevos de cada historia seguida, de modo que el lector sabe qué le queda por leer sin revisar cada historia."),
-  P("Para el escritor, cada historia empieza como borrador y solo se publica cuando tiene un capítulo publicado. Los capítulos publicados van siempre antes que los borradores, como en Royal Road (Royal Road, s.f.), de forma que el orden de publicación es también el orden de lectura. Los comentarios por capítulo, con respuestas, dan al autor una respuesta directa de sus lectores."),
+  P("Para el escritor, cada historia empieza como borrador y solo se publica cuando tiene un capítulo publicado. Los capítulos publicados van siempre antes que los borradores, como en Royal Road (Royal Road, s.f.), de forma que el orden de publicación es también el orden de lectura. Los comentarios por capítulo, con respuestas, dan al autor una respuesta directa de sus lectores, y las notificaciones le avisan de esos comentarios y de sus seguidores nuevos; a los lectores les avisan de las respuestas a sus comentarios y de las historias nuevas de los autores que siguen."),
   P("Desde el punto de vista técnico, el sistema renderiza el HTML en el servidor y usa htmx solo para mejorar la experiencia (htmx, s.f.): cada página y cada formulario funcionan sin JavaScript, lo que hace la plataforma ligera en conexiones lentas y en teléfonos modestos. La seguridad sigue prácticas reconocidas, como guardar las contraseñas con Argon2id (OWASP Foundation, s.f.) y protegerse de las peticiones entre sitios. Por último, el proyecto permite aplicar de forma integrada lo aprendido en ingeniería de software: levantamiento de requerimientos, casos de uso, diseño de la arquitectura y de la base de datos, prototipado, control de versiones y gestión ágil."),
 ];
 
@@ -264,6 +264,7 @@ const arquitectura2 = [
     ["`comments`", "Comentarios en los capítulos, con un nivel de respuestas."],
     ["`library`", "Biblioteca del lector: historias seguidas, favoritas, historial y progreso de lectura."],
     ["`follows`", "Seguir a autores desde su perfil y contar sus seguidores."],
+    ["`notifications`", "Notificaciones de respuestas, comentarios, seguidores e historias nuevas, que crean las demás funcionalidades; su página y el número sin leer de la cabecera."],
     ["`moderation`", "Reportes, cola de moderación, ocultar historias, suspender cuentas, roles y registro de acciones."],
     ["`home`", "Página de inicio y columna lateral (historia en curso y novedades)."],
     ["`legal`", "Términos de uso y política de privacidad."],
@@ -344,10 +345,11 @@ const rf = [
   ["RF-16", "Ver las historias leídas recientemente que no se siguen.", "—"],
   ["RF-17", "Ver el perfil público de un autor con sus historias publicadas, su número de seguidores y, si son públicas, sus favoritas.", "—"],
   ["RF-18", "Seguir o dejar de seguir a un autor desde su perfil (nunca a uno mismo).", "HU7"],
-  ["RF-19", "Reportar una historia o un capítulo publicados.", "—"],
-  ["RF-20", "Moderar: revisar la cola de reportes, ocultar o volver a mostrar historias, descartar reportes, suspender cuentas y consultar el registro de acciones.", "—"],
-  ["RF-21", "Administrar: cambiar el rol de las cuentas y gestionar los géneros y los idiomas disponibles.", "—"],
-  ["RF-22", "Consultar los términos de uso y la política de privacidad.", "—"],
+  ["RF-19", "Recibir notificaciones de las respuestas a los comentarios propios, de los comentarios en los capítulos propios, de los seguidores nuevos y de las historias nuevas de los autores seguidos, con el número sin leer en la cabecera.", "HU7"],
+  ["RF-20", "Reportar una historia o un capítulo publicados.", "—"],
+  ["RF-21", "Moderar: revisar la cola de reportes, ocultar o volver a mostrar historias, descartar reportes, suspender cuentas y consultar el registro de acciones.", "—"],
+  ["RF-22", "Administrar: cambiar el rol de las cuentas y gestionar los géneros y los idiomas disponibles.", "—"],
+  ["RF-23", "Consultar los términos de uso y la política de privacidad.", "—"],
 ];
 
 const rnf = [
@@ -379,16 +381,17 @@ const catalogo = [
   ["CU-14", "Ver la biblioteca, las favoritas y el historial", "Lector", "`/library`, `/library/favorites`, `/library/history`"],
   ["CU-15", "Marcar o desmarcar una favorita", "Lector", "`POST /stories/{id}/favorite`"],
   ["CU-16", "Seguir o dejar de seguir a un autor", "Lector", "`POST /users/{username}/follow`"],
-  ["CU-17", "Reportar una historia o un capítulo", "Lector", "`/reports/new`"],
-  ["CU-18", "Ver sus historias", "Autor", "`GET /my/stories`"],
-  ["CU-19", "Crear, editar o borrar una historia", "Autor", "`/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete`"],
-  ["CU-20", "Escribir, editar o borrar un capítulo", "Autor", "`/stories/{id}/chapters/new`, `/chapters/{id}/edit`"],
-  ["CU-21", "Publicar o reordenar capítulos", "Autor", "`POST /chapters/{id}/publish`, `POST /chapters/{id}/move`"],
-  ["CU-22", "Revisar la cola y el registro de moderación", "Moderador", "`GET /moderation`, `GET /moderation/log`"],
-  ["CU-23", "Ocultar una historia o descartar sus reportes", "Moderador", "`/moderation/stories/{id}`"],
-  ["CU-24", "Suspender o reactivar una cuenta", "Moderador", "`/moderation/users/{username}`"],
-  ["CU-25", "Cambiar el rol de una cuenta", "Administrador", "`POST /moderation/users/{username}/role`"],
-  ["CU-26", "Gestionar géneros e idiomas", "Administrador", "`/admin/genres`, `/admin/languages`"],
+  ["CU-17", "Ver sus notificaciones", "Lector", "`GET /notifications`"],
+  ["CU-18", "Reportar una historia o un capítulo", "Lector", "`/reports/new`"],
+  ["CU-19", "Ver sus historias", "Autor", "`GET /my/stories`"],
+  ["CU-20", "Crear, editar o borrar una historia", "Autor", "`/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete`"],
+  ["CU-21", "Escribir, editar o borrar un capítulo", "Autor", "`/stories/{id}/chapters/new`, `/chapters/{id}/edit`"],
+  ["CU-22", "Publicar o reordenar capítulos", "Autor", "`POST /chapters/{id}/publish`, `POST /chapters/{id}/move`"],
+  ["CU-23", "Revisar la cola y el registro de moderación", "Moderador", "`GET /moderation`, `GET /moderation/log`"],
+  ["CU-24", "Ocultar una historia o descartar sus reportes", "Moderador", "`/moderation/stories/{id}`"],
+  ["CU-25", "Suspender o reactivar una cuenta", "Moderador", "`/moderation/users/{username}`"],
+  ["CU-26", "Cambiar el rol de una cuenta", "Administrador", "`POST /moderation/users/{username}/role`"],
+  ["CU-27", "Gestionar géneros e idiomas", "Administrador", "`/admin/genres`, `/admin/languages`"],
 ];
 
 function especificacion(tituloCU, filas) {
@@ -413,7 +416,7 @@ const requerimientos = [
   ...tabla("Catálogo de casos de uso", [["ID", 900], ["Caso de uso", 3700], ["Actor", 1500], ["Ruta", 3260]], catalogo),
   H2("Especificación de casos de uso principales"),
   P("Las Tablas 7 a 9 detallan tres casos de uso representativos: uno del autor, uno del lector y uno de la moderación."),
-  ...especificacion("Especificación del caso de uso CU-21: Publicar un capítulo", [
+  ...especificacion("Especificación del caso de uso CU-22: Publicar un capítulo", [
     ["Actor", "Autor."],
     ["Precondiciones", "El autor inició sesión y el capítulo pertenece a una de sus historias."],
     ["Flujo principal", "1. El autor marca «Publicar» al escribir o editar el capítulo, o pulsa el botón de publicar en la lista de capítulos.\n2. El sistema comprueba que el capítulo tenga al menos 100 palabras y que la sinopsis de la historia tenga al menos 20.\n3. El sistema coloca el capítulo justo después del último capítulo publicado.\n4. Si es el primer capítulo publicado, la historia deja de ser borrador y pasa a «en curso».\n5. El sistema actualiza la fecha del último capítulo de la historia y muestra la lista de capítulos."],
@@ -427,7 +430,7 @@ const requerimientos = [
     ["Flujos alternativos", "1a. La URL tiene un slug antiguo o incorrecto: el sistema redirige (301) a la URL correcta.\n1b. La historia es un borrador o está oculta y el lector no puede verla: el sistema responde 404."],
     ["Postcondiciones", "El progreso del lector queda guardado y su biblioteca muestra los capítulos que le faltan por leer."],
   ]),
-  ...especificacion("Especificación del caso de uso CU-23: Ocultar una historia", [
+  ...especificacion("Especificación del caso de uso CU-24: Ocultar una historia", [
     ["Actor", "Moderador (o administrador)."],
     ["Precondiciones", "El usuario tiene rol de moderador o administrador y la historia tiene reportes abiertos."],
     ["Flujo principal", "1. El moderador abre la cola de reportes, ordenada por la historia que más espera.\n2. Elige una historia y revisa sus reportes y su historial de acciones.\n3. Escribe un motivo y oculta la historia.\n4. En una misma transacción, el sistema marca la historia como oculta, cierra sus reportes abiertos como resueltos y registra la acción en `moderation_actions`."],
@@ -469,9 +472,9 @@ const casosDeUso = [
   ...figura("Casos de uso para leer y acceder", "cu-2-leer.svg", { maxH: 620 }),
   H2("Cuenta"),
   ...figura("Casos de uso de la cuenta", "cu-3-cuenta.svg", { maxH: 560, nota: "Cambiar la contraseña siempre pide la actual y cierra las sesiones de los demás dispositivos." }),
-  H2("Comentarios, biblioteca y seguimiento"),
-  P("La biblioteca, seguir leyendo y el historial incluyen el cálculo de los capítulos sin leer y nuevos, que se hace en la base de datos cada vez que se consultan (Figura 10)."),
-  ...figura("Casos de uso de comentarios, biblioteca y seguimiento", "cu-4-comentarios-biblioteca.svg", { maxH: 720 }),
+  H2("Comentarios, biblioteca, seguimiento y notificaciones"),
+  P("La biblioteca, seguir leyendo y el historial incluyen el cálculo de los capítulos sin leer y nuevos, que se hace en la base de datos cada vez que se consultan (Figura 10). Ver las notificaciones incluye marcarlas como leídas. Los capítulos nuevos de las historias seguidas no se notifican, porque ya los muestra la biblioteca."),
+  ...figura("Casos de uso de comentarios, biblioteca, seguimiento y notificaciones", "cu-4-comentarios-biblioteca.svg", { maxH: 720 }),
   H2("Escritura"),
   P("Elegir géneros, etiquetas, idioma y advertencias forma parte de crear y de editar una historia; la portada es opcional. Publicar un capítulo puede hacerse al escribirlo o editarlo, o con su propio botón, por eso es a la vez una extensión y un caso asociado al autor (Figura 11)."),
   ...figura("Casos de uso de escritura", "cu-5-escritura.svg", { maxH: 720 }),
@@ -513,7 +516,7 @@ const pk = [
   ["chapters", "id", "Simple", "En uso"], ["comments", "id", "Simple", "En uso"],
   ["story_ratings", "(user_id, story_id)", "Compuesta", "Planificada"], ["reading_lists", "id", "Simple", "En uso"],
   ["reading_list_items", "(list_id, story_id)", "Compuesta", "En uso"], ["reading_progress", "(user_id, story_id)", "Compuesta", "En uso"],
-  ["notifications", "id", "Simple", "Planificada"], ["reports", "id", "Simple", "En uso"], ["moderation_actions", "id", "Simple", "En uso"],
+  ["notifications", "id", "Simple", "En uso"], ["reports", "id", "Simple", "En uso"], ["moderation_actions", "id", "Simple", "En uso"],
 ];
 
 const fkFilas = [

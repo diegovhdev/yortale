@@ -207,6 +207,47 @@ body > header > a:hover {
   background: var(--color-surface-raised);
 }
 
+/* Notificaciones sin leer: un número en una pastilla del color de la marca. En la pestaña va
+   sobre la esquina del avatar y se oculta al abrir el menú, donde sale junto a «Notificaciones». */
+.unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-menu > summary {
+  position: relative;
+}
+
+.user-menu-badge {
+  position: absolute;
+  top: -0.3rem;
+  left: 2rem;
+  border: 2px solid var(--color-bg);
+  box-sizing: content-box;
+}
+
+.user-menu[open] .user-menu-badge {
+  display: none;
+}
+
+.user-menu-panel .user-menu-notifications {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .user-menu-name {
   max-width: 12rem;
   overflow: hidden;
@@ -381,6 +422,10 @@ body > header > a:hover {
 
   .user-menu .avatar-md {
     --avatar-size: 2rem;
+  }
+
+  .user-menu-badge {
+    left: 1.45rem;
   }
 
   .user-menu > summary::after {
@@ -2198,6 +2243,88 @@ a.comment-author:hover {
   color: var(--color-text-muted);
   font-weight: 600;
   font-size: 0.85rem;
+}
+
+/* Notificaciones: una lista de filas con la foto de quien la provocó; las nuevas, destacadas
+   con el color de la marca. */
+.notification-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.notification {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid transparent;
+}
+
+.notification + .notification {
+  border-top: 1px solid var(--color-border);
+}
+
+.notification.is-unread {
+  border-left-color: var(--color-brand-primary);
+  background: var(--color-surface-raised);
+}
+
+.notification-avatar {
+  flex: none;
+  line-height: 0;
+}
+
+.notification-body {
+  min-width: 0;
+}
+
+.notification-body p {
+  margin: 0;
+}
+
+.notification-actor {
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.notification-new {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: 0.1em;
+}
+
+.notification-excerpt {
+  display: block;
+  margin-top: 0.35rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.notification-excerpt:hover {
+  color: var(--color-text);
+}
+
+.notification-time {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--color-text-subtle);
+  font-size: 0.8rem;
 }
 
 /* Biblioteca del lector */

@@ -81,13 +81,15 @@ flowchart LR
         historial(["Ver las leídas recientemente<br/>que no sigue"])
         seguir(["Seguir leyendo<br/>desde la columna lateral"])
         seguirAutor(["Seguir o dejar de seguir<br/>a un autor"])
+        notificaciones(["Ver sus notificaciones"])
+        marcarLeidas(["Marcar las notificaciones<br/>como leídas"])
         reportar(["Reportar una historia<br/>o un capítulo"])
     end
 
     visitante --- explorar & novedades & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
     lector --- logout & editarPerfil & foto & cambiarUsername & cambiarPassword
     lector --- comentar & editarComentario & guardar & biblioteca & seguir & reportar
-    lector --- favorita & verFavoritas & historial & seguirAutor
+    lector --- favorita & verFavoritas & historial & seguirAutor & notificaciones
 
     buscarTexto -.->|"«extend»"| explorar
     filtrarGeneros -.->|"«extend»"| explorar
@@ -103,6 +105,7 @@ flowchart LR
     biblioteca -.->|"«include»"| calcularProgreso
     seguir -.->|"«include»"| calcularProgreso
     historial -.->|"«include»"| calcularProgreso
+    notificaciones -.->|"«include»"| marcarLeidas
     cambiarPassword -.->|"«include»"| verificarPassword
     cambiarPassword -.->|"«include»"| cerrarOtras
 ```
@@ -225,6 +228,7 @@ flowchart LR
 | Ver las favoritas públicas de alguien | Visitante | `GET /users/{username}/favorites` (y su perfil) |
 | Seguir leyendo (ventana Biblioteca de la columna lateral) | Lector | casi todas las páginas, salvo `/library` |
 | Seguir o dejar de seguir a un autor (no a sí mismo) | Lector | `POST /users/{username}/follow`, `…/follow/remove` |
+| Ver sus notificaciones (respuestas, comentarios en sus capítulos, seguidores, historias nuevas de quien sigue) | Lector | `GET /notifications` (y el número sin leer en la cabecera) |
 | Reportar una historia o un capítulo | Lector | `/reports/new` |
 | Ver sus historias | Autor | `GET /my/stories` |
 | Crear, editar o borrar una historia (con portada) | Autor | `/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete` |
@@ -238,6 +242,6 @@ flowchart LR
 | Gestionar géneros e idiomas | Administrador | `/admin/genres`, `/admin/languages` |
 
 **Planificados, sin construir:** valorar historias, comentar en la historia (no en un
-capítulo), recibir notificaciones (por ejemplo, de historias nuevas de los autores que se siguen), ver la
-lista de seguidores y de seguidos, y reportar comentarios. El esquema ya tiene sus tablas
+capítulo), ver la lista de seguidores y de seguidos, y reportar comentarios. Los capítulos nuevos de las
+historias seguidas no se notifican: los muestra la biblioteca. El esquema ya tiene sus tablas
 (ver [`relational.md`](relational.md)).

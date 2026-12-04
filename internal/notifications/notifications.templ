@@ -1,0 +1,109 @@
+package notifications
+
+import (
+	"time"
+
+	"github.com/diegovhdev/yortale/web/components"
+)
+
+// NotificationsPage es la página de las notificaciones: una sola lista, la más reciente arriba.
+// Las que no se habían leído salen destacadas (abrir la página las marca como leídas).
+templ NotificationsPage(v View) {
+	@components.Layout("Notificaciones") {
+		<h1>Notificaciones</h1>
+		<p class="hint">
+			Respuestas a tus comentarios, comentarios en tus capítulos, seguidores nuevos e historias
+			nuevas de los autores que sigues. Los capítulos nuevos de lo que sigues están en
+			<a href="/library">tu biblioteca</a>.
+		</p>
+		@NotificationList(v)
+	}
+}
+
+// NotificationList es la lista con su paginación. Con htmx, cambiar de página sustituye solo
+// este bloque (Handler.Show responde con él a las peticiones parciales).
+templ NotificationList(v View) {
+	<div id="notifications-list" class="swap-region">
+		if len(v.Notifications) == 0 && v.Page == 1 {
+			<p>
+				No tienes notificaciones. Te avisaremos aquí cuando alguien comente lo que escribes, te
+				responda o empiece a seguirte, y cuando un autor que sigues publique una historia.
+			</p>
+		} else if len(v.Notifications) == 0 {
+			<p>No hay más notificaciones. <a href="/notifications">Volver a la primera página</a>.</p>
+		} else {
+			<ul class="notification-list">
+				for _, n := range v.Notifications {
+					@item(n)
+				}
+			</ul>
+		}
+		@components.Pagination(components.PaginationProps{
+			Page:    v.Page,
+			HasNext: v.HasNext,
+			URL:     v.PageURL,
+			Target:  "#notifications-list",
+			Label:   "Páginas de notificaciones",
+		})
+	</div>
+}
+
+// item es una notificación: la foto de quien la provocó, qué hizo (con enlaces a lo que toca) y
+// cuándo. El texto del comentario, si lo hay, va debajo.
+templ item(n Notification) {
+	<li
+		class={ "notification", templ.KV("is-unread", n.Unread) }
+	>
+		if n.ActorURL() != "" {
+			<a href={ templ.URL(n.ActorURL()) } class="notification-avatar" tabindex="-1" aria-hidden="true">
+				@components.Avatar(n.Avatar())
+			</a>
+		} else {
+			<span class="notification-avatar" aria-hidden="true">
+				@components.Avatar(n.Avatar())
+			</span>
+		}
+		<div class="notification-body">
+			<p>
+				if n.Unread {
+					<span class="notification-new">Nueva<span class="sr-only">:</span></span>
+				}
+				@actor(n)
+				{ " " }
+				switch n.Type {
+					case TypeCommentReply:
+						respondió a <a href={ templ.URL(n.CommentURL()) }>tu comentario</a> en «{ n.ChapterTitle }» de
+						<a href={ templ.URL(n.StoryURL()) }>{ n.StoryTitle }</a>.
+					case TypeNewComment:
+						<a href={ templ.URL(n.CommentURL()) }>comentó</a> en «{ n.ChapterTitle }» de
+						<a href={ templ.URL(n.StoryURL()) }>{ n.StoryTitle }</a>.
+					case TypeNewFollower:
+						empezó a seguirte.
+					case TypeNewStory:
+						publicó una historia nueva: <a href={ templ.URL(n.StoryURL()) }>{ n.StoryTitle }</a>.
+				}
+			</p>
+			if n.CommentID != 0 {
+				<a href={ templ.URL(n.CommentURL()) } class="notification-excerpt">{ n.Excerpt() }</a>
+			}
+			// relativeTime (relative-time.js) la cambia por «hace 5 minutos»; sin JS se ve tal cual.
+			<time
+				class="notification-time"
+				datetime={ n.CreatedAt.UTC().Format(time.RFC3339) }
+				x-data="relativeTime"
+				x-effect="label && ($el.textContent = label)"
+				:title="title || null"
+				@relative-time-tick.window="update()"
+			>{ formatDateTime(n.CreatedAt) }</time>
+		</div>
+	</li>
+}
+
+// actor es el nombre de quien provocó la notificación, enlazado a su perfil si existe.
+templ actor(n Notification) {
+	if n.ActorURL() != "" {
+		<a href={ templ.URL(n.ActorURL()) } class="notification-actor">{ n.ActorName() }</a>
+	} else {
+		<span class="notification-actor">{ n.ActorName() }</span>
+	}
+}
