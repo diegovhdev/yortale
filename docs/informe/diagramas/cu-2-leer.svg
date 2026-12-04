@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="830" height="640" viewBox="0 0 830 640" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-labelledby="t d">
 <title id="t">Casos de uso: leer y acceder</title>
-<desc id="d">El Visitante ve una historia, lee capítulos (lo que incluye ver sus comentarios y, con sesión, registra el progreso), ve perfiles de autor y las favoritas públicas, consulta términos y privacidad, crea una cuenta e inicia sesión.</desc>
+<desc id="d">El Visitante ve una historia, lee capítulos (lo que incluye ver sus comentarios y, con sesión, registra el progreso), ve perfiles de autor con su número de seguidores y las favoritas públicas, consulta términos y privacidad, crea una cuenta e inicia sesión.</desc>
 <defs>
   <marker id="abierta" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
     <path d="M1 1 L11 6 L1 11" fill="none" stroke="#4a3f36" stroke-width="1.4"/>
@@ -32,8 +32,9 @@
 <text x="345.0" y="95.2" font-size="15" text-anchor="middle" fill="#2b231d">Ver una historia</text>
 <ellipse cx="345" cy="200" rx="125.0" ry="27.5" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
 <text x="345.0" y="205.2" font-size="15" text-anchor="middle" fill="#2b231d">Leer un capítulo</text>
-<ellipse cx="345" cy="340" rx="125.0" ry="27.5" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
-<text x="345.0" y="345.2" font-size="15" text-anchor="middle" fill="#2b231d">Ver el perfil de un autor</text>
+<ellipse cx="345" cy="340" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="345.0" y="336.1" font-size="15" text-anchor="middle" fill="#2b231d">Ver el perfil de un autor</text>
+<text x="345.0" y="354.4" font-size="15" text-anchor="middle" fill="#2b231d">(con sus seguidores)</text>
 <ellipse cx="345" cy="432" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
 <text x="345.0" y="428.1" font-size="15" text-anchor="middle" fill="#2b231d">Consultar términos</text>
 <text x="345.0" y="446.4" font-size="15" text-anchor="middle" fill="#2b231d">y privacidad</text>

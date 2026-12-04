@@ -127,6 +127,7 @@ flowchart TB
         home["home<br/>inicio y columna lateral"]
         legal["legal<br/>términos y privacidad"]
         library["library<br/>biblioteca del lector"]
+        follows["follows<br/>seguir a autores"]
         comments["comments<br/>comentarios"]
         moderation["moderation<br/>reportes y moderación"]
         stories["stories<br/>historias, capítulos, tags,<br/>géneros, idiomas, perfiles"]
@@ -139,17 +140,19 @@ flowchart TB
     end
 
     main --> server
-    server --> home & legal & library & comments & moderation & stories & auth
+    server --> home & legal & library & follows & comments & moderation & stories & auth
 
     home --> library & stories & auth
     library --> stories & auth
     comments --> stories & auth
     moderation --> stories & auth
     legal --> auth
+    follows --> auth
     stories --> auth
 
     comments -. "implementa stories.CommentSection" .-> stories
     library -. "implementa stories.LibraryHooks" .-> stories
+    follows -. "implementa stories.FollowHooks" .-> stories
     auth -. "*auth.Service implementa<br/>el authorStore de stories" .-> stories
 
     feat --> platform & web
@@ -160,7 +163,9 @@ flowchart TB
   `platform` no importa ninguna.
 - Las flechas punteadas son **inversiones de dependencia**. `stories` necesita dibujar los comentarios y
   el botón de biblioteca bajo cada capítulo, pero no puede importar `comments` ni `library` (que ya lo
-  importan a él): declara una interfaz pequeña y `main.go`/`routes.go` le pasan la implementación. Del mismo
+  importan a él): declara una interfaz pequeña y `main.go`/`routes.go` le pasan la implementación. Lo
+  mismo con `follows`: no importa `stories`, pero el perfil público lo sirve `stories`, así que este
+  pide el bloque de seguidores a través de `stories.FollowHooks` en lugar de importar `follows`. Del mismo
   modo, `stories` busca autores a través de una interfaz que cumple `*auth.Service`.
 - `web/components` no puede importar `auth` (es `auth` quien lo importa), así que el `Layout` no conoce
   `auth.User`: `auth.LoadUser` guarda además en el contexto un `components.Viewer` (nombre, foto, si es del

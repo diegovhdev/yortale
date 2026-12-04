@@ -55,7 +55,7 @@ flowchart LR
         verHistoria(["Ver una historia"])
         leer(["Leer un capítulo"])
         verTag(["Ver historias de un tag"])
-        verPerfil(["Ver perfil de un autor"])
+        verPerfil(["Ver perfil de un autor<br/>(con sus seguidores)"])
         verFavoritasAjenas(["Ver las favoritas públicas<br/>de un usuario"])
         verComentarios(["Ver comentarios"])
         legal(["Consultar términos y privacidad"])
@@ -80,13 +80,14 @@ flowchart LR
         verFavoritas(["Ver sus favoritas y elegir<br/>si salen en su perfil"])
         historial(["Ver las leídas recientemente<br/>que no sigue"])
         seguir(["Seguir leyendo<br/>desde la columna lateral"])
+        seguirAutor(["Seguir o dejar de seguir<br/>a un autor"])
         reportar(["Reportar una historia<br/>o un capítulo"])
     end
 
     visitante --- explorar & novedades & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
     lector --- logout & editarPerfil & foto & cambiarUsername & cambiarPassword
     lector --- comentar & editarComentario & guardar & biblioteca & seguir & reportar
-    lector --- favorita & verFavoritas & historial
+    lector --- favorita & verFavoritas & historial & seguirAutor
 
     buscarTexto -.->|"«extend»"| explorar
     filtrarGeneros -.->|"«extend»"| explorar
@@ -206,7 +207,7 @@ flowchart LR
 | Ver una historia | Visitante | `GET /stories/{id}/{slug}` |
 | Leer un capítulo (y ver sus comentarios) | Visitante | `GET /stories/{id}/{slug}/chapters/{id}` |
 | Ver historias de un tag | Visitante | `GET /tags/{slug}` |
-| Ver perfil de un autor | Visitante | `GET /users/{username}` |
+| Ver perfil de un autor (con su número de seguidores) | Visitante | `GET /users/{username}` |
 | Consultar términos y privacidad | Visitante | `GET /terms`, `GET /privacy` |
 | Crear una cuenta | Visitante | `/register` |
 | Iniciar y cerrar sesión | Visitante / Lector | `/login`, `POST /logout` |
@@ -223,6 +224,7 @@ flowchart LR
 | Ver las leídas recientemente que no sigue | Lector | `GET /library/history` |
 | Ver las favoritas públicas de alguien | Visitante | `GET /users/{username}/favorites` (y su perfil) |
 | Seguir leyendo (ventana Biblioteca de la columna lateral) | Lector | casi todas las páginas, salvo `/library` |
+| Seguir o dejar de seguir a un autor (no a sí mismo) | Lector | `POST /users/{username}/follow`, `…/follow/remove` |
 | Reportar una historia o un capítulo | Lector | `/reports/new` |
 | Ver sus historias | Autor | `GET /my/stories` |
 | Crear, editar o borrar una historia (con portada) | Autor | `/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete` |
@@ -236,5 +238,6 @@ flowchart LR
 | Gestionar géneros e idiomas | Administrador | `/admin/genres`, `/admin/languages` |
 
 **Planificados, sin construir:** valorar historias, comentar en la historia (no en un
-capítulo), seguir a autores, recibir notificaciones y reportar comentarios. El esquema ya tiene sus tablas
+capítulo), recibir notificaciones (por ejemplo, de historias nuevas de los autores que se siguen), ver la
+lista de seguidores y de seguidos, y reportar comentarios. El esquema ya tiene sus tablas
 (ver [`relational.md`](relational.md)).

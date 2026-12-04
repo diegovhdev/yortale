@@ -2535,6 +2535,55 @@ a.comment-author:hover {
   margin-bottom: 0.25rem;
 }
 
+/* Perfil público: el botón para seguir y el número de seguidores, bajo los datos. */
+.follow-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.follow-box .error {
+  flex-basis: 100%;
+}
+
+.follow-button {
+  padding: 0.4rem 1.1rem;
+  font-size: 0.875rem;
+}
+
+/* A los visitantes, «Seguir» es un enlace a iniciar sesión con el mismo aspecto que el botón. */
+a.follow-button {
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+a.follow-button:hover {
+  background: var(--color-brand-primary-hover);
+}
+
+/* «Siguiendo» es secundario: pulsarlo deja de seguir. */
+.follow-button[aria-pressed="true"] {
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.follow-button[aria-pressed="true"]:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-umber-700);
+}
+
+.follower-count {
+  color: var(--color-text-muted);
+  font-size: 0.925rem;
+  font-variant-numeric: tabular-nums;
+}
+
 /* Comentarios: la foto, pequeña, delante del nombre. */
 .comment-meta .avatar {
   --avatar-size: 1.75rem;

@@ -1,0 +1,49 @@
+package follows
+
+import "strconv"
+
+// FollowBox es el bloque de seguidores del perfil: el botón para seguir (o dejar de seguir) y el
+// número de seguidores. Con htmx se sustituye a sí mismo por el estado nuevo, con el número al
+// día; sin JS, el servidor vuelve al perfil. El propio usuario solo ve el número, y a los
+// visitantes el botón los lleva a iniciar sesión.
+templ FollowBox(b Box) {
+	if b.IsOwner || b.Visitor {
+		<p class="follow-box">
+			if b.Visitor {
+				<a class="follow-button" href={ templ.URL(b.LoginURL()) } title="Inicia sesión para seguirle">Seguir</a>
+			}
+			@followerCount(b)
+			if b.Error != "" {
+				<small class="error" role="alert">{ b.Error }</small>
+			}
+		</p>
+	} else {
+		<form
+			class="follow-box"
+			method="post"
+			action={ templ.URL(b.Action()) }
+			hx-post={ b.Action() }
+			hx-target="this"
+			hx-swap="outerHTML"
+			hx-disable="find button"
+		>
+			<button
+				type="submit"
+				class="follow-button"
+				aria-pressed={ strconv.FormatBool(b.Following) }
+				title={ b.buttonTitle() }
+			>{ b.buttonLabel() }</button>
+			@followerCount(b)
+			if b.Error != "" {
+				<small class="error" role="alert">{ b.Error }</small>
+			}
+		</form>
+	}
+}
+
+// followerCount es «N seguidores», o nada si no se sabe.
+templ followerCount(b Box) {
+	if b.Followers >= 0 {
+		<span class="follower-count">{ b.FollowersLabel() }</span>
+	}
+}

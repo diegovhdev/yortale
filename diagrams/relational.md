@@ -22,7 +22,7 @@ Cómo leerlo:
 | Área | Tabla | Estado |
 |---|---|---|
 | Usuarios | `users`, `sessions` | En uso |
-| Usuarios | `follows` | Planificada |
+| Usuarios | `follows` | En uso (seguir a autores desde su perfil; el número de seguidores se cuenta al leer) |
 | Clasificación | `genres`, `tags`, `story_genres`, `story_tags`, `languages` | En uso |
 | Historias | `stories`, `chapters` | En uso |
 | Interacción | `comments` | En uso (solo comentarios en capítulos) |

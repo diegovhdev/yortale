@@ -172,7 +172,8 @@ Notas:
   desaparece «Filtros» (está en Explorar).
 - El perfil de un usuario (`/users/{username}`) tiene dos pestañas, Historias y Favoritas, que vienen en la
   misma página (`?tab=favorites` abre la segunda). Si sus favoritas son privadas, los demás solo ven sus
-  historias, sin pestañas.
+  historias, sin pestañas. Bajo sus datos muestra su número de seguidores y el botón «Seguir» (un `POST`
+  que vuelve al mismo perfil); a los visitantes ese botón los lleva a Iniciar sesión.
 - `/settings` no es una página: redirige a `/settings/profile`. Las dos páginas de configuración se enlazan
   entre sí con pestañas.
 - Editar y borrar un comentario tienen página propia solo para quien navega sin JavaScript; con htmx se

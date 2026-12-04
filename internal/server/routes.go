@@ -6,6 +6,7 @@ import (
 
 	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/comments"
+	"github.com/diegovhdev/yortale/internal/follows"
 	"github.com/diegovhdev/yortale/internal/home"
 	"github.com/diegovhdev/yortale/internal/legal"
 	"github.com/diegovhdev/yortale/internal/library"
@@ -20,6 +21,7 @@ type Deps struct {
 	Stories       *stories.Service
 	Comments      *comments.Service
 	Library       *library.Service
+	Follows       *follows.Service
 	Moderation    *moderation.Service
 	SecureCookies bool
 }
@@ -29,7 +31,8 @@ func NewRouter(d Deps) http.Handler {
 	authHandler := auth.NewHandler(d.Auth, d.SecureCookies)
 	commentHandler := comments.NewHandler(d.Comments)
 	libraryHandler := library.NewHandler(d.Library)
-	storyHandler := stories.NewHandler(d.Stories, commentHandler, libraryHandler)
+	followHandler := follows.NewHandler(d.Follows)
+	storyHandler := stories.NewHandler(d.Stories, commentHandler, libraryHandler, followHandler)
 	homeHandler := home.NewHandler(d.Stories, d.Library)
 	modHandler := moderation.NewHandler(d.Moderation)
 
@@ -61,6 +64,9 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /settings/password", member(authHandler.ChangePassword))
 	mux.HandleFunc("GET /users/{username}", storyHandler.AuthorProfile)
 	mux.HandleFunc("GET /users/{username}/favorites", libraryHandler.PublicFavorites)
+	// Seguir a un usuario desde su perfil. «remove» y no «delete», como en la biblioteca.
+	mux.Handle("POST /users/{username}/follow", member(followHandler.Follow))
+	mux.Handle("POST /users/{username}/follow/remove", member(followHandler.Unfollow))
 
 	// Historias. La URL canónica es /stories/{id}/{slug}; las rutas fijas como
 	// /stories/{id}/edit tienen prioridad sobre {slug} porque son más específicas

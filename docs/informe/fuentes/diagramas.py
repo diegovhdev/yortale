@@ -221,13 +221,14 @@ def cu_leer():
     alto = 640
     s = SVG(ANCHO_CU, alto, "Casos de uso: leer y acceder",
             "El Visitante ve una historia, lee capítulos (lo que incluye ver sus comentarios y, con "
-            "sesión, registra el progreso), ve perfiles de autor y las favoritas públicas, consulta "
+            "sesión, registra el progreso), ve perfiles de autor con su número de seguidores y las "
+            "favoritas públicas, consulta "
             "términos y privacidad, crea una cuenta e inicia sesión.")
     sistema(s, alto, "YorTale: leer y acceder")
     vis = actor(s, 62, 330, "Visitante\n(sin cuenta)")
     cu = columna(s, vis, [("verHistoria", 90, "Ver una historia"),
                           ("leer", 200, "Leer un capítulo"),
-                          ("verPerfil", 340, "Ver el perfil de un autor"),
+                          ("verPerfil", 340, "Ver el perfil de un autor\n(con sus seguidores)"),
                           ("legal", 432, "Consultar términos\ny privacidad"),
                           ("registrarse", 515, "Crear una cuenta"),
                           ("login", 585, "Iniciar sesión")])
@@ -261,14 +262,14 @@ def cu_cuenta():
 
 
 def cu_lector():
-    alto = 840
-    s = SVG(ANCHO_CU, alto, "Casos de uso: comentarios y biblioteca",
+    alto = 930
+    s = SVG(ANCHO_CU, alto, "Casos de uso: comentarios, biblioteca y seguimiento",
             "El Lector comenta capítulos (responder extiende comentar), edita o borra sus comentarios, "
             "reporta contenido, guarda historias en su biblioteca, marca favoritas y ve su biblioteca, "
-            "sus favoritas y su historial; la biblioteca, seguir leyendo y el historial incluyen calcular "
-            "los capítulos sin leer.")
-    sistema(s, alto, "YorTale: comentarios y biblioteca")
-    lec = actor(s, 62, 430, "Lector\n(con sesión)")
+            "sus favoritas y su historial, y sigue o deja de seguir a autores; la biblioteca, seguir "
+            "leyendo y el historial incluyen calcular los capítulos sin leer.")
+    sistema(s, alto, "YorTale: comentarios, biblioteca y seguimiento")
+    lec = actor(s, 62, 475, "Lector\n(con sesión)")
     cu = columna(s, lec, [("comentar", 85, "Comentar un capítulo"),
                           ("editarCom", 165, "Editar o borrar\nsu comentario"),
                           ("reportar", 255, "Reportar una historia\no un capítulo"),
@@ -277,7 +278,8 @@ def cu_lector():
                           ("verFav", 525, "Ver sus favoritas y elegir\nsi salen en su perfil"),
                           ("biblioteca", 608, "Ver su biblioteca"),
                           ("seguir", 690, "Seguir leyendo desde\nla columna lateral"),
-                          ("historial", 780, "Ver las leídas recientemente\nque no sigue")])
+                          ("historial", 780, "Ver las leídas recientemente\nque no sigue"),
+                          ("seguirAutor", 868, "Seguir o dejar de seguir\na un autor")])
     cu.update(columna(s, None, [("responder", 85, "Responder a\nun comentario"),
                                 ("calcular", 690, "Calcular capítulos\nsin leer y nuevos")], x=COL_DER))
     relacion(s, cu["responder"], cu["comentar"], "«extend»")

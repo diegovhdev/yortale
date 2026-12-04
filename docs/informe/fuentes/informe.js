@@ -257,12 +257,13 @@ const arquitectura2 = [
     maxH: 640,
   }),
   H2("Organización del código"),
-  P("El código se organiza por funcionalidades (features): cada paquete de `internal/` reúne el handler, el servicio, el repositorio y las plantillas de una parte del sistema (Tabla 1). Las dependencias van en un solo sentido: `auth` no importa ninguna otra funcionalidad, y `platform` no importa ninguna. Cuando `stories` necesita dibujar algo que pertenece a otra funcionalidad, como los comentarios o el botón de la biblioteca bajo cada capítulo, declara una interfaz pequeña y `main.go` le entrega la implementación (inversión de dependencias)."),
+  P("El código se organiza por funcionalidades (features): cada paquete de `internal/` reúne el handler, el servicio, el repositorio y las plantillas de una parte del sistema (Tabla 1). Las dependencias van en un solo sentido: `auth` no importa ninguna otra funcionalidad, y `platform` no importa ninguna. Cuando `stories` necesita dibujar algo que pertenece a otra funcionalidad, como los comentarios o el botón de la biblioteca bajo cada capítulo, o el bloque de seguidores del perfil de un autor, declara una interfaz pequeña y `main.go` le entrega la implementación (inversión de dependencias)."),
   ...tabla("Paquetes del sistema y su responsabilidad", [["Paquete", 2200], ["Responsabilidad", 7160]], [
     ["`auth`", "Cuentas, inicio y cierre de sesión, sesiones, ajustes del perfil y de la cuenta, foto de perfil."],
     ["`stories`", "Historias y capítulos, exploración y búsqueda, etiquetas, perfiles públicos de autor, y la gestión de géneros e idiomas por parte de los administradores."],
     ["`comments`", "Comentarios en los capítulos, con un nivel de respuestas."],
     ["`library`", "Biblioteca del lector: historias seguidas, favoritas, historial y progreso de lectura."],
+    ["`follows`", "Seguir a autores desde su perfil y contar sus seguidores."],
     ["`moderation`", "Reportes, cola de moderación, ocultar historias, suspender cuentas, roles y registro de acciones."],
     ["`home`", "Página de inicio y columna lateral (historia en curso y novedades)."],
     ["`legal`", "Términos de uso y política de privacidad."],
@@ -341,11 +342,12 @@ const rf = [
   ["RF-14", "Seguir historias en una biblioteca que muestra los capítulos sin leer y los nuevos, y retomar la lectura desde la columna lateral.", "HU9, HU16"],
   ["RF-15", "Marcar historias como favoritas y decidir si las favoritas se muestran en el perfil.", "—"],
   ["RF-16", "Ver las historias leídas recientemente que no se siguen.", "—"],
-  ["RF-17", "Ver el perfil público de un autor con sus historias publicadas y, si son públicas, sus favoritas.", "—"],
-  ["RF-18", "Reportar una historia o un capítulo publicados.", "—"],
-  ["RF-19", "Moderar: revisar la cola de reportes, ocultar o volver a mostrar historias, descartar reportes, suspender cuentas y consultar el registro de acciones.", "—"],
-  ["RF-20", "Administrar: cambiar el rol de las cuentas y gestionar los géneros y los idiomas disponibles.", "—"],
-  ["RF-21", "Consultar los términos de uso y la política de privacidad.", "—"],
+  ["RF-17", "Ver el perfil público de un autor con sus historias publicadas, su número de seguidores y, si son públicas, sus favoritas.", "—"],
+  ["RF-18", "Seguir o dejar de seguir a un autor desde su perfil (nunca a uno mismo).", "HU7"],
+  ["RF-19", "Reportar una historia o un capítulo publicados.", "—"],
+  ["RF-20", "Moderar: revisar la cola de reportes, ocultar o volver a mostrar historias, descartar reportes, suspender cuentas y consultar el registro de acciones.", "—"],
+  ["RF-21", "Administrar: cambiar el rol de las cuentas y gestionar los géneros y los idiomas disponibles.", "—"],
+  ["RF-22", "Consultar los términos de uso y la política de privacidad.", "—"],
 ];
 
 const rnf = [
@@ -366,7 +368,7 @@ const catalogo = [
   ["CU-03", "Ver una historia", "Visitante", "`GET /stories/{id}/{slug}`"],
   ["CU-04", "Leer un capítulo y ver sus comentarios", "Visitante", "`GET /stories/{id}/{slug}/chapters/{id}`"],
   ["CU-05", "Ver las historias de una etiqueta", "Visitante", "`GET /tags/{slug}`"],
-  ["CU-06", "Ver el perfil de un autor y sus favoritas públicas", "Visitante", "`GET /users/{username}`"],
+  ["CU-06", "Ver el perfil de un autor, sus seguidores y sus favoritas públicas", "Visitante", "`GET /users/{username}`"],
   ["CU-07", "Consultar términos y privacidad", "Visitante", "`GET /terms`, `GET /privacy`"],
   ["CU-08", "Crear una cuenta", "Visitante", "`/register`"],
   ["CU-09", "Iniciar y cerrar sesión", "Visitante / Lector", "`/login`, `POST /logout`"],
@@ -376,16 +378,17 @@ const catalogo = [
   ["CU-13", "Añadir o quitar de la biblioteca", "Lector", "`POST /stories/{id}/library`"],
   ["CU-14", "Ver la biblioteca, las favoritas y el historial", "Lector", "`/library`, `/library/favorites`, `/library/history`"],
   ["CU-15", "Marcar o desmarcar una favorita", "Lector", "`POST /stories/{id}/favorite`"],
-  ["CU-16", "Reportar una historia o un capítulo", "Lector", "`/reports/new`"],
-  ["CU-17", "Ver sus historias", "Autor", "`GET /my/stories`"],
-  ["CU-18", "Crear, editar o borrar una historia", "Autor", "`/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete`"],
-  ["CU-19", "Escribir, editar o borrar un capítulo", "Autor", "`/stories/{id}/chapters/new`, `/chapters/{id}/edit`"],
-  ["CU-20", "Publicar o reordenar capítulos", "Autor", "`POST /chapters/{id}/publish`, `POST /chapters/{id}/move`"],
-  ["CU-21", "Revisar la cola y el registro de moderación", "Moderador", "`GET /moderation`, `GET /moderation/log`"],
-  ["CU-22", "Ocultar una historia o descartar sus reportes", "Moderador", "`/moderation/stories/{id}`"],
-  ["CU-23", "Suspender o reactivar una cuenta", "Moderador", "`/moderation/users/{username}`"],
-  ["CU-24", "Cambiar el rol de una cuenta", "Administrador", "`POST /moderation/users/{username}/role`"],
-  ["CU-25", "Gestionar géneros e idiomas", "Administrador", "`/admin/genres`, `/admin/languages`"],
+  ["CU-16", "Seguir o dejar de seguir a un autor", "Lector", "`POST /users/{username}/follow`"],
+  ["CU-17", "Reportar una historia o un capítulo", "Lector", "`/reports/new`"],
+  ["CU-18", "Ver sus historias", "Autor", "`GET /my/stories`"],
+  ["CU-19", "Crear, editar o borrar una historia", "Autor", "`/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete`"],
+  ["CU-20", "Escribir, editar o borrar un capítulo", "Autor", "`/stories/{id}/chapters/new`, `/chapters/{id}/edit`"],
+  ["CU-21", "Publicar o reordenar capítulos", "Autor", "`POST /chapters/{id}/publish`, `POST /chapters/{id}/move`"],
+  ["CU-22", "Revisar la cola y el registro de moderación", "Moderador", "`GET /moderation`, `GET /moderation/log`"],
+  ["CU-23", "Ocultar una historia o descartar sus reportes", "Moderador", "`/moderation/stories/{id}`"],
+  ["CU-24", "Suspender o reactivar una cuenta", "Moderador", "`/moderation/users/{username}`"],
+  ["CU-25", "Cambiar el rol de una cuenta", "Administrador", "`POST /moderation/users/{username}/role`"],
+  ["CU-26", "Gestionar géneros e idiomas", "Administrador", "`/admin/genres`, `/admin/languages`"],
 ];
 
 function especificacion(tituloCU, filas) {
@@ -410,7 +413,7 @@ const requerimientos = [
   ...tabla("Catálogo de casos de uso", [["ID", 900], ["Caso de uso", 3700], ["Actor", 1500], ["Ruta", 3260]], catalogo),
   H2("Especificación de casos de uso principales"),
   P("Las Tablas 7 a 9 detallan tres casos de uso representativos: uno del autor, uno del lector y uno de la moderación."),
-  ...especificacion("Especificación del caso de uso CU-20: Publicar un capítulo", [
+  ...especificacion("Especificación del caso de uso CU-21: Publicar un capítulo", [
     ["Actor", "Autor."],
     ["Precondiciones", "El autor inició sesión y el capítulo pertenece a una de sus historias."],
     ["Flujo principal", "1. El autor marca «Publicar» al escribir o editar el capítulo, o pulsa el botón de publicar en la lista de capítulos.\n2. El sistema comprueba que el capítulo tenga al menos 100 palabras y que la sinopsis de la historia tenga al menos 20.\n3. El sistema coloca el capítulo justo después del último capítulo publicado.\n4. Si es el primer capítulo publicado, la historia deja de ser borrador y pasa a «en curso».\n5. El sistema actualiza la fecha del último capítulo de la historia y muestra la lista de capítulos."],
@@ -424,7 +427,7 @@ const requerimientos = [
     ["Flujos alternativos", "1a. La URL tiene un slug antiguo o incorrecto: el sistema redirige (301) a la URL correcta.\n1b. La historia es un borrador o está oculta y el lector no puede verla: el sistema responde 404."],
     ["Postcondiciones", "El progreso del lector queda guardado y su biblioteca muestra los capítulos que le faltan por leer."],
   ]),
-  ...especificacion("Especificación del caso de uso CU-22: Ocultar una historia", [
+  ...especificacion("Especificación del caso de uso CU-23: Ocultar una historia", [
     ["Actor", "Moderador (o administrador)."],
     ["Precondiciones", "El usuario tiene rol de moderador o administrador y la historia tiene reportes abiertos."],
     ["Flujo principal", "1. El moderador abre la cola de reportes, ordenada por la historia que más espera.\n2. Elige una historia y revisa sus reportes y su historial de acciones.\n3. Escribe un motivo y oculta la historia.\n4. En una misma transacción, el sistema marca la historia como oculta, cierra sus reportes abiertos como resueltos y registra la acción en `moderation_actions`."],
@@ -466,9 +469,9 @@ const casosDeUso = [
   ...figura("Casos de uso para leer y acceder", "cu-2-leer.svg", { maxH: 620 }),
   H2("Cuenta"),
   ...figura("Casos de uso de la cuenta", "cu-3-cuenta.svg", { maxH: 560, nota: "Cambiar la contraseña siempre pide la actual y cierra las sesiones de los demás dispositivos." }),
-  H2("Comentarios y biblioteca"),
+  H2("Comentarios, biblioteca y seguimiento"),
   P("La biblioteca, seguir leyendo y el historial incluyen el cálculo de los capítulos sin leer y nuevos, que se hace en la base de datos cada vez que se consultan (Figura 10)."),
-  ...figura("Casos de uso de comentarios y biblioteca", "cu-4-comentarios-biblioteca.svg", { maxH: 720 }),
+  ...figura("Casos de uso de comentarios, biblioteca y seguimiento", "cu-4-comentarios-biblioteca.svg", { maxH: 720 }),
   H2("Escritura"),
   P("Elegir géneros, etiquetas, idioma y advertencias forma parte de crear y de editar una historia; la portada es opcional. Publicar un capítulo puede hacerse al escribirlo o editarlo, o con su propio botón, por eso es a la vez una extensión y un caso asociado al autor (Figura 11)."),
   ...figura("Casos de uso de escritura", "cu-5-escritura.svg", { maxH: 720 }),
@@ -504,7 +507,7 @@ const mrHorizontal = [
 
 const pk = [
   ["users", "id", "Simple", "En uso"], ["sessions", "token_hash", "Simple", "En uso"],
-  ["follows", "(follower_id, followed_id)", "Compuesta", "Planificada"], ["languages", "code", "Simple", "En uso"],
+  ["follows", "(follower_id, followed_id)", "Compuesta", "En uso"], ["languages", "code", "Simple", "En uso"],
   ["genres", "id", "Simple", "En uso"], ["tags", "id", "Simple", "En uso"], ["stories", "id", "Simple", "En uso"],
   ["story_genres", "(story_id, genre_id)", "Compuesta", "En uso"], ["story_tags", "(story_id, tag_id)", "Compuesta", "En uso"],
   ["chapters", "id", "Simple", "En uso"], ["comments", "id", "Simple", "En uso"],

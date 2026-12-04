@@ -12,6 +12,7 @@ import (
 
 	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/comments"
+	"github.com/diegovhdev/yortale/internal/follows"
 	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/moderation"
 	"github.com/diegovhdev/yortale/internal/platform/cloudinary"
@@ -59,6 +60,7 @@ func run() error {
 	storyService := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), authService, covers)
 	commentService := comments.NewService(comments.NewRepository(pool), storyService)
 	libraryService := library.NewService(library.NewRepository(pool), storyService, authService)
+	followService := follows.NewService(follows.NewRepository(pool), authService)
 	modService := moderation.NewService(moderation.NewRepository(pool), storyService, authService)
 
 	go cleanupSessions(ctx, authService)
@@ -70,6 +72,7 @@ func run() error {
 			Stories:       storyService,
 			Comments:      commentService,
 			Library:       libraryService,
+			Follows:       followService,
 			Moderation:    modService,
 			SecureCookies: cfg.SecureCookies(),
 		}),

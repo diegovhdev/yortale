@@ -17,6 +17,7 @@ import (
 
 	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/comments"
+	"github.com/diegovhdev/yortale/internal/follows"
 	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/moderation"
 	"github.com/diegovhdev/yortale/internal/platform/dbtest"
@@ -60,6 +61,7 @@ func TestCoverFormIntegration(t *testing.T) {
 		Stories:    storySvc,
 		Comments:   comments.NewService(comments.NewRepository(pool), storySvc),
 		Library:    library.NewService(library.NewRepository(pool), storySvc, authSvc),
+		Follows:    follows.NewService(follows.NewRepository(pool), authSvc),
 		Moderation: moderation.NewService(moderation.NewRepository(pool), storySvc, authSvc),
 	})
 	token, _, err := authSvc.StartSession(ctx, dbtest.CreateUser(t, pool, "portadista"))

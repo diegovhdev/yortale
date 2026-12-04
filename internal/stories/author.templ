@@ -4,10 +4,12 @@ import (
 	"github.com/diegovhdev/yortale/web/components"
 )
 
-// AuthorPage es el perfil público de un autor: sus datos, su descripción y, en pestañas, sus
+// AuthorPage es el perfil público de un autor: sus datos, sus seguidores con el botón para
+// seguirle (follow, que dibuja follows; ver FollowHooks), su descripción y, en pestañas, sus
 // historias publicadas y sus favoritas (favorites, que dibuja library; ver LibraryHooks). Si
-// favorites es nil no hay pestañas, solo las historias. tab es la pestaña que se ve al abrir.
-templ AuthorPage(v AuthorView, favorites templ.Component, tab string) {
+// favorites es nil no hay pestañas, solo las historias; si follow es nil, no hay seguidores.
+// tab es la pestaña que se ve al abrir.
+templ AuthorPage(v AuthorView, follow, favorites templ.Component, tab string) {
 	@components.Layout(v.Author.Name()) {
 		<section class="author-profile">
 			<div class="author-heading">
@@ -19,6 +21,9 @@ templ AuthorPage(v AuthorView, favorites templ.Component, tab string) {
 						{ plural(int64(len(v.Stories)), "historia publicada", "historias publicadas") } ·
 						{ plural(v.TotalReads, "lector", "lectores") }
 					</p>
+					if follow != nil {
+						@follow
+					}
 				</div>
 			</div>
 			if v.Author.Bio != "" {
