@@ -18,24 +18,14 @@ func NewRepository(db *pgxpool.Pool) *Repository {
 }
 
 // listKind es el tipo de una lista de reading_lists que maneja library: la biblioteca (lo que
-// el lector sigue) o sus favoritas. Las dos son listas de sistema: como mucho una de cada tipo
-// por usuario (índice reading_lists_one_system_list).
+// el lector sigue) o sus favoritas. Como mucho hay una de cada tipo por usuario
+// (UNIQUE (user_id, kind)).
 type listKind string
 
 const (
 	kindLibrary   listKind = "library"
 	kindFavorites listKind = "favorites"
 )
-
-// name es el nombre de la fila de reading_lists. No se muestra (la interfaz las llama «Mi
-// biblioteca» y «Favoritas» en cada idioma); solo hace falta porque name es NOT NULL y único
-// por usuario.
-func (k listKind) name() string {
-	if k == kindFavorites {
-		return "Favoritas"
-	}
-	return "Biblioteca"
-}
 
 // counter es la columna de stories que cuenta en cuántas listas de este tipo está la historia.
 // Solo devuelve uno de estos dos nombres fijos, así que puede concatenarse a la consulta.
@@ -50,13 +40,12 @@ func (k listKind) counter() string {
 // (las favoritas, públicas; la biblioteca, privada), y suma uno a su contador en stories en
 // la misma sentencia. Guardarla dos veces no es un error ni cuenta dos veces.
 // ON CONFLICT … DO UPDATE (que no cambia nada) es para que RETURNING devuelva el id también
-// cuando la lista ya existía; el conflicto se detecta con el índice parcial
-// reading_lists_one_system_list, por eso lleva su mismo WHERE.
+// cuando la lista ya existía; el conflicto lo detecta UNIQUE (user_id, kind).
 func (r *Repository) Add(ctx context.Context, userID, storyID int64, kind listKind) error {
 	q := `
 		WITH list AS (
-			INSERT INTO reading_lists (user_id, name, kind, is_public) VALUES ($1, $3, $4, $5)
-			ON CONFLICT (user_id, kind) WHERE kind <> 'custom' DO UPDATE SET kind = EXCLUDED.kind
+			INSERT INTO reading_lists (user_id, kind, is_public) VALUES ($1, $3, $4)
+			ON CONFLICT (user_id, kind) DO UPDATE SET kind = EXCLUDED.kind
 			RETURNING id
 		), added AS (
 			INSERT INTO reading_list_items (list_id, story_id)
@@ -66,7 +55,7 @@ func (r *Repository) Add(ctx context.Context, userID, storyID int64, kind listKi
 		)
 		UPDATE stories SET ` + kind.counter() + ` = ` + kind.counter() + ` + 1
 		WHERE id IN (SELECT story_id FROM added)`
-	if _, err := r.db.Exec(ctx, q, userID, storyID, kind.name(), string(kind), kind == kindFavorites); err != nil {
+	if _, err := r.db.Exec(ctx, q, userID, storyID, string(kind), kind == kindFavorites); err != nil {
 		return fmt.Errorf("añadir a la lista %s: %w", kind, err)
 	}
 	return nil
@@ -152,9 +141,9 @@ func (r *Repository) FavoritesPublic(ctx context.Context, userID int64) (bool, e
 // si aún no la tiene.
 func (r *Repository) SetFavoritesPublic(ctx context.Context, userID int64, public bool) error {
 	const q = `
-		INSERT INTO reading_lists (user_id, name, kind, is_public) VALUES ($1, $2, 'favorites', $3)
-		ON CONFLICT (user_id, kind) WHERE kind <> 'custom' DO UPDATE SET is_public = EXCLUDED.is_public`
-	if _, err := r.db.Exec(ctx, q, userID, kindFavorites.name(), public); err != nil {
+		INSERT INTO reading_lists (user_id, kind, is_public) VALUES ($1, 'favorites', $2)
+		ON CONFLICT (user_id, kind) DO UPDATE SET is_public = EXCLUDED.is_public`
+	if _, err := r.db.Exec(ctx, q, userID, public); err != nil {
 		return fmt.Errorf("cambiar la visibilidad de las favoritas: %w", err)
 	}
 	return nil

@@ -26,10 +26,9 @@ Cómo leerlo:
 | Clasificación | `genres`, `tags`, `story_genres`, `story_tags`, `languages` | En uso |
 | Historias | `stories`, `chapters` | En uso |
 | Interacción | `comments` | En uso (solo comentarios en capítulos) |
-| Interacción | `story_ratings` | Planificada |
 | Biblioteca | `reading_progress` | En uso (registra las lecturas; da el progreso de la biblioteca) |
-| Biblioteca | `reading_lists`, `reading_list_items` | En uso (listas `library` y `favorites`; `custom`, planificadas) |
-| Notificaciones | `notifications` | En uso (tipos `comment_reply`, `new_comment`, `new_follower` y `new_story`; `new_chapter` y `new_rating` no se usan) |
+| Biblioteca | `reading_lists`, `reading_list_items` | En uso (listas `library` y `favorites`) |
+| Notificaciones | `notifications` | En uso (tipos `comment_reply`, `new_comment`, `new_follower` y `new_story`; `new_chapter` no se usa) |
 | Moderación | `reports`, `moderation_actions` | En uso |
 
 ## Vista general
@@ -52,8 +51,6 @@ erDiagram
     stories ||--o{ comments : "story_id"
     chapters |o--o{ comments : "chapter_id"
     comments |o--o{ comments : "parent_id"
-    users ||--o{ story_ratings : "user_id"
-    stories ||--o{ story_ratings : "story_id"
 
     users ||--o{ reading_lists : "user_id"
     reading_lists ||--o{ reading_list_items : "list_id"
@@ -200,7 +197,7 @@ erDiagram
     }
 ```
 
-## Interacción: comentarios y valoraciones
+## Interacción: comentarios
 
 Un comentario con `chapter_id` `NULL` es un comentario a la historia (todavía no se usa). El
 borrado es suave (`deleted_at`), y si se borra la cuenta, el comentario se queda sin autor.
@@ -211,8 +208,6 @@ erDiagram
     stories ||--o{ comments : "story_id"
     chapters |o--o{ comments : "chapter_id"
     comments |o--o{ comments : "parent_id"
-    users ||--o{ story_ratings : "user_id"
-    stories ||--o{ story_ratings : "story_id"
 
     comments {
         bigint id PK
@@ -225,17 +220,11 @@ erDiagram
         timestamptz updated_at
         timestamptz deleted_at "borrado suave"
     }
-    story_ratings {
-        bigint user_id PK, FK
-        bigint story_id PK, FK
-        smallint score "1 a 5"
-        timestamptz created_at
-    }
 ```
 
 ## Biblioteca y progreso de lectura
 
-Cada usuario tiene como máximo una lista `favorites` y una `library`; las `custom` no tienen límite.
+Cada usuario tiene como máximo una lista `favorites` y una `library` (`UNIQUE (user_id, kind)`).
 La de favoritos se crea pública (`is_public`, sale en el perfil) y la biblioteca, privada. Al añadir o
 quitar una historia de una de las dos, la misma sentencia actualiza `stories.library_count` o
 `stories.favorites_count`.
@@ -251,9 +240,8 @@ erDiagram
 
     reading_lists {
         bigint id PK
-        bigint user_id FK "UK con name"
-        text name "1 a 100"
-        text kind "favorites | library | custom"
+        bigint user_id FK "UK con kind"
+        text kind "favorites | library, UK con user_id"
         boolean is_public
         timestamptz created_at
     }

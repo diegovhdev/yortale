@@ -69,9 +69,9 @@ Diferencias con el modelo relacional, a propósito:
 |---|---|
 | Usuario, Historia, Capítulo, Género, Etiqueta, Idioma | En uso |
 | Comentario | En uso (solo comentarios en capítulos; a la historia, planificado) |
-| Lista de lectura, «incluye», «lee» | En uso (listas biblioteca y favoritas; personalizadas, planificadas) |
+| Lista de lectura, «incluye», «lee» | En uso (listas biblioteca y favoritas) |
+| «sigue», Notificación | En uso |
 | Reporte, Acción de moderación | En uso |
-| «sigue», «valora», Notificación | Planificadas |
 
 ## Vista general
 
@@ -128,10 +128,6 @@ flowchart TB
     r_responde{"responde a"}
     CO ---|"N (respuesta)"| r_responde
     CO ---|"1 (principal)"| r_responde
-
-    r_valora{"valora"}
-    U ---|"N"| r_valora
-    r_valora ---|"M"| H
 
     r_tiene{"tiene"}
     U ---|"1"| r_tiene
@@ -327,7 +323,7 @@ flowchart TB
     classDef identificadora stroke-width:4px
 ```
 
-## Comentarios y valoraciones
+## Comentarios
 
 Todo comentario es sobre una historia (participación total) y puede estar además en uno de sus
 capítulos; sin capítulo, es un comentario a la historia. «responde a» es recursiva y de un solo nivel:
@@ -365,19 +361,13 @@ flowchart TB
     r_responde{"responde a"}
     CO ---|"N (respuesta)"| r_responde
     CO ---|"1 (principal)"| r_responde
-
-    r_valora{"valora"}
-    U ---|"N"| r_valora
-    r_valora ---|"M"| H
-    r_valora --- v_score(["puntuación (1 a 5)"])
-    r_valora --- v_date(["fecha"])
 ```
 
 ## Biblioteca y progreso de lectura
 
-Cada usuario tiene como máximo una lista de tipo biblioteca y una de favoritas; las personalizadas no
-tienen límite. «lee» es una relación ternaria: para cada par usuario-historia guarda como mucho un
-capítulo, el último que abrió (o ninguno, si se borró), y la fecha de esa lectura.
+Cada usuario tiene como máximo una lista de tipo biblioteca y una de favoritas. «lee» es una relación
+ternaria: para cada par usuario-historia guarda como mucho un capítulo, el último que abrió (o ninguno,
+si se borró), y la fecha de esa lectura.
 
 ```mermaid
 flowchart TB
@@ -387,11 +377,9 @@ flowchart TB
 
     L["Lista de lectura"]
     l_id(["<u>id</u>"])
-    l_name(["nombre"])
-    l_kind(["tipo<br/>(biblioteca, favoritas,<br/>personalizada)"])
+    l_kind(["tipo<br/>(biblioteca, favoritas)"])
     l_public(["pública"])
     L --- l_id
-    L --- l_name
     L --- l_kind
     L --- l_public
 
@@ -420,7 +408,7 @@ capítulo o comentario) son opcionales según el tipo.
 flowchart TB
     N["Notificación"]
     n_id(["<u>id</u>"])
-    n_type(["tipo<br/>(capítulo nuevo, historia nueva,<br/>comentario, respuesta,<br/>seguidor nuevo, valoración)"])
+    n_type(["tipo<br/>(capítulo nuevo, historia nueva,<br/>comentario, respuesta,<br/>seguidor nuevo)"])
     n_date(["fecha"])
     n_read(["fecha de lectura"])
     N --- n_id

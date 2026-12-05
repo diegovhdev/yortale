@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-labelledby="t d">
-<title id="t">Modelo relacional: biblioteca, progreso y valoraciones</title>
-<desc id="d">Tablas reading_lists, reading_list_items, reading_progress y story_ratings con sus claves foráneas hacia users, stories y chapters.</desc>
+<title id="t">Modelo relacional: biblioteca y progreso de lectura</title>
+<desc id="d">Tablas reading_lists, reading_list_items y reading_progress con sus claves foráneas hacia users, stories y chapters.</desc>
 <defs>
   <marker id="abierta" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
     <path d="M1 1 L11 6 L1 11" fill="none" stroke="#4a3f36" stroke-width="1.4"/>
@@ -14,10 +14,8 @@
 </defs>
 <rect width="1000" height="520" fill="#ffffff"/>
 <path d="M450.0 107.0 L340.0 107.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
-<path d="M450.0 120.0 L415.0 120.0 L415.0 217.0 L340.0 217.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
-<path d="M450.0 290.0 L390.0 290.0 L390.0 243.0 L340.0 243.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
-<path d="M450.0 316.0 L365.0 316.0 L365.0 389.0 L340.0 389.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
-<path d="M50.0 81.0 L22.0 81.0 L22.0 363.0 L50.0 363.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M450.0 316.0 L365.0 316.0 L365.0 273.0 L340.0 273.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M50.0 81.0 L22.0 81.0 L22.0 247.0 L50.0 247.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
 <path d="M580.0 107.0 L715.0 107.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
 <path d="M580.0 300.0 L650.0 300.0 L650.0 133.0 L715.0 133.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
 <path d="M580.0 440.0 L680.0 440.0 L680.0 159.0 L715.0 159.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
@@ -45,26 +43,16 @@
 <text x="60.0" y="112.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
 <text x="110.0" y="112.0" font-size="15" text-anchor="start" fill="#2b231d">user_id</text>
 <text x="330.0" y="112.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
-<rect x="50" y="170" width="290.0" height="86" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
-<path d="M50 204 V176 Q50 170 56 170 H334.0 Q340.0 170 340.0 176 V204 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
-<text x="62.0" y="193.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">story_ratings</text>
-<text x="60.0" y="222.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
-<text x="110.0" y="222.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">user_id</text>
-<text x="330.0" y="222.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
-<line x1="50" y1="230" x2="340.0" y2="230" stroke="#e4dcd4" stroke-width="1"/>
-<text x="60.0" y="248.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
-<text x="110.0" y="248.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">story_id</text>
-<text x="330.0" y="248.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ stories</text>
-<rect x="50" y="316" width="290.0" height="86" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
-<path d="M50 350 V322 Q50 316 56 316 H334.0 Q340.0 316 340.0 322 V350 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
-<text x="62.0" y="339.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">reading_list_items</text>
-<text x="60.0" y="368.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
-<text x="110.0" y="368.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">list_id</text>
-<text x="330.0" y="368.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ reading_lists</text>
-<line x1="50" y1="376" x2="340.0" y2="376" stroke="#e4dcd4" stroke-width="1"/>
-<text x="60.0" y="394.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
-<text x="110.0" y="394.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">story_id</text>
-<text x="330.0" y="394.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ stories</text>
+<rect x="50" y="200" width="290.0" height="86" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+<path d="M50 234 V206 Q50 200 56 200 H334.0 Q340.0 200 340.0 206 V234 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
+<text x="62.0" y="223.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">reading_list_items</text>
+<text x="60.0" y="252.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
+<text x="110.0" y="252.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">list_id</text>
+<text x="330.0" y="252.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ reading_lists</text>
+<line x1="50" y1="260" x2="340.0" y2="260" stroke="#e4dcd4" stroke-width="1"/>
+<text x="60.0" y="278.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
+<text x="110.0" y="278.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">story_id</text>
+<text x="330.0" y="278.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ stories</text>
 <rect x="715" y="60" width="270.0" height="112" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
 <path d="M715 94 V66 Q715 60 721 60 H979.0 Q985.0 60 985.0 66 V94 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
 <text x="727.0" y="83.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">reading_progress</text>
@@ -85,30 +73,18 @@
 <line x1="355.0" y1="107.0" x2="340.0" y2="107.0" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="355.0" y1="107.0" x2="340.0" y2="116.0" stroke="#4a3f36" stroke-width="1.5"/>
 <circle cx="362.0" cy="107.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="442.0" y1="112.0" x2="442.0" y2="128.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="435.0" y1="112.0" x2="435.0" y2="128.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="217.0" x2="340.0" y2="208.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="217.0" x2="340.0" y2="217.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="217.0" x2="340.0" y2="226.0" stroke="#4a3f36" stroke-width="1.5"/>
-<circle cx="362.0" cy="217.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="442.0" y1="282.0" x2="442.0" y2="298.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="435.0" y1="282.0" x2="435.0" y2="298.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="243.0" x2="340.0" y2="234.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="243.0" x2="340.0" y2="243.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="243.0" x2="340.0" y2="252.0" stroke="#4a3f36" stroke-width="1.5"/>
-<circle cx="362.0" cy="243.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="442.0" y1="308.0" x2="442.0" y2="324.0" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="435.0" y1="308.0" x2="435.0" y2="324.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="389.0" x2="340.0" y2="380.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="389.0" x2="340.0" y2="389.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="355.0" y1="389.0" x2="340.0" y2="398.0" stroke="#4a3f36" stroke-width="1.5"/>
-<circle cx="362.0" cy="389.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="273.0" x2="340.0" y2="264.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="273.0" x2="340.0" y2="273.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="273.0" x2="340.0" y2="282.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="362.0" cy="273.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="42.0" y1="73.0" x2="42.0" y2="89.0" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="35.0" y1="73.0" x2="35.0" y2="89.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="35.0" y1="363.0" x2="50.0" y2="372.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="35.0" y1="363.0" x2="50.0" y2="363.0" stroke="#4a3f36" stroke-width="1.5"/>
-<line x1="35.0" y1="363.0" x2="50.0" y2="354.0" stroke="#4a3f36" stroke-width="1.5"/>
-<circle cx="28.0" cy="363.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="247.0" x2="50.0" y2="256.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="247.0" x2="50.0" y2="247.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="247.0" x2="50.0" y2="238.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="28.0" cy="247.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="588.0" y1="115.0" x2="588.0" y2="99.0" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="595.0" y1="115.0" x2="595.0" y2="99.0" stroke="#4a3f36" stroke-width="1.5"/>
 <line x1="700.0" y1="107.0" x2="715.0" y2="116.0" stroke="#4a3f36" stroke-width="1.5"/>

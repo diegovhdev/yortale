@@ -241,7 +241,7 @@ flowchart LR
 | Cambiar el rol de una cuenta | Administrador | `POST /moderation/users/{username}/role` |
 | Gestionar géneros e idiomas | Administrador | `/admin/genres`, `/admin/languages` |
 
-**Planificados, sin construir:** valorar historias, comentar en la historia (no en un
-capítulo), ver la lista de seguidores y de seguidos, y reportar comentarios. Los capítulos nuevos de las
+**Planificados, sin construir:** comentar en la historia (no en un capítulo), ver la lista de
+seguidores y de seguidos, y reportar comentarios. Los capítulos nuevos de las
 historias seguidas no se notifican: los muestra la biblioteca. El esquema ya tiene sus tablas
 (ver [`relational.md`](relational.md)).

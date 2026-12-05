@@ -512,30 +512,26 @@ def mr_comentarios():
 
 
 def mr_biblioteca():
-    s = SVG(ANCHO_MR, 520, "Modelo relacional: biblioteca, progreso y valoraciones",
-            "Tablas reading_lists, reading_list_items, reading_progress y story_ratings con sus claves "
+    s = SVG(ANCHO_MR, 520, "Modelo relacional: biblioteca y progreso de lectura",
+            "Tablas reading_lists, reading_list_items y reading_progress con sus claves "
             "foráneas hacia users, stories y chapters.")
     users = Tabla(s, "users", 450, 70, [("PK", "id", None)], ref=True, ancho=130)
     stories = Tabla(s, "stories", 450, 270, [("PK", "id", None)], ref=True, ancho=130)
     chapters = Tabla(s, "chapters", 450, 410, [("PK", "id", None)], ref=True, ancho=130)
     lists = Tabla(s, "reading_lists", 50, 34, [("PK", "id", None), ("FK", "user_id", "users")], ancho=290)
-    ratings = Tabla(s, "story_ratings", 50, 170, [("PK, FK", "user_id", "users"),
-                                                  ("PK, FK", "story_id", "stories")], ancho=290)
-    items = Tabla(s, "reading_list_items", 50, 316, [("PK, FK", "list_id", "reading_lists"),
+    items = Tabla(s, "reading_list_items", 50, 200, [("PK, FK", "list_id", "reading_lists"),
                                                      ("PK, FK", "story_id", "stories")], ancho=290)
     progress = Tabla(s, "reading_progress", 715, 60, [("PK, FK", "user_id", "users"),
                                                       ("PK, FK", "story_id", "stories"),
                                                       ("FK", "chapter_id", "chapters")], ancho=270)
     fk(s, [(users.x, lists.fila(1)), (lists.der, lists.fila(1))], "l", "r")
-    fk(s, [(users.x, 120), (415, 120), (415, ratings.fila(0)), (ratings.der, ratings.fila(0))], "l", "r")
-    fk(s, [(stories.x, 290), (390, 290), (390, ratings.fila(1)), (ratings.der, ratings.fila(1))], "l", "r")
     fk(s, [(stories.x, 316), (365, 316), (365, items.fila(1)), (items.der, items.fila(1))], "l", "r")
     fk(s, [(lists.x, lists.fila(0)), (22, lists.fila(0)), (22, items.fila(0)), (items.x, items.fila(0))], "l", "l")
     fk(s, [(users.der, progress.fila(0)), (progress.x, progress.fila(0))], "r", "l")
     fk(s, [(stories.der, 300), (650, 300), (650, progress.fila(1)), (progress.x, progress.fila(1))], "r", "l")
     fk(s, [(chapters.der, 440), (680, 440), (680, progress.fila(2)), (progress.x, progress.fila(2))], "r", "l", True)
     s.texto(ANCHO_MR / 2, 505, NOTA_REF, 13, color=TENUE)
-    s.guardar("mr-3-biblioteca-valoraciones.svg")
+    s.guardar("mr-3-biblioteca.svg")
 
 
 def mr_moderacion():

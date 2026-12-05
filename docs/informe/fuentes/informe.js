@@ -496,7 +496,7 @@ const casosDeUso = [
 
 const mrIntro = [
   H1("Modelo relacional"),
-  P("La base de datos tiene 18 tablas en PostgreSQL. Los diagramas muestran solo las claves primarias (PK) y foráneas (FK) de cada tabla y las relaciones entre ellas, con la notación pata de gallo (Figura 13). Cada línea es una clave foránea: el extremo de la tabla referenciada indica «exactamente uno» o, si la columna admite NULL, «cero o uno», y el extremo de la tabla que contiene la columna indica «cero o muchos». Las relaciones de muchos a muchos están resueltas con tablas intermedias, cuya clave primaria es compuesta (`story_genres`, `story_tags`, `reading_list_items`, `follows`, `story_ratings` y `reading_progress`)."),
+  P("La base de datos tiene 17 tablas en PostgreSQL. Los diagramas muestran solo las claves primarias (PK) y foráneas (FK) de cada tabla y las relaciones entre ellas, con la notación pata de gallo (Figura 13). Cada línea es una clave foránea: el extremo de la tabla referenciada indica «exactamente uno» o, si la columna admite NULL, «cero o uno», y el extremo de la tabla que contiene la columna indica «cero o muchos». Las relaciones de muchos a muchos están resueltas con tablas intermedias, cuya clave primaria es compuesta (`story_genres`, `story_tags`, `reading_list_items`, `follows` y `reading_progress`)."),
   ...figura("Notación del modelo relacional", "mr-0-leyenda.svg", { maxW: 624, maxH: 180 }),
 ];
 
@@ -509,22 +509,21 @@ const mrHorizontal = [
     maxW: 864, maxH: 440,
     nota: "`comments.parent_id` apunta a otro comentario de la misma tabla (respuestas); `chapter_id` nulo significa un comentario a la historia completa.",
   }),
-  ...figura("Modelo relacional: biblioteca, progreso y valoraciones", "mr-3-biblioteca-valoraciones.svg", {
+  ...figura("Modelo relacional: biblioteca y progreso de lectura", "mr-3-biblioteca.svg", {
     maxW: 864, maxH: 440,
-    nota: "Cada usuario tiene como máximo una lista `library` y una `favorites` en `reading_lists`, garantizado por un índice único parcial.",
+    nota: "Cada usuario tiene como máximo una lista `library` y una `favorites` en `reading_lists`, garantizado por la restricción `UNIQUE (user_id, kind)`.",
   }),
   ...figura("Modelo relacional: moderación", "mr-4-moderacion.svg", { maxW: 864, maxH: 440 }),
 ];
 
 const pk = [
-  ["users", "id", "Simple", "En uso"], ["sessions", "token_hash", "Simple", "En uso"],
-  ["follows", "(follower_id, followed_id)", "Compuesta", "En uso"], ["languages", "code", "Simple", "En uso"],
-  ["genres", "id", "Simple", "En uso"], ["tags", "id", "Simple", "En uso"], ["stories", "id", "Simple", "En uso"],
-  ["story_genres", "(story_id, genre_id)", "Compuesta", "En uso"], ["story_tags", "(story_id, tag_id)", "Compuesta", "En uso"],
-  ["chapters", "id", "Simple", "En uso"], ["comments", "id", "Simple", "En uso"],
-  ["story_ratings", "(user_id, story_id)", "Compuesta", "Planificada"], ["reading_lists", "id", "Simple", "En uso"],
-  ["reading_list_items", "(list_id, story_id)", "Compuesta", "En uso"], ["reading_progress", "(user_id, story_id)", "Compuesta", "En uso"],
-  ["notifications", "id", "Simple", "En uso"], ["reports", "id", "Simple", "En uso"], ["moderation_actions", "id", "Simple", "En uso"],
+  ["users", "id", "Simple"], ["sessions", "token_hash", "Simple"],
+  ["follows", "(follower_id, followed_id)", "Compuesta"], ["languages", "code", "Simple"],
+  ["genres", "id", "Simple"], ["tags", "id", "Simple"], ["stories", "id", "Simple"],
+  ["story_genres", "(story_id, genre_id)", "Compuesta"], ["story_tags", "(story_id, tag_id)", "Compuesta"],
+  ["chapters", "id", "Simple"], ["comments", "id", "Simple"], ["reading_lists", "id", "Simple"],
+  ["reading_list_items", "(list_id, story_id)", "Compuesta"], ["reading_progress", "(user_id, story_id)", "Compuesta"],
+  ["notifications", "id", "Simple"], ["reports", "id", "Simple"], ["moderation_actions", "id", "Simple"],
 ];
 
 const fkFilas = [
@@ -542,8 +541,6 @@ const fkFilas = [
   ["comments", "story_id", "stories.id", "No", "Cascada"],
   ["comments", "chapter_id", "chapters.id", "Sí", "Cascada"],
   ["comments", "parent_id", "comments.id", "Sí", "Cascada"],
-  ["story_ratings", "user_id", "users.id", "No", "Cascada"],
-  ["story_ratings", "story_id", "stories.id", "No", "Cascada"],
   ["reading_lists", "user_id", "users.id", "No", "Cascada"],
   ["reading_list_items", "list_id", "reading_lists.id", "No", "Cascada"],
   ["reading_list_items", "story_id", "stories.id", "No", "Cascada"],
@@ -566,9 +563,9 @@ const fkFilas = [
 ];
 
 const mrTablas = [
-  P("Las Tablas 10 y 11 recogen las mismas claves en forma de lista. «Planificada» indica una tabla que ya está en el esquema, pero que el código todavía no usa."),
-  ...tabla("Claves primarias", [["Tabla", 2800], ["Clave primaria", 3200], ["Tipo", 1600], ["Estado", 1760]],
-    pk.map(([t, k, tipo, e]) => [`\`${t}\``, `\`${k}\``, tipo, e])),
+  P("Las Tablas 10 y 11 recogen las mismas claves en forma de lista. Todas las tablas del esquema están en uso."),
+  ...tabla("Claves primarias", [["Tabla", 3200], ["Clave primaria", 4000], ["Tipo", 2160]],
+    pk.map(([t, k, tipo]) => [`\`${t}\``, `\`${k}\``, tipo])),
   ...tabla("Claves foráneas", [["Tabla", 2500], ["Columna", 2000], ["Referencia", 2160], ["Admite NULL", 1250], ["Al borrar la fila referenciada", 1450]],
     fkFilas.map(([t, c, r, n, b]) => [`\`${t}\``, `\`${c}\``, `\`${r}\``, n, b]), {
       nota: "«Cascada» borra también las filas que la referencian; «Pone NULL» conserva la fila y deja la columna vacía (por ejemplo, los comentarios de una cuenta borrada siguen en el hilo); «Restringe» impide borrar un idioma que usa alguna historia.",
