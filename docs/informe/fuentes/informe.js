@@ -577,7 +577,7 @@ const evidencias = [
   P(["El trabajo se organizó en el tablero público ", enlace("«YorTale - Desarrollo»", URL_TRELLO), ", con tres listas: Product Backlog (historias pendientes), Sprint Backlog (las elegidas para la iteración en curso) y Done (las terminadas). Cada tarjeta es una historia de usuario con una lista de comprobación de sus tareas. El 5 de diciembre de 2026 había 26 historias terminadas y 2 en el Product Backlog, con el Sprint Backlog vacío (Figura 18)."]),
   ...figura("Tablero del proyecto en Trello", "trello.png", { maxH: 740, nota: "Captura del 5 de diciembre de 2026." }),
   H2("Repositorio en GitHub"),
-  P(["El código fuente está en el repositorio público ", enlace(URL_REPO, URL_REPO), " (Figura 19). Entre el 29 de septiembre y el 4 de diciembre de 2026 se registraron 46 commits, escritos con la convención `tipo: descripción` (`feat`, `docs`, `chore`…) para que el historial se lea como una lista de cambios (Figura 20). El proyecto tiene 96 archivos Go escritos a mano (unas 14 800 líneas, sin contar el código generado por templ), 27 plantillas templ y 26 archivos de pruebas; las pruebas unitarias se ejecutan con `go test ./...` y las de integración prueban los flujos completos contra un esquema temporal de PostgreSQL."]),
+  P(["El código fuente está en el repositorio público ", enlace(URL_REPO, URL_REPO), " (Figura 19). Entre el 29 de septiembre y el 4 de diciembre de 2026 se registraron 46 commits, escritos con la convención `tipo: descripción` (`feat`, `docs`, `chore`…) para que el historial se lea como una lista de cambios (Figura 20). El proyecto tiene 96 archivos Go escritos a mano (unas 14 800 líneas, sin contar el código generado por templ), 28 plantillas templ y 26 archivos de pruebas; las pruebas unitarias se ejecutan con `go test ./...` y las de integración prueban los flujos completos contra un esquema temporal de PostgreSQL."]),
   ...figura("Repositorio del proyecto en GitHub", "github.png", { maxH: 460, nota: "Captura del 4 de diciembre de 2026." }),
   ...figura("Historial de commits en GitHub", "github-commits.png", { maxH: 560, nota: "Commits más recientes de la rama main." }),
   H2("Prototipo en Figma"),
@@ -585,8 +585,8 @@ const evidencias = [
   H2("Aplicación en funcionamiento"),
   P("Las Figuras 21 a 23 muestran otras páginas de la aplicación en funcionamiento, además de las de la sección Prototipado."),
   ...figura("Página de exploración con los filtros abiertos", "app-explorar.png", { maxH: 600, nota: "Captura sin la columna lateral." }),
-  ...figura("Perfil público de una autora", "app-perfil.png", { maxH: 560, nota: "Captura sin la columna lateral. Las pestañas «Historias» y «Favoritas» cambian sin recargar la página." }),
-  ...figura("Formulario de registro", "app-registro.png", { maxH: 420 }),
+  ...figura("Perfil público de una autora", "app-perfil.png", { maxH: 560, nota: "Captura sin la columna lateral, vista por un visitante. Bajo los datos de la autora están su número de seguidores y el botón «Seguir», que a un visitante lo lleva a iniciar sesión. Las pestañas «Historias» y «Favoritas» cambian sin recargar la página." }),
+  ...figura("Formulario de registro", "app-registro.png", { maxH: 460, nota: "Recorte de la página, sin la cabecera. A la derecha del formulario, unas portadas decorativas y lo que permite una cuenta; en pantallas estrechas esa lista pasa debajo del formulario. La página de inicio de sesión tiene el mismo panel." }),
 ];
 
 const R = (partes) => new Paragraph({ indent: { left: 720, hanging: 720 }, children: partes.flatMap((p) => (typeof p === "string" ? runs(p) : [p])) });
