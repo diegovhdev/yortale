@@ -55,16 +55,28 @@ func notFound(w http.ResponseWriter) {
 
 // ---------- Reportar ----------
 
-// GET /reports/new?story={id}[&chapter={id}]
+// GET /reports/new?story={id}[&chapter={id}][&comment={id}]
 func (h *Handler) ShowReport(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	storyID, ok1 := parseID(q.Get("story"))
 	chapterID, ok2 := parseOptionalID(q.Get("chapter"))
-	if !ok1 || !ok2 {
+	commentID, ok3 := parseOptionalID(q.Get("comment"))
+	if !ok1 || !ok2 || !ok3 {
 		notFound(w)
 		return
 	}
-	t, err := h.mod.ReportTarget(r.Context(), auth.CurrentUser(r.Context()), storyID, chapterID)
+	var t ReportTarget
+	var err error
+	if commentID != 0 {
+		t, err = h.mod.CommentReportTarget(r.Context(), auth.CurrentUser(r.Context()), commentID)
+		if (err == nil || errors.Is(err, ErrOwnContent)) &&
+			(t.Story.ID != storyID || t.ChapterID != chapterID) {
+			notFound(w)
+			return
+		}
+	} else {
+		t, err = h.mod.ReportTarget(r.Context(), auth.CurrentUser(r.Context()), storyID, chapterID)
+	}
 	form := ReportForm{Target: t, Own: errors.Is(err, ErrOwnContent)}
 	if err != nil && !form.Own {
 		fail(w, err, "buscar contenido para reportar")
@@ -81,21 +93,26 @@ func (h *Handler) CreateReport(w http.ResponseWriter, r *http.Request) {
 	}
 	storyID, ok1 := parseID(r.PostFormValue("story"))
 	chapterID, ok2 := parseOptionalID(r.PostFormValue("chapter"))
-	if !ok1 || !ok2 {
+	commentID, ok3 := parseOptionalID(r.PostFormValue("comment"))
+	if !ok1 || !ok2 || !ok3 {
 		notFound(w)
 		return
 	}
 	form := ReportForm{Reason: r.PostFormValue("reason"), Details: r.PostFormValue("details")}
 
 	t, err := h.mod.Report(r.Context(), auth.CurrentUser(r.Context()), ReportInput{
-		StoryID: storyID, ChapterID: chapterID, Reason: form.Reason, Details: form.Details,
+		StoryID: storyID, ChapterID: chapterID, CommentID: commentID, Reason: form.Reason, Details: form.Details,
 	})
 	form.Target = t
 	status := http.StatusUnprocessableEntity
 	var verrs auth.ValidationErrors
 	switch {
 	case err == nil:
-		httpx.Redirect(w, r, "/reports/sent?story="+strconv.FormatInt(storyID, 10))
+		location := "/reports/sent?story=" + strconv.FormatInt(t.Story.ID, 10)
+		if t.CommentID != 0 {
+			location += "&comment=" + strconv.FormatInt(t.CommentID, 10)
+		}
+		httpx.Redirect(w, r, location)
 		return
 	case errors.As(err, &verrs):
 		form.Errors = verrs
@@ -117,10 +134,11 @@ func (h *Handler) CreateReport(w http.ResponseWriter, r *http.Request) {
 	httpx.Render(w, r, status, ReportPage(form))
 }
 
-// GET /reports/sent?story={id}
+// GET /reports/sent?story={id}[&comment={id}]
 func (h *Handler) ReportSent(w http.ResponseWriter, r *http.Request) {
 	storyID, _ := parseID(r.URL.Query().Get("story"))
-	httpx.Render(w, r, http.StatusOK, ReportSentPage(storyID))
+	commentID, _ := parseID(r.URL.Query().Get("comment"))
+	httpx.Render(w, r, http.StatusOK, ReportSentPage(storyID, commentID))
 }
 
 // ---------- Cola y registro ----------

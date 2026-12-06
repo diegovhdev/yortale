@@ -86,6 +86,10 @@ func (c Comment) URL() string       { return fmt.Sprintf("/comments/%d", c.ID) }
 func (c Comment) EditURL() string   { return fmt.Sprintf("/comments/%d/edit", c.ID) }
 func (c Comment) DeleteURL() string { return fmt.Sprintf("/comments/%d/delete", c.ID) }
 
+func (c Comment) ReportURL() string {
+	return fmt.Sprintf("/reports/new?story=%d&chapter=%d&comment=%d", c.StoryID, c.ChapterID, c.ID)
+}
+
 // CreateURL es adonde se envían los comentarios nuevos (y las respuestas) de un capítulo.
 func CreateURL(chapterID int64) string { return fmt.Sprintf("/chapters/%d/comments", chapterID) }
 

@@ -58,6 +58,11 @@ func (s Scope) CanEdit(c Comment) bool {
 	return !c.Deleted && c.IsBy(s.Viewer) && s.CanPost()
 }
 
+// CanReport permite reportar comentarios y respuestas ajenos en contenido publicado.
+func (s Scope) CanReport(c Comment) bool {
+	return !c.Deleted && !c.IsBy(s.Viewer) && s.CanPost()
+}
+
 // CanDelete: quien lo escribió, el autor de la historia (que cuida su espacio) y el equipo
 // de moderación.
 func (s Scope) CanDelete(c Comment) bool {

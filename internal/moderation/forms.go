@@ -18,7 +18,7 @@ func suspendURL(username string) string   { return userModerationURL(username) +
 func unsuspendURL(username string) string { return userModerationURL(username) + "/unsuspend" }
 func roleURL(username string) string      { return userModerationURL(username) + "/role" }
 
-// ReportForm es el formulario para reportar una historia o un capítulo.
+// ReportForm es el formulario para reportar una historia, un capítulo o un comentario.
 type ReportForm struct {
 	Target  ReportTarget
 	Own     bool // es del propio usuario: no se muestra el formulario
@@ -35,6 +35,30 @@ func (f ReportForm) ChapterIDValue() string {
 		return ""
 	}
 	return strconv.FormatInt(f.Target.ChapterID, 10)
+}
+
+func (f ReportForm) CommentIDValue() string {
+	return strconv.FormatInt(f.Target.CommentID, 10)
+}
+
+func (f ReportForm) DetailsLabel() string {
+	if f.Target.CommentID != 0 {
+		return "Detalles (opcional)"
+	}
+	return "Detalles (opcional, salvo con «Otro motivo»)"
+}
+
+func (f ReportForm) Reasons() []ReportReason {
+	if f.Target.CommentID == 0 {
+		return ReportReasons
+	}
+	return []ReportReason{
+		{Value: "spam", Label: "Spam o publicidad", Description: "Anuncios, enlaces no deseados o mensajes repetidos."},
+		{Value: "plagiarism", Label: "Plagio", Description: "Copia el texto de otra persona sin su permiso."},
+		{Value: "harassment", Label: "Acoso u odio", Description: "Ataca, amenaza o humilla a una persona o a un colectivo."},
+		{Value: "inappropriate", Label: "Contenido inapropiado", Description: "El comentario infringe las normas de la plataforma."},
+		{Value: ReasonOther, Label: "Otro motivo", Description: "Puedes explicar el problema en los detalles."},
+	}
 }
 
 // HideForm es el formulario para ocultar una historia, con el motivo que verá el autor.

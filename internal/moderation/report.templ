@@ -8,9 +8,16 @@ import (
 
 templ ReportPage(f ReportForm) {
 	@components.FocusLayout("Reportar") {
-		<h1>Reportar</h1>
+		if f.Target.CommentID != 0 {
+			<h1>Reportar comentario</h1>
+			<blockquote class="comment-body">{ f.Target.CommentBody }</blockquote>
+		} else {
+			<h1>Reportar</h1>
+		}
 		<p>
-			if f.Target.ChapterID != 0 {
+			if f.Target.CommentID != 0 {
+				<a href={ templ.URL(f.Target.URL()) }>Ver comentario</a> en el capítulo { f.Target.ChapterTitle } de{ " " }
+			} else if f.Target.ChapterID != 0 {
 				Capítulo <a href={ templ.URL(f.Target.URL()) }>{ f.Target.ChapterTitle }</a> de{ " " }
 			} else {
 				Historia{ " " }
@@ -41,6 +48,9 @@ templ ReportFormFragment(f ReportForm) {
 				<p class="error" role="alert">{ f.General }</p>
 			}
 			<input type="hidden" name="story" value={ f.StoryIDValue() }/>
+			if f.Target.CommentID != 0 {
+				<input type="hidden" name="comment" value={ f.CommentIDValue() }/>
+			}
 			if f.ChapterIDValue() != "" {
 				<input type="hidden" name="chapter" value={ f.ChapterIDValue() }/>
 			}
@@ -51,7 +61,7 @@ templ ReportFormFragment(f ReportForm) {
 				}
 			>
 				<legend>¿Cuál es el problema?</legend>
-				for _, reason := range ReportReasons {
+				for _, reason := range f.Reasons() {
 					<label>
 						<input type="radio" name="reason" value={ reason.Value } checked?={ reason.Value == f.Reason } required/>
 						<span>
@@ -65,7 +75,7 @@ templ ReportFormFragment(f ReportForm) {
 				}
 			</fieldset>
 			@components.TextArea(components.FieldProps{
-				Label: "Detalles (opcional, salvo con «Otro motivo»)",
+				Label: f.DetailsLabel(),
 				Name:  "details",
 				Value: f.Details,
 				Error: f.Errors["details"],
@@ -83,11 +93,13 @@ templ ReportFormFragment(f ReportForm) {
 	}
 }
 
-templ ReportSentPage(storyID int64) {
+templ ReportSentPage(storyID, commentID int64) {
 	@components.FocusLayout("Reporte enviado") {
 		<h1>Gracias por avisar</h1>
-		<p>El equipo de moderación revisará tu reporte. Si el contenido incumple los términos de uso, se ocultará.</p>
-		if storyID > 0 {
+		<p>El equipo de moderación revisará tu reporte y tomará las medidas necesarias si el contenido incumple las normas.</p>
+		if commentID > 0 {
+			<p class="actions"><a href={ templ.URL("/comments/" + strconv.FormatInt(commentID, 10)) }>Volver al comentario</a></p>
+		} else if storyID > 0 {
 			<p class="actions"><a href={ templ.URL("/stories/" + strconv.FormatInt(storyID, 10)) }>Volver a la historia</a></p>
 		}
 	}
