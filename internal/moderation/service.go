@@ -22,6 +22,7 @@ const (
 )
 
 type store interface {
+	ReportableComment(ctx context.Context, commentID int64) (ReportComment, error)
 	PublishedChapterTitle(ctx context.Context, storyID, chapterID int64) (string, error)
 	CreateReport(ctx context.Context, p ReportParams) error
 	OpenCases(ctx context.Context, limit int) ([]Case, error)
@@ -94,6 +95,9 @@ func durationsFor(actor auth.User) []components.Option {
 // ReportTarget devuelve lo que reporter quiere reportar: una historia pública y, si chapterID
 // no es 0, uno de sus capítulos publicados. Si es suya devuelve también ErrOwnContent.
 func (s *Service) ReportTarget(ctx context.Context, reporter *auth.User, storyID, chapterID int64) (ReportTarget, error) {
+	if reporter == nil {
+		return ReportTarget{}, ErrForbidden
+	}
 	story, err := s.stories.Visible(ctx, reporter, storyID)
 	if errors.Is(err, stories.ErrNotFound) {
 		return ReportTarget{}, ErrNotFound
@@ -121,6 +125,7 @@ func (s *Service) ReportTarget(ctx context.Context, reporter *auth.User, storyID
 type ReportInput struct {
 	StoryID   int64
 	ChapterID int64 // 0 si se reporta la historia entera
+	CommentID int64 // si existe, la historia y el capítulo se obtienen del comentario
 	Reason    string
 	Details   string
 }
@@ -128,7 +133,17 @@ type ReportInput struct {
 // Report valida y guarda el reporte. Devuelve auth.ValidationErrors si hay errores, y lo que se
 // reportó (si existe) para volver a mostrar el formulario.
 func (s *Service) Report(ctx context.Context, reporter *auth.User, in ReportInput) (ReportTarget, error) {
-	t, err := s.ReportTarget(ctx, reporter, in.StoryID, in.ChapterID)
+	var t ReportTarget
+	var err error
+	if in.CommentID != 0 {
+		t, err = s.CommentReportTarget(ctx, reporter, in.CommentID)
+		if err == nil && ((in.StoryID != 0 && in.StoryID != t.Story.ID) ||
+			(in.ChapterID != 0 && in.ChapterID != t.ChapterID)) {
+			return ReportTarget{}, ErrNotFound
+		}
+	} else {
+		t, err = s.ReportTarget(ctx, reporter, in.StoryID, in.ChapterID)
+	}
 	if err != nil {
 		return t, err
 	}
@@ -140,15 +155,44 @@ func (s *Service) Report(ctx context.Context, reporter *auth.User, in ReportInpu
 	switch n := utf8.RuneCountInString(details); {
 	case n > maxReportDetailsRunes:
 		errs["details"] = fmt.Sprintf("Los detalles no pueden tener más de %d caracteres.", maxReportDetailsRunes)
-	case n == 0 && in.Reason == ReasonOther:
+	case n == 0 && in.Reason == ReasonOther && in.CommentID == 0:
 		errs["details"] = "Cuéntanos cuál es el problema."
 	}
 	if len(errs) > 0 {
 		return t, errs
 	}
 	return t, s.store.CreateReport(ctx, ReportParams{
-		ReporterID: reporter.ID, StoryID: in.StoryID, ChapterID: in.ChapterID, Reason: in.Reason, Details: details,
+		ReporterID: reporter.ID, StoryID: t.Story.ID, ChapterID: t.ChapterID,
+		CommentID: t.CommentID, Reason: in.Reason, Details: details,
 	})
+}
+
+// CommentReportTarget permite reportar comentarios y respuestas ajenos, incluso en una
+// historia propia. La pertenencia y la publicación del capítulo se comprueban en el repositorio.
+func (s *Service) CommentReportTarget(ctx context.Context, reporter *auth.User, commentID int64) (ReportTarget, error) {
+	if reporter == nil {
+		return ReportTarget{}, ErrForbidden
+	}
+	c, err := s.store.ReportableComment(ctx, commentID)
+	if err != nil {
+		return ReportTarget{}, err
+	}
+	story, err := s.stories.Visible(ctx, reporter, c.StoryID)
+	if errors.Is(err, stories.ErrNotFound) {
+		return ReportTarget{}, ErrNotFound
+	}
+	if err != nil {
+		return ReportTarget{}, err
+	}
+	if story.IsDraft() || story.IsHidden() {
+		return ReportTarget{}, ErrNotFound
+	}
+	t := ReportTarget{Story: story, ChapterID: c.ChapterID, ChapterTitle: c.ChapterTitle,
+		CommentID: c.ID, CommentBody: c.Body}
+	if c.AuthorID != nil && *c.AuthorID == reporter.ID {
+		return t, ErrOwnContent
+	}
+	return t, nil
 }
 
 // ---------- Historias ----------

@@ -1455,7 +1455,7 @@ form[action$="/delete"] button:hover {
   background: var(--color-brand-primary-hover);
 }
 
-/* Solo para lectores de pantalla: fuera de la vista pero no oculto (p. ej. avisos aria-live). */
+/* Solo para lectores de pantalla: Fuera de la vista pero no oculto (p. ej. avisos aria-live). */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1475,7 +1475,7 @@ form[action$="/delete"] button:hover {
   font-size: 0.9rem;
 }
 
-/* Texto de los capítulos: cada párrafo en su <p>, y los saltos de línea sueltos se respetan. */
+/* Texto de los capítulos: Cada párrafo en su <p>, y los saltos de línea sueltos se respetan. */
 .chapter-content {
   max-width: 38rem;
   margin: 2rem 0;

@@ -9,6 +9,7 @@
 package moderation
 
 import (
+	"fmt"
 	"net/url"
 	"time"
 
@@ -141,15 +142,20 @@ var roleOptions = []components.Option{
 }
 
 // ReportTarget es lo que se reporta: una historia pública y, opcionalmente, uno de sus
-// capítulos publicados.
+// capítulos publicados o un comentario sin borrar.
 type ReportTarget struct {
 	Story        stories.Story
 	ChapterID    int64  // 0 si se reporta la historia entera
 	ChapterTitle string // "" si se reporta la historia entera
+	CommentID    int64  // 0 si no se reporta un comentario
+	CommentBody  string
 }
 
 // URL es la página de lo que se reporta, para volver a ella.
 func (t ReportTarget) URL() string {
+	if t.CommentID != 0 {
+		return fmt.Sprintf("/comments/%d", t.CommentID)
+	}
 	if t.ChapterID == 0 {
 		return t.Story.URL()
 	}

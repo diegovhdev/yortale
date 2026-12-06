@@ -39,21 +39,50 @@ type ReportParams struct {
 	ReporterID int64
 	StoryID    int64
 	ChapterID  int64 // 0 si se reporta la historia entera
+	CommentID  int64 // 0 si no se reporta un comentario
 	Reason     string
 	Details    string
+}
+
+// ReportComment conserva el contexto real del comentario, sin confiar en el formulario.
+type ReportComment struct {
+	ID           int64
+	StoryID      int64
+	ChapterID    int64
+	ChapterTitle string
+	AuthorID     *int64
+	Body         string
+}
+
+func (r *Repository) ReportableComment(ctx context.Context, commentID int64) (ReportComment, error) {
+	var c ReportComment
+	err := r.db.QueryRow(ctx, `
+		SELECT c.id, c.story_id, c.chapter_id, ch.title, c.user_id, c.body
+		FROM comments c
+		JOIN chapters ch ON ch.id = c.chapter_id AND ch.story_id = c.story_id
+		WHERE c.id = $1 AND c.deleted_at IS NULL AND ch.is_published`, commentID).
+		Scan(&c.ID, &c.StoryID, &c.ChapterID, &c.ChapterTitle, &c.AuthorID, &c.Body)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ReportComment{}, ErrNotFound
+	}
+	if err != nil {
+		return ReportComment{}, fmt.Errorf("buscar comentario para reportar: %w", err)
+	}
+	return c, nil
 }
 
 // CreateReport guarda el reporte, salvo que la misma persona ya tenga uno abierto sobre lo
 // mismo: así reenviar el formulario o insistir no llena la cola. En ese caso no hace nada.
 func (r *Repository) CreateReport(ctx context.Context, p ReportParams) error {
 	const q = `
-		INSERT INTO reports (reporter_id, story_id, chapter_id, reason, details)
-		SELECT $1, $2, nullif($3::bigint, 0), $4, nullif($5, '')
+		INSERT INTO reports (reporter_id, story_id, chapter_id, reason, details, comment_id)
+		SELECT $1, $2, nullif($3::bigint, 0), $4, nullif($5, ''), nullif($6::bigint, 0)
 		WHERE NOT EXISTS (
 			SELECT 1 FROM reports
 			WHERE reporter_id = $1 AND story_id = $2 AND status = 'open'
-				AND chapter_id IS NOT DISTINCT FROM nullif($3::bigint, 0))`
-	if _, err := r.db.Exec(ctx, q, p.ReporterID, p.StoryID, p.ChapterID, p.Reason, p.Details); err != nil {
+				AND chapter_id IS NOT DISTINCT FROM nullif($3::bigint, 0)
+				AND comment_id IS NOT DISTINCT FROM nullif($6::bigint, 0))`
+	if _, err := r.db.Exec(ctx, q, p.ReporterID, p.StoryID, p.ChapterID, p.Reason, p.Details, p.CommentID); err != nil {
 		return fmt.Errorf("crear reporte: %w", err)
 	}
 	return nil
