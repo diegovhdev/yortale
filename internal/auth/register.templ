@@ -4,9 +4,11 @@ import "github.com/diegovhdev/yortale/web/components"
 
 templ RegisterPage(f RegisterForm) {
 	@components.FocusLayout("Crear cuenta") {
-		<h1>Crear cuenta</h1>
-		@RegisterFormFragment(f)
-		<p>¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+		@authPage("Únete a YorTale", registerPoints) {
+			<h1>Crear cuenta</h1>
+			@RegisterFormFragment(f)
+			<p>¿Ya tienes cuenta? <a href="/login">Inicia sesión</a></p>
+		}
 	}
 }
 

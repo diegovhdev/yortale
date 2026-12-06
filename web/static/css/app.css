@@ -914,6 +914,108 @@ form[id$="-form"] {
   max-width: 28rem;
 }
 
+/* Entrar y crear cuenta: el formulario a la izquierda y, en el hueco de la derecha, un abanico
+   de portadas y lo que se puede hacer con una cuenta (auth.authPage). */
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+  gap: 5rem;
+  align-items: start;
+}
+
+/* El hueco entre el formulario y las portadas no cabe en el ancho normal del contenido, así
+   que estas páginas se ensanchan un poco (en pantallas estrechas no hace falta: el panel va
+   debajo y min() ya ajusta el ancho a la ventana). */
+main:has(> .auth-page) {
+  width: min(100% - 2rem, 54rem);
+}
+
+.auth-aside {
+  padding-top: 3.5rem;
+  color: var(--color-text-muted);
+}
+
+.auth-aside h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  color: var(--color-text);
+}
+
+.auth-aside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-aside li {
+  position: relative;
+  margin-bottom: 0.7rem;
+  padding-left: 1.1rem;
+  line-height: 1.45;
+}
+
+.auth-aside li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+}
+
+/* Tres portadas superpuestas: la del centro delante y las de los lados giradas hacia fuera. */
+.cover-fan {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 2.25rem;
+  padding-top: 0.75rem;
+}
+
+.cover-fan .cover {
+  flex: none;
+  width: 6.5rem;
+  transition: transform 0.3s ease;
+}
+
+.cover-fan .cover:nth-child(1) {
+  transform: translate(1.25rem, 0.6rem) rotate(-9deg);
+}
+
+.cover-fan .cover:nth-child(2) {
+  z-index: 1;
+}
+
+.cover-fan .cover:nth-child(3) {
+  transform: translate(-1.25rem, 0.6rem) rotate(9deg);
+}
+
+.cover-fan:hover .cover:nth-child(1) {
+  transform: translate(0.5rem, 0.8rem) rotate(-13deg);
+}
+
+.cover-fan:hover .cover:nth-child(3) {
+  transform: translate(-0.5rem, 0.8rem) rotate(13deg);
+}
+
+/* En pantallas estrechas el panel pasa debajo del formulario, solo con la lista. */
+@media (max-width: 48rem) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .auth-aside {
+    padding-top: 0;
+  }
+
+  .cover-fan {
+    display: none;
+  }
+}
+
 .field {
   display: flex;
   flex-direction: column;

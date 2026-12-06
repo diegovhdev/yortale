@@ -4,9 +4,11 @@ import "github.com/diegovhdev/yortale/web/components"
 
 templ LoginPage(f LoginForm) {
 	@components.FocusLayout("Iniciar sesión") {
-		<h1>Iniciar sesión</h1>
-		@LoginFormFragment(f)
-		<p>¿No tienes cuenta? <a href="/register">Regístrate</a></p>
+		@authPage("Al entrar encontrarás", loginPoints) {
+			<h1>Iniciar sesión</h1>
+			@LoginFormFragment(f)
+			<p>¿No tienes cuenta? <a href="/register">Regístrate</a></p>
+		}
 	}
 }
 
