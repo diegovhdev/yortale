@@ -16,8 +16,9 @@ import (
 	"github.com/diegovhdev/yortale/internal/platform/httpx"
 )
 
-// asset es un archivo estático preparado al arrancar: su contenido, su hash
-// y, si comprimido ocupa menos, su versión gzip.
+// asset representa un recurso estático cargado y listo para servir. Conserva
+// el contenido original, su hash para versionar la URL, el tipo MIME y una
+// copia gzip solo cuando la compresión reduce el tamaño.
 type asset struct {
 	data        []byte
 	gz          []byte
@@ -25,8 +26,9 @@ type asset struct {
 	contentType string
 }
 
-// assets se calcula una sola vez, la primera vez que se pide un archivo o una URL.
-// El contenido está incluido en el binario, así que no cambia mientras el servidor corre.
+// assets carga y prepara los recursos incluidos en StaticFS una sola vez.
+// Como están incrustados en el ejecutable, su contenido no cambia mientras
+// el servidor está en ejecución.
 var assets = sync.OnceValue(func() map[string]*asset {
 	m := map[string]*asset{}
 	err := fs.WalkDir(StaticFS, "static", func(p string, d fs.DirEntry, err error) error {
@@ -44,11 +46,13 @@ var assets = sync.OnceValue(func() map[string]*asset {
 			contentType: mime.TypeByExtension(path.Ext(p)),
 		}
 		if a.contentType == "" {
-			// La tabla de Go no incluye todas las extensiones (.ico, por ejemplo) y la del
-			// sistema depende del servidor; en ese caso se deduce del contenido.
+			// Si Go no reconoce la extensión, se intenta identificar el tipo MIME
+			// a partir del contenido del archivo.
 			a.contentType = http.DetectContentType(data)
 		}
 		if strings.HasPrefix(a.contentType, "text/") || strings.Contains(a.contentType, "javascript") {
+			// Se comprimen los recursos de texto y se guarda la copia gzip solo
+			// si ocupa menos que el archivo original.
 			var buf bytes.Buffer
 			zw, _ := gzip.NewWriterLevel(&buf, gzip.BestCompression)
 			_, _ = zw.Write(data)
@@ -61,15 +65,15 @@ var assets = sync.OnceValue(func() map[string]*asset {
 		return nil
 	})
 	if err != nil {
-		// Solo puede fallar si el embed está mal hecho, y eso se ve en cuanto arranca.
+		// No poder leer los recursos incrustados indica un error en su empaquetado.
 		panic("leer archivos estáticos: " + err.Error())
 	}
 	return m
 })
 
-// Asset devuelve la URL de un archivo estático (ruta relativa a web/static) con el hash
-// de su contenido en ?v=. Al cambiar el archivo cambia la URL, así que el navegador
-// puede guardarlo en caché para siempre sin quedarse con una versión vieja.
+// Asset devuelve la URL pública de un recurso relativo a web/static e incluye
+// el hash de su contenido en ?v=. Si cambia el archivo, cambia la URL y el
+// navegador no reutiliza en su lugar una versión anterior guardada en caché.
 func Asset(name string) string {
 	if a, ok := assets()[name]; ok {
 		return "/static/" + name + "?v=" + a.hash
@@ -77,8 +81,10 @@ func Asset(name string) string {
 	return "/static/" + name
 }
 
-// StaticHandler sirve los archivos de web/static. Debe montarse con http.StripPrefix("/static/", …).
-// Con el ?v= correcto se cachean un año; sin él, el navegador revalida con el ETag (304).
+// StaticHandler sirve los recursos de web/static. Al registrarlo en el router,
+// se debe quitar el prefijo /static/ con http.StripPrefix.
+// Una URL con el hash ?v= correcto se puede guardar en caché durante un año;
+// sin ese hash, el navegador debe revalidarla usando el ETag.
 func StaticHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		a, ok := assets()[r.URL.Path]
@@ -89,6 +95,7 @@ func StaticHandler() http.Handler {
 		h := w.Header()
 		h.Set("Content-Type", a.contentType)
 		h.Set("X-Content-Type-Options", "nosniff")
+		// Indica a las cachés que la respuesta puede variar según la compresión aceptada.
 		h.Add("Vary", "Accept-Encoding")
 		if r.URL.Query().Get("v") == a.hash {
 			h.Set("Cache-Control", "public, max-age=31536000, immutable")
@@ -102,7 +109,8 @@ func StaticHandler() http.Handler {
 			h.Set("Content-Encoding", "gzip")
 		}
 		h.Set("ETag", etag)
-		// ServeContent responde 304 si If-None-Match coincide con el ETag.
+		// ServeContent responde 304 cuando If-None-Match coincide con el ETag
+		// de la representación solicitada (original o comprimida).
 		http.ServeContent(w, r, r.URL.Path, time.Time{}, bytes.NewReader(data))
 	})
 }

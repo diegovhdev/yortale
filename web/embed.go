@@ -1,4 +1,5 @@
-// Package web contiene las plantillas templ y los archivos estáticos.
+// Package web contiene las plantillas de la interfaz y los recursos estáticos
+// que se incluyen en el ejecutable y se sirven desde el servidor.
 package web
 
 import "embed"
