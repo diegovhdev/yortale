@@ -170,6 +170,7 @@ flowchart LR
         suspender(["Suspender o reactivar<br/>una cuenta"])
         registro(["Consultar el registro<br/>de moderación"])
         borrarComentario(["Borrar cualquier comentario"])
+        quitarPortada(["Quitar portada<br/>indicando el motivo"])
         registrarAccion(["Registrar la acción<br/>en moderation_actions"])
 
         roles(["Cambiar el rol de una cuenta"])
@@ -179,6 +180,7 @@ flowchart LR
 
     lector --- reportar
     moderador --- cola & revisarHistoria & verOcultas & ocultar & descartar & revisarCuenta & suspender & registro & borrarComentario
+    moderador --- quitarPortada
     admin --- roles & generos & idiomas
 
     revisarHistoria -.->|"«extend»"| cola
@@ -187,6 +189,7 @@ flowchart LR
     suspender -.->|"«include»"| registrarAccion
     roles -.->|"«include»"| registrarAccion
     borrarComentario -.->|"«include»"| registrarAccion
+    quitarPortada -.->|"«include»"| registrarAccion
 ```
 
 - Los reportes que envía un lector son los que el equipo revisa en la cola. Son casos de actores
@@ -242,6 +245,7 @@ flowchart LR
 | Descartar un reporte de comentario | Moderador | `POST /moderation/comment-reports/{id}/dismiss` |
 | Ver y leer historias ocultas | Moderador | las mismas rutas de historias y capítulos |
 | Ocultar una historia o descartar reportes | Moderador | `/moderation/stories/{id}/…` |
+| Quitar la portada con motivo e historial | Moderador | `POST /moderation/stories/{id}/cover/remove` |
 | Suspender o reactivar una cuenta | Moderador | `/moderation/users/{username}/…` |
 | Cambiar el rol de una cuenta | Administrador | `POST /moderation/users/{username}/role` |
 | Gestionar géneros e idiomas | Administrador | `/admin/genres`, `/admin/languages` |

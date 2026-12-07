@@ -189,6 +189,10 @@ flowchart TB
 - El borrado de comentarios por el equipo usa `comments.Repository.DeleteByModerator`, tanto
   desde el capítulo como desde la cola de moderación. En una transacción marca el comentario
   como borrado, resuelve sus reportes y guarda una copia del texto en `moderation_actions`.
+- `moderation.Service` recibe el mismo cliente de Cloudinary que usa `stories` para retirar
+  portadas. Bloquea la historia, verifica que la portada siga siendo la revisada, prepara el
+  cambio y el historial y elimina la imagen antes de confirmar la transacción. La visibilidad
+  y los reportes de la historia no cambian. La migración `002_cover_moderation.sql` habilita la acción.
 
 ## Capas dentro de una feature
 

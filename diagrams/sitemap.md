@@ -63,7 +63,7 @@ flowchart TD
     subgraph moderacion["Moderación"]
         queue["Cola de reportes<br/>/moderation"]
         modLog["Registro de moderación<br/>/moderation/log"]
-        modStory["Moderar historia<br/>/moderation/stories/{id}"]
+        modStory["Moderar historia: ocultar o quitar portada<br/>/moderation/stories/{id}"]
         modUser["Moderar cuenta<br/>/moderation/users/{username}"]
     end
 
