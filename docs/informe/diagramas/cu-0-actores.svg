@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="260" viewBox="0 0 830 260" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Actores del sistema y su generalización</title>
+<desc id="d">Cinco actores: Visitante, Lector, Autor, Moderador y Administrador. Cada uno hereda del anterior: el Lector del Visitante, el Autor del Lector, el Moderador del Autor y el Administrador del Moderador.</desc>
+<defs>
+  <marker id="abierta" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L11 6 L1 11" fill="none" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+  <marker id="llena" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#4a3f36"/>
+  </marker>
+  <marker id="hueca" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L15 8 L1 15 z" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+</defs>
+<rect width="830" height="260" fill="#ffffff"/>
+<line x1="208" y1="98" x2="108" y2="98" stroke="#4a3f36" stroke-width="1.4" marker-end="url(#hueca)"/>
+<line x1="379" y1="98" x2="280" y2="98" stroke="#4a3f36" stroke-width="1.4" marker-end="url(#hueca)"/>
+<line x1="550" y1="98" x2="451" y2="98" stroke="#4a3f36" stroke-width="1.4" marker-end="url(#hueca)"/>
+<line x1="722" y1="98" x2="622" y2="98" stroke="#4a3f36" stroke-width="1.4" marker-end="url(#hueca)"/>
+<circle cx="72" cy="70" r="11" fill="#ffffff" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<path d="M72 81 V114 M52 93 H92 M72 114 L56 142 M72 114 L88 142" fill="none" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<text x="72.0" y="164.0" font-size="15" text-anchor="middle" fill="#2b231d" font-weight="700">Visitante</text>
+<text x="72.0" y="180.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">(sin cuenta)</text>
+<circle cx="244" cy="70" r="11" fill="#ffffff" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<path d="M244 81 V114 M224 93 H264 M244 114 L228 142 M244 114 L260 142" fill="none" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<text x="244.0" y="164.0" font-size="15" text-anchor="middle" fill="#2b231d" font-weight="700">Lector</text>
+<text x="244.0" y="180.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">(con sesión)</text>
+<circle cx="415" cy="70" r="11" fill="#ffffff" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<path d="M415 81 V114 M395 93 H435 M415 114 L399 142 M415 114 L431 142" fill="none" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<text x="415.0" y="164.0" font-size="15" text-anchor="middle" fill="#2b231d" font-weight="700">Autor</text>
+<text x="415.0" y="180.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">(usuario que escribe)</text>
+<circle cx="586" cy="70" r="11" fill="#ffffff" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<path d="M586 81 V114 M566 93 H606 M586 114 L570 142 M586 114 L602 142" fill="none" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<text x="586.0" y="164.0" font-size="15" text-anchor="middle" fill="#2b231d" font-weight="700">Moderador</text>
+<text x="586.0" y="180.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">(rol moderator)</text>
+<circle cx="758" cy="70" r="11" fill="#ffffff" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<path d="M758 81 V114 M738 93 H778 M758 114 L742 142 M758 114 L774 142" fill="none" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<text x="758.0" y="164.0" font-size="15" text-anchor="middle" fill="#2b231d" font-weight="700">Administrador</text>
+<text x="758.0" y="180.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">(rol admin)</text>
+<text x="415.0" y="232.0" font-size="14" text-anchor="middle" fill="#6b5a4b">Cada actor puede hacer todo lo del actor al que apunta su flecha, más lo suyo.</text>
+<rect x="127.5" y="76.1" width="61.0" height="18.0" rx="3" fill="#ffffff" fill-opacity="0.95"/>
+<text x="158.0" y="88.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">hereda de</text>
+<rect x="299.0" y="76.1" width="61.0" height="18.0" rx="3" fill="#ffffff" fill-opacity="0.95"/>
+<text x="329.5" y="88.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">hereda de</text>
+<rect x="470.0" y="76.1" width="61.0" height="18.0" rx="3" fill="#ffffff" fill-opacity="0.95"/>
+<text x="500.5" y="88.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">hereda de</text>
+<rect x="641.5" y="76.1" width="61.0" height="18.0" rx="3" fill="#ffffff" fill-opacity="0.95"/>
+<text x="672.0" y="88.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">hereda de</text>
+</svg>

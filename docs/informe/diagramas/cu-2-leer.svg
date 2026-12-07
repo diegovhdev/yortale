@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="830" height="640" viewBox="0 0 830 640" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Casos de uso: leer y acceder</title>
+<desc id="d">El Visitante ve una historia, lee capítulos (lo que incluye ver sus comentarios y, con sesión, registra el progreso), ve perfiles de autor con su número de seguidores y las favoritas públicas, consulta términos y privacidad, crea una cuenta e inicia sesión.</desc>
+<defs>
+  <marker id="abierta" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L11 6 L1 11" fill="none" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+  <marker id="llena" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#4a3f36"/>
+  </marker>
+  <marker id="hueca" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L15 8 L1 15 z" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+</defs>
+<rect width="830" height="640" fill="#ffffff"/>
+<rect x="130" y="16" width="685" height="608" rx="10" fill="#fcfaf8" stroke="#8c7b6b" stroke-width="1.5"/>
+<text x="146.0" y="40.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">YorTale: leer y acceder</text>
+<line x1="88.0" y1="318.0" x2="220.0" y2="90.0" stroke="#4a3f36" stroke-width="1.3"/>
+<line x1="88.0" y1="318.0" x2="220.0" y2="200.0" stroke="#4a3f36" stroke-width="1.3"/>
+<line x1="88.0" y1="318.0" x2="220.0" y2="340.0" stroke="#4a3f36" stroke-width="1.3"/>
+<line x1="88.0" y1="318.0" x2="220.0" y2="432.0" stroke="#4a3f36" stroke-width="1.3"/>
+<line x1="88.0" y1="318.0" x2="220.0" y2="515.0" stroke="#4a3f36" stroke-width="1.3"/>
+<line x1="88.0" y1="318.0" x2="220.0" y2="585.0" stroke="#4a3f36" stroke-width="1.3"/>
+<line x1="470.0" y1="200.0" x2="590.5" y2="174.2" stroke="#4a3f36" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#abierta)"/>
+<line x1="555.0" y1="245.0" x2="434.5" y2="219.2" stroke="#4a3f36" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#abierta)"/>
+<line x1="555.0" y1="340.0" x2="470.0" y2="340.0" stroke="#4a3f36" stroke-width="1.3" stroke-dasharray="6 4" marker-end="url(#abierta)"/>
+<circle cx="62" cy="290" r="11" fill="#ffffff" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<path d="M62 301 V334 M42 313 H82 M62 334 L46 362 M62 334 L78 362" fill="none" stroke="#4a3f36" stroke-width="2" stroke-linecap="round"/>
+<text x="62.0" y="384.0" font-size="15" text-anchor="middle" fill="#2b231d" font-weight="700">Visitante</text>
+<text x="62.0" y="400.0" font-size="12.5" text-anchor="middle" fill="#6b5a4b">(sin cuenta)</text>
+<ellipse cx="345" cy="90" rx="125.0" ry="27.5" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="345.0" y="95.2" font-size="15" text-anchor="middle" fill="#2b231d">Ver una historia</text>
+<ellipse cx="345" cy="200" rx="125.0" ry="27.5" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="345.0" y="205.2" font-size="15" text-anchor="middle" fill="#2b231d">Leer un capítulo</text>
+<ellipse cx="345" cy="340" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="345.0" y="336.1" font-size="15" text-anchor="middle" fill="#2b231d">Ver el perfil de un autor</text>
+<text x="345.0" y="354.4" font-size="15" text-anchor="middle" fill="#2b231d">(con sus seguidores)</text>
+<ellipse cx="345" cy="432" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="345.0" y="428.1" font-size="15" text-anchor="middle" fill="#2b231d">Consultar términos</text>
+<text x="345.0" y="446.4" font-size="15" text-anchor="middle" fill="#2b231d">y privacidad</text>
+<ellipse cx="345" cy="515" rx="125.0" ry="27.5" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="345.0" y="520.2" font-size="15" text-anchor="middle" fill="#2b231d">Crear una cuenta</text>
+<ellipse cx="345" cy="585" rx="125.0" ry="27.5" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="345.0" y="590.2" font-size="15" text-anchor="middle" fill="#2b231d">Iniciar sesión</text>
+<ellipse cx="680" cy="155" rx="125.0" ry="27.5" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="680.0" y="160.2" font-size="15" text-anchor="middle" fill="#2b231d">Ver los comentarios</text>
+<ellipse cx="680" cy="245" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="680.0" y="241.1" font-size="15" text-anchor="middle" fill="#2b231d">Registrar el progreso</text>
+<text x="680.0" y="259.4" font-size="15" text-anchor="middle" fill="#2b231d">de lectura</text>
+<ellipse cx="680" cy="340" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
+<text x="680.0" y="336.1" font-size="15" text-anchor="middle" fill="#2b231d">Ver las favoritas públicas</text>
+<text x="680.0" y="354.4" font-size="15" text-anchor="middle" fill="#2b231d">de un usuario</text>
+<rect x="498.7" y="169.7" width="63.1" height="18.6" rx="3" fill="#ffffff" fill-opacity="0.95"/>
+<text x="530.2" y="182.1" font-size="13" text-anchor="middle" fill="#6b5a4b" font-style="italic">«include»</text>
+<rect x="459.8" y="231.7" width="69.9" height="34.2" rx="3" fill="#ffffff" fill-opacity="0.95"/>
+<text x="494.8" y="244.1" font-size="13" text-anchor="middle" fill="#6b5a4b" font-style="italic">«extend»</text>
+<text x="494.8" y="259.7" font-size="13" text-anchor="middle" fill="#6b5a4b">con sesión</text>
+<rect x="482.9" y="322.6" width="59.2" height="18.6" rx="3" fill="#ffffff" fill-opacity="0.95"/>
+<text x="512.5" y="335.0" font-size="13" text-anchor="middle" fill="#6b5a4b" font-style="italic">«extend»</text>
+</svg>

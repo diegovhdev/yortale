@@ -207,6 +207,47 @@ body > header > a:hover {
   background: var(--color-surface-raised);
 }
 
+/* Notificaciones sin leer: un número en una pastilla del color de la marca. En la pestaña va
+   sobre la esquina del avatar y se oculta al abrir el menú, donde sale junto a «Notificaciones». */
+.unread-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  padding: 0 0.35rem;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.user-menu > summary {
+  position: relative;
+}
+
+.user-menu-badge {
+  position: absolute;
+  top: -0.3rem;
+  left: 2rem;
+  border: 2px solid var(--color-bg);
+  box-sizing: content-box;
+}
+
+.user-menu[open] .user-menu-badge {
+  display: none;
+}
+
+.user-menu-panel .user-menu-notifications {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
 .user-menu-name {
   max-width: 12rem;
   overflow: hidden;
@@ -381,6 +422,10 @@ body > header > a:hover {
 
   .user-menu .avatar-md {
     --avatar-size: 2rem;
+  }
+
+  .user-menu-badge {
+    left: 1.45rem;
   }
 
   .user-menu > summary::after {
@@ -867,6 +912,108 @@ form[id$="-form"] {
 #login-form,
 #register-form {
   max-width: 28rem;
+}
+
+/* Entrar y crear cuenta: el formulario a la izquierda y, en el hueco de la derecha, un abanico
+   de portadas y lo que se puede hacer con una cuenta (auth.authPage). */
+.auth-page {
+  display: grid;
+  grid-template-columns: minmax(0, 28rem) minmax(0, 1fr);
+  gap: 5rem;
+  align-items: start;
+}
+
+/* El hueco entre el formulario y las portadas no cabe en el ancho normal del contenido, así
+   que estas páginas se ensanchan un poco (en pantallas estrechas no hace falta: el panel va
+   debajo y min() ya ajusta el ancho a la ventana). */
+main:has(> .auth-page) {
+  width: min(100% - 2rem, 54rem);
+}
+
+.auth-aside {
+  padding-top: 3.5rem;
+  color: var(--color-text-muted);
+}
+
+.auth-aside h2 {
+  margin: 0 0 0.75rem;
+  font-family: var(--font-serif);
+  font-size: 1.35rem;
+  color: var(--color-text);
+}
+
+.auth-aside ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.auth-aside li {
+  position: relative;
+  margin-bottom: 0.7rem;
+  padding-left: 1.1rem;
+  line-height: 1.45;
+}
+
+.auth-aside li::before {
+  content: "";
+  position: absolute;
+  top: 0.55em;
+  left: 0;
+  width: 0.4rem;
+  height: 0.4rem;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+}
+
+/* Tres portadas superpuestas: la del centro delante y las de los lados giradas hacia fuera. */
+.cover-fan {
+  display: flex;
+  justify-content: center;
+  margin: 0 auto 2.25rem;
+  padding-top: 0.75rem;
+}
+
+.cover-fan .cover {
+  flex: none;
+  width: 6.5rem;
+  transition: transform 0.3s ease;
+}
+
+.cover-fan .cover:nth-child(1) {
+  transform: translate(1.25rem, 0.6rem) rotate(-9deg);
+}
+
+.cover-fan .cover:nth-child(2) {
+  z-index: 1;
+}
+
+.cover-fan .cover:nth-child(3) {
+  transform: translate(-1.25rem, 0.6rem) rotate(9deg);
+}
+
+.cover-fan:hover .cover:nth-child(1) {
+  transform: translate(0.5rem, 0.8rem) rotate(-13deg);
+}
+
+.cover-fan:hover .cover:nth-child(3) {
+  transform: translate(-0.5rem, 0.8rem) rotate(13deg);
+}
+
+/* En pantallas estrechas el panel pasa debajo del formulario, solo con la lista. */
+@media (max-width: 48rem) {
+  .auth-page {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+  }
+
+  .auth-aside {
+    padding-top: 0;
+  }
+
+  .cover-fan {
+    display: none;
+  }
 }
 
 .field {
@@ -1985,12 +2132,46 @@ form[action$="/suspend"] button:hover {
   display: none;
 }
 
+/* Aviso de comentarios nuevos (NewCommentsNotice): una barra sobre la lista que la cambia por la
+   página nueva al pulsarla. Aparece con un fundido para que se note sin mover nada de golpe. */
+.comments-news {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-top: 1.25rem;
+  padding: 0.6rem 1rem;
+  color: var(--color-text);
+  text-decoration: none;
+  background: var(--color-surface-raised);
+  border: 1px solid var(--color-brand-primary);
+  border-radius: var(--radius-md);
+  transition: opacity 0.2s ease, background-color 0.15s ease;
+}
+
+@starting-style {
+  .comments-news {
+    opacity: 0;
+  }
+}
+
+.comments-news:hover {
+  background: var(--color-surface);
+}
+
+.comments-news-action {
+  font-weight: 600;
+  color: var(--color-link);
+}
+
 /* El aviso de «no hay comentarios» desaparece en cuanto la lista tiene alguno (también con htmx). */
 .comment-list:has(li) ~ .comments-empty {
   display: none;
 }
 
 .comment {
+  /* Sitio para la cabecera fija al saltar a un comentario (#comment-N, «Ver menos»). */
+  scroll-margin-top: 5rem;
   padding: 0.9rem 1.1rem;
   background: var(--color-surface);
   border: 1px solid var(--color-border);
@@ -2048,9 +2229,46 @@ a.comment-author:hover {
 }
 
 .comment-body {
+  /* Líneas que se ven de un comentario largo antes de «Ver más» (también lo lee comment-clamp.js). */
+  --clamp-lines: 10;
   white-space: pre-line;
   overflow-wrap: anywhere;
   color: var(--color-text-reading);
+}
+
+/* Comentario largo (commentClamp): plegado, se corta a --clamp-lines líneas y se desvanece al
+   final; desplegado, vuelve a su altura. interpolate-size permite animar hasta height: auto;
+   donde no se soporta, cambia al momento. .animate llega un fotograma después de cargar, para
+   que el primer recorte no se vea animado. */
+.comment-body.clamp {
+  overflow: hidden;
+  interpolate-size: allow-keywords;
+}
+
+.comment-body.clamp:not(.open) {
+  height: calc(var(--clamp-lines) * 1lh);
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
+}
+
+.comment-body.clamp.animate {
+  transition: height 0.25s ease;
+}
+
+/* «Ver más» parece un enlace, no el botón principal de global.css. */
+.comment-more {
+  padding: 0;
+  margin-top: 0.35rem;
+  border: 0;
+  background: none;
+  color: var(--color-link);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.comment-more:hover {
+  background: none;
+  color: var(--color-link-hover);
+  text-decoration: underline;
 }
 
 .comment-actions {
@@ -2091,6 +2309,21 @@ a.comment-author:hover {
   min-height: 5rem;
 }
 
+/* Contador de caracteres del comentario (charCount): discreto, a la derecha bajo el texto, y
+   en el color de la marca cuando quedan pocos. */
+.comment-form .char-count {
+  display: block;
+  margin-top: 0.25rem;
+  text-align: right;
+  color: var(--color-text-subtle);
+  font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.comment-form .char-count.near {
+  color: var(--color-brand-primary);
+}
+
 /* Tablas de datos de las páginas de administración (idiomas). En pantallas estrechas se
    desplaza la tabla, no la página. */
 .data-table {
@@ -2112,6 +2345,88 @@ a.comment-author:hover {
   color: var(--color-text-muted);
   font-weight: 600;
   font-size: 0.85rem;
+}
+
+/* Notificaciones: una lista de filas con la foto de quien la provocó; las nuevas, destacadas
+   con el color de la marca. */
+.notification-list {
+  list-style: none;
+  margin: 1rem 0;
+  padding: 0;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+  overflow: hidden;
+}
+
+.notification {
+  display: flex;
+  gap: 0.85rem;
+  align-items: flex-start;
+  padding: 0.9rem 1.1rem;
+  border-left: 3px solid transparent;
+}
+
+.notification + .notification {
+  border-top: 1px solid var(--color-border);
+}
+
+.notification.is-unread {
+  border-left-color: var(--color-brand-primary);
+  background: var(--color-surface-raised);
+}
+
+.notification-avatar {
+  flex: none;
+  line-height: 0;
+}
+
+.notification-body {
+  min-width: 0;
+}
+
+.notification-body p {
+  margin: 0;
+}
+
+.notification-actor {
+  font-weight: 650;
+  color: var(--color-text);
+}
+
+.notification-new {
+  display: inline-block;
+  margin-right: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  vertical-align: 0.1em;
+}
+
+.notification-excerpt {
+  display: block;
+  margin-top: 0.35rem;
+  padding-left: 0.75rem;
+  border-left: 2px solid var(--color-border-strong);
+  color: var(--color-text-muted);
+  text-decoration: none;
+  overflow-wrap: anywhere;
+}
+
+.notification-excerpt:hover {
+  color: var(--color-text);
+}
+
+.notification-time {
+  display: block;
+  margin-top: 0.3rem;
+  color: var(--color-text-subtle);
+  font-size: 0.8rem;
 }
 
 /* Biblioteca del lector */
@@ -2447,6 +2762,61 @@ a.comment-author:hover {
 
 .author-heading h1 {
   margin-bottom: 0.25rem;
+}
+
+/* Perfil público: el botón para seguir y el número de seguidores, bajo los datos. */
+.follow-box {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  margin: 0.75rem 0 0;
+}
+
+.follow-box .error {
+  flex-basis: 100%;
+}
+
+.follow-button {
+  padding: 0.4rem 1.1rem;
+  font-size: 0.875rem;
+}
+
+/* A los visitantes, «Seguir» es un enlace a iniciar sesión con el mismo aspecto que el botón. */
+a.follow-button {
+  border-radius: var(--radius-full);
+  background: var(--color-brand-primary);
+  color: var(--color-brand-on-primary);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+a.follow-button:hover {
+  background: var(--color-brand-primary-hover);
+}
+
+/* «Siguiendo» es secundario: pulsarlo deja de seguir. */
+.follow-button[aria-pressed="true"] {
+  border-color: var(--color-border);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+}
+
+.follow-button[aria-pressed="true"]:hover {
+  border-color: var(--color-border-strong);
+  background: var(--color-umber-700);
+}
+
+/* hx-disable lo desactiva mientras se guarda, pero el cambio ya se ve (actualización optimista
+   en follow-button.js): no se atenúa como los demás botones desactivados. */
+.follow-button:disabled {
+  opacity: 1;
+}
+
+.follower-count {
+  color: var(--color-text-muted);
+  font-size: 0.925rem;
+  font-variant-numeric: tabular-nums;
 }
 
 /* Comentarios: la foto, pequeña, delante del nombre. */

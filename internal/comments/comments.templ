@@ -22,6 +22,9 @@ templ ChapterComments(s Section) {
 // queda en el capítulo con ?comments=N, que sin JS da la misma página.
 templ CommentsPage(s Section) {
 	<div id="comments-page" class="swap-region">
+		if s.Live {
+			@newPoller(s)
+		}
 		<ol id="comments-list" class="comment-list">
 			for _, t := range s.Threads {
 				@thread(s.Scope, t)
@@ -46,6 +49,58 @@ templ CommentsPage(s Section) {
 			NextLabel:   "Más antiguos →",
 		})
 	</div>
+}
+
+// PageFragment es la respuesta de htmx con una página de comentarios: el bloque y, con
+// <hx-partial>, el contador de la cabecera al día.
+templ PageFragment(s Section) {
+	@CommentsPage(s)
+	<hx-partial hx-target="#comments-count" hx-swap="innerHTML">{ strconv.Itoa(s.Total) }</hx-partial>
+}
+
+// newPoller pregunta cada pollEvery si hay comentarios nuevos (GET …/comments/new) mientras
+// commentsVisible (comments-news.js) lo permita: la pestaña y los comentarios a la vista. Si los
+// hay, el aviso (NewCommentsNotice) se pone en #comments-news; la lista no se toca hasta que el
+// lector pulsa «Mostrar», así que nada se mueve mientras lee o escribe. Es un elemento aparte
+// para que el bloque no se atenúe en cada consulta (.swap-region.htmx-request), y al sustituirse
+// el bloque htmx para su temporizador. Si se está cambiando de página no sale (hx-sync), y un
+// error (el capítulo dejó de verse, el servidor falló) no toca la página. aria-live anuncia el
+// aviso a los lectores de pantalla. En htmx 4 el filtro va pegado al evento («every[…] 5s»):
+// escrito como en htmx 2 («every 5s […]») se toma por una opción más y se ignora sin avisar.
+templ newPoller(s Section) {
+	<div
+		hidden
+		hx-get={ s.NewURL() }
+		hx-trigger={ "every[commentsVisible(this)] " + pollEvery }
+		hx-target="#comments-news"
+		hx-swap="innerHTML"
+		hx-sync="#comments-page:drop"
+		hx-status:4xx="swap:none"
+		hx-status:5xx="swap:none"
+	></div>
+	<div id="comments-news" aria-live="polite"></div>
+}
+
+// NewCommentsNotice es el aviso de comentarios nuevos. «Mostrar» trae la primera página (con
+// ellos y un LastID nuevo) en lugar del bloque, como la paginación; sin JS nunca aparece, pero el
+// enlace lleva igualmente a los comentarios del capítulo.
+templ NewCommentsNotice(s Scope, n int) {
+	<a
+		href={ templ.URL(s.PageURL(1, "comments")) }
+		class="comments-news"
+		hx-get={ s.FragmentURL(1) }
+		hx-target="#comments-page"
+		hx-swap="outerHTML"
+		hx-sync="#comments-page:replace"
+		hx-indicator="#comments-page"
+	>
+		if n == 1 {
+			Hay 1 comentario nuevo
+		} else {
+			Hay { strconv.Itoa(n) } comentarios nuevos
+		}
+		<span class="comments-news-action">Mostrar</span>
+	</a>
 }
 
 // postArea es el formulario para comentar, o el motivo por el que no se puede.
@@ -90,7 +145,8 @@ templ Article(s Scope, c Comment) {
 			<p>Comentario borrado.</p>
 		</article>
 	} else {
-		<article id={ c.Anchor() } class="comment">
+		// commentClamp (comment-clamp.js) recorta los comentarios largos; sin JS se ven enteros.
+		<article id={ c.Anchor() } class="comment" x-data="commentClamp">
 			<header class="comment-meta">
 				@components.Avatar(c.Avatar())
 				if c.AuthorURL() != "" {
@@ -102,13 +158,35 @@ templ Article(s Scope, c Comment) {
 					<span class="badge">Autor</span>
 				}
 				<a href={ templ.URL(s.ChapterURL() + "#" + c.Anchor()) } class="comment-time">
-					<time datetime={ c.CreatedAt.UTC().Format(time.RFC3339) }>{ formatDateTime(c.CreatedAt) }</time>
+					// relativeTime (relative-time.js) la cambia por «hace 5 minutos»; sin JS se ve tal cual.
+					<time
+						datetime={ c.CreatedAt.UTC().Format(time.RFC3339) }
+						x-data="relativeTime"
+						x-effect="label && ($el.textContent = label)"
+						:title="title || null"
+						@relative-time-tick.window="update()"
+					>{ formatDateTime(c.CreatedAt) }</time>
 				</a>
 				if c.Edited() {
 					<span title={ "Editado el " + formatDateTime(c.UpdatedAt) }>(editado)</span>
 				}
 			</header>
-			<div class="comment-body">{ c.Body }</div>
+			<div
+				id={ c.Anchor() + "-body" }
+				class="comment-body"
+				x-ref="body"
+				:class="{ clamp: long, open: open, animate: animate }"
+			>{ c.Body }</div>
+			<template x-if="long">
+				<button
+					type="button"
+					class="comment-more"
+					aria-controls={ c.Anchor() + "-body" }
+					:aria-expanded="open.toString()"
+					@click="toggle()"
+					x-text="open ? 'Ver menos' : 'Ver más'"
+				></button>
+			</template>
 			if s.CanEdit(c) || s.CanDelete(c) || s.CanReport(c) {
 				<p class="comment-actions">
 					if s.CanEdit(c) {
@@ -160,7 +238,8 @@ templ FormFragment(f Form) {
 		if f.Inline {
 			<input type="hidden" name="inline" value="1"/>
 		}
-		<div class="field">
+		// charCount (char-count.js) cuenta los caracteres; el contador solo se dibuja con JS.
+		<div class="field" x-data="charCount" data-max={ strconv.Itoa(maxBodyRunes) }>
 			<label for={ f.BodyID() }>{ f.Label() }</label>
 			<textarea
 				id={ f.BodyID() }
@@ -172,7 +251,17 @@ templ FormFragment(f Form) {
 					aria-invalid="true"
 					aria-describedby={ f.BodyID() + "-error" }
 				}
+				x-init="count($el.value)"
+				@input="count($event.target.value)"
 			>{ f.Body }</textarea>
+			<template x-if="true">
+				<small
+					class="char-count"
+					:class="{ near: near }"
+					:aria-live="near ? 'polite' : 'off'"
+					x-text="label"
+				></small>
+			</template>
 			if f.Errors["body"] != "" {
 				<small id={ f.BodyID() + "-error" } class="error">{ f.Errors["body"] }</small>
 			}

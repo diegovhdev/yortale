@@ -3,7 +3,7 @@
 // sin seguirlas.
 //
 // La biblioteca y las favoritas son las listas reading_lists de tipo 'library' y 'favorites'
-// de cada usuario (como mucho una de cada, por el índice reading_lists_one_system_list). Se
+// de cada usuario (como mucho una de cada, por UNIQUE (user_id, kind)). Se
 // crean la primera vez que el lector guarda una historia en ellas. La biblioteca es privada;
 // las favoritas salen en su perfil salvo que las haga privadas (reading_lists.is_public).
 package library

@@ -164,6 +164,47 @@ func TestCommentsIntegration(t *testing.T) {
 		t.Fatalf("enlace permanente: %q, se esperaba %q", link, want)
 	}
 
+	// ---------- Comentarios nuevos ----------
+	sec, err = svc.ChapterSection(ctx, reader, story, chapter, 1)
+	must(err)
+	if !sec.Live || sec.LastID != last.ID {
+		t.Fatalf("la primera página debe avisar desde el último comentario: live %v, lastID %d (se esperaba %d)", sec.Live, sec.LastID, last.ID)
+	}
+	if page2, err := svc.ChapterSection(ctx, reader, story, chapter, 2); err != nil || page2.Live {
+		t.Fatalf("la página 2 no avisa: live %v, err %v", page2.Live, err)
+	}
+	newCount := func(viewer *auth.User) int {
+		t.Helper()
+		_, n, err := svc.NewComments(ctx, viewer, chapter.ID, sec.LastID)
+		must(err)
+		return n
+	}
+	if n := newCount(reader); n != 0 {
+		t.Fatalf("sin comentarios nuevos: %d", n)
+	}
+	// Un comentario y una respuesta de otros cuentan; el propio no, porque ya se ve al publicarlo.
+	_, fresh, err := svc.Create(ctx, other, chapter.ID, Input{Body: "Recién llegado"})
+	must(err)
+	_, _, err = svc.Create(ctx, author, chapter.ID, Input{Body: "Respuesta", ParentID: strconv.FormatInt(fresh.ID, 10)})
+	must(err)
+	_, _, err = svc.Create(ctx, reader, chapter.ID, Input{Body: "El mío"})
+	must(err)
+	if n := newCount(reader); n != 2 {
+		t.Fatalf("el lector debe ver 2 nuevos (no el suyo): %d", n)
+	}
+	if n := newCount(nil); n != 3 {
+		t.Fatalf("un visitante debe ver 3 nuevos: %d", n)
+	}
+	// Los borrados dejan de contar.
+	_, err = svc.Delete(ctx, other, fresh.ID)
+	must(err)
+	if n := newCount(reader); n != 1 {
+		t.Fatalf("tras borrar uno: %d", n)
+	}
+	if _, _, err := svc.NewComments(ctx, reader, draft.ID, 0); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("comentarios nuevos de un borrador ajeno: se esperaba ErrNotFound, llegó %v", err)
+	}
+
 	// ---------- Historia oculta ----------
 	_, err = pool.Exec(ctx, `UPDATE stories SET hidden_at = now(), hidden_reason = 'prueba' WHERE id = $1`, story.ID)
 	must(err)
@@ -175,5 +216,8 @@ func TestCommentsIntegration(t *testing.T) {
 	}
 	if _, err := svc.Update(ctx, other, last.ID, "Editado"); !errors.Is(err, ErrNotFound) {
 		t.Fatalf("editar en una historia oculta: se esperaba ErrNotFound, llegó %v", err)
+	}
+	if _, _, err := svc.NewComments(ctx, other, chapter.ID, 0); !errors.Is(err, ErrNotFound) {
+		t.Fatalf("comentarios nuevos de una historia oculta: se esperaba ErrNotFound, llegó %v", err)
 	}
 }

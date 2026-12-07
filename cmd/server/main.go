@@ -12,8 +12,10 @@ import (
 
 	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/comments"
+	"github.com/diegovhdev/yortale/internal/follows"
 	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/moderation"
+	"github.com/diegovhdev/yortale/internal/notifications"
 	"github.com/diegovhdev/yortale/internal/platform/cloudinary"
 	"github.com/diegovhdev/yortale/internal/platform/config"
 	"github.com/diegovhdev/yortale/internal/platform/database"
@@ -59,7 +61,13 @@ func run() error {
 	storyService := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool), stories.NewLanguageRepository(pool), authService, covers)
 	commentService := comments.NewService(comments.NewRepository(pool), storyService)
 	libraryService := library.NewService(library.NewRepository(pool), storyService, authService)
+	followService := follows.NewService(follows.NewRepository(pool), authService)
 	modService := moderation.NewService(moderation.NewRepository(pool), storyService, authService)
+	// Las notificaciones las crean otras features al comentar, seguir y publicar.
+	notifService := notifications.NewService(notifications.NewRepository(pool))
+	storyService.SetNotifier(notifService)
+	commentService.SetNotifier(notifService)
+	followService.SetNotifier(notifService)
 
 	go cleanupSessions(ctx, authService)
 
@@ -70,6 +78,8 @@ func run() error {
 			Stories:       storyService,
 			Comments:      commentService,
 			Library:       libraryService,
+			Follows:       followService,
+			Notifications: notifService,
 			Moderation:    modService,
 			SecureCookies: cfg.SecureCookies(),
 		}),

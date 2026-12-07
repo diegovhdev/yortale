@@ -15,8 +15,10 @@ import (
 
 	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/comments"
+	"github.com/diegovhdev/yortale/internal/follows"
 	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/moderation"
+	"github.com/diegovhdev/yortale/internal/notifications"
 	"github.com/diegovhdev/yortale/internal/platform/dbtest"
 	"github.com/diegovhdev/yortale/internal/stories"
 )
@@ -31,11 +33,13 @@ func TestSettingsIntegration(t *testing.T) {
 	storySvc := stories.NewService(stories.NewStoryRepository(pool), stories.NewChapterRepository(pool),
 		stories.NewLanguageRepository(pool), authSvc, nil)
 	router := NewRouter(Deps{
-		Auth:       authSvc,
-		Stories:    storySvc,
-		Comments:   comments.NewService(comments.NewRepository(pool), storySvc),
-		Library:    library.NewService(library.NewRepository(pool), storySvc, authSvc),
-		Moderation: moderation.NewService(moderation.NewRepository(pool), storySvc, authSvc),
+		Auth:          authSvc,
+		Stories:       storySvc,
+		Comments:      comments.NewService(comments.NewRepository(pool), storySvc),
+		Library:       library.NewService(library.NewRepository(pool), storySvc, authSvc),
+		Follows:       follows.NewService(follows.NewRepository(pool), authSvc),
+		Notifications: notifications.NewService(notifications.NewRepository(pool)),
+		Moderation:    moderation.NewService(moderation.NewRepository(pool), storySvc, authSvc),
 	})
 
 	const password = "contraseña-vieja"

@@ -1,0 +1,52 @@
+package auth
+
+// authPage pone el formulario de entrar o crear cuenta a la izquierda y, a su derecha, un panel
+// con un abanico de portadas y lo que se puede hacer con una cuenta, para que la página no quede
+// vacía. En pantallas estrechas el panel pasa debajo, sin las portadas (app.css).
+templ authPage(heading string, points []string) {
+	<div class="auth-page">
+		<div class="auth-main">
+			{ children... }
+		</div>
+		<aside class="auth-aside" aria-label="Qué puedes hacer en YorTale">
+			@coverFan()
+			<h2>{ heading }</h2>
+			<ul>
+				for _, p := range points {
+					<li>{ p }</li>
+				}
+			</ul>
+		</aside>
+	</div>
+}
+
+// coverFan son tres portadas generadas de historias inventadas, abiertas en abanico. Son solo
+// decoración (aria-hidden) y usan las mismas clases que las portadas generadas de stories.
+templ coverFan() {
+	<div class="cover-fan" aria-hidden="true">
+		@fanCover("El último faro de Albarán", "cover-tone-2")
+		@fanCover("La cartógrafa de sueños", "cover-tone-4")
+		@fanCover("Cenizas en Valdemora", "cover-tone-0")
+	</div>
+}
+
+templ fanCover(title, tone string) {
+	<div class={ "cover", "cover-generated", tone }>
+		<div class="cover-generated-text">
+			<span class="cover-title">{ title }</span>
+		</div>
+	</div>
+}
+
+var registerPoints = []string{
+	"Sigue historias y retoma la lectura donde la dejaste.",
+	"Guarda tus favoritas y muéstralas en tu perfil.",
+	"Publica tus propias historias, capítulo a capítulo.",
+	"Comenta, sigue a tus autores y entérate de lo que publican.",
+}
+
+var loginPoints = []string{
+	"Tu biblioteca, con los capítulos que aún no has leído.",
+	"Las respuestas a tus comentarios y tus nuevos seguidores.",
+	"Tus historias y borradores, listos para seguir escribiendo.",
+}

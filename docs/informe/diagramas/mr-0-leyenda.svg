@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="170" viewBox="0 0 640 170" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Notación del modelo relacional</title>
+<desc id="d">Leyenda de la notación pata de gallo.</desc>
+<defs>
+  <marker id="abierta" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L11 6 L1 11" fill="none" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+  <marker id="llena" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#4a3f36"/>
+  </marker>
+  <marker id="hueca" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L15 8 L1 15 z" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+</defs>
+<rect width="640" height="170" fill="#ffffff"/>
+<path d="M20.0 118.0 L130.0 118.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M20.0 150.0 L130.0 150.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<rect x="20" y="20" width="110.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+<path d="M20 54 V26 Q20 20 26 20 H124.0 Q130.0 20 130.0 26 V54 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
+<text x="32.0" y="43.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">tabla</text>
+<text x="30.0" y="72.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="80.0" y="72.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<text x="150.0" y="38.0" font-size="14" text-anchor="start" fill="#2b231d">PK: clave primaria (en coral).</text>
+<text x="150.0" y="58.0" font-size="14" text-anchor="start" fill="#2b231d">FK: clave foránea (en malva), seguida de la tabla a la que apunta.</text>
+<text x="150.0" y="78.0" font-size="14" text-anchor="start" fill="#2b231d">PK, FK: forma parte de una clave primaria compuesta y además es foránea.</text>
+<line x1="28.0" y1="126.0" x2="28.0" y2="110.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="126.0" x2="35.0" y2="110.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="115.0" y1="118.0" x2="130.0" y2="127.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="115.0" y1="118.0" x2="130.0" y2="118.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="115.0" y1="118.0" x2="130.0" y2="109.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="108.0" cy="118.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<text x="150.0" y="123.0" font-size="14" text-anchor="start" fill="#2b231d">Exactamente uno → cero o muchos: la clave foránea es obligatoria (NOT NULL).</text>
+<line x1="28.0" y1="158.0" x2="28.0" y2="142.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="40.0" cy="150.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="115.0" y1="150.0" x2="130.0" y2="159.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="115.0" y1="150.0" x2="130.0" y2="150.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="115.0" y1="150.0" x2="130.0" y2="141.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="108.0" cy="150.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<text x="150.0" y="155.0" font-size="14" text-anchor="start" fill="#2b231d">Cero o uno → cero o muchos: la clave foránea admite NULL.</text>
+</svg>

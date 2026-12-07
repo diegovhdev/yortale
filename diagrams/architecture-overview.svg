@@ -1,0 +1,150 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1400" height="660" viewBox="0 0 1400 660" font-family="system-ui, -apple-system, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif" role="img" aria-labelledby="titulo descripcion">
+  <title id="titulo">Arquitectura de YorTale: frontend y backend</title>
+  <desc id="descripcion">El navegador y la parte de presentación del servidor Go (plantillas templ y archivos estáticos) forman el frontend; la parte de lógica del servidor Go (router, middleware y features) y los servicios externos (PostgreSQL en Neon y Cloudinary) forman el backend. El servidor Go es un solo binario, atravesado por la línea que separa ambos lados.</desc>
+
+  <defs>
+    <marker id="flecha" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" fill="#cfc6bc"/>
+    </marker>
+    <style>
+      .cluster { fill: #221d18; stroke: #6b5f53; stroke-width: 1.5; }
+      .cluster-title { fill: #f1ece6; font-size: 15px; font-weight: 600; }
+      .node { fill: #2f2822; stroke: #a8998a; stroke-width: 1.5; }
+      .node-text { fill: #f1ece6; font-size: 14px; text-anchor: middle; }
+      .edge { fill: none; stroke: #cfc6bc; stroke-width: 1.6; marker-end: url(#flecha); }
+      .edge-dashed { fill: none; stroke: #cfc6bc; stroke-width: 1.6; stroke-dasharray: 4 4; }
+      .label-bg { fill: #3a322b; }
+      .label { fill: #e7e0d8; font-size: 12px; text-anchor: middle; }
+      .half-label { font-size: 13px; font-style: italic; text-anchor: middle; }
+    </style>
+  </defs>
+
+  <!-- Fondo -->
+  <rect width="1400" height="660" fill="#14110e"/>
+
+  <!-- Fondos de frontend y backend: se tocan en x = 710 -->
+  <path d="M710 15 H34 Q20 15 20 29 V631 Q20 645 34 645 H710 Z" fill="#8b5cf6" fill-opacity="0.13"/>
+  <path d="M710 15 H1366 Q1380 15 1380 29 V631 Q1380 645 1366 645 H710 Z" fill="#f97316" fill-opacity="0.11"/>
+  <text x="40" y="44" fill="#c4b5fd" font-size="20" font-weight="700">Frontend</text>
+  <text x="40" y="64" fill="#c4b5fd" font-size="12" fill-opacity="0.85">lo que recibe y ejecuta el navegador</text>
+  <text x="1360" y="44" fill="#fdba74" font-size="20" font-weight="700" text-anchor="end">Backend</text>
+  <text x="1360" y="64" fill="#fdba74" font-size="12" fill-opacity="0.85" text-anchor="end">lógica y datos</text>
+
+  <!-- Navegador -->
+  <rect class="cluster" x="40" y="80" width="220" height="530" rx="8"/>
+  <text class="cluster-title" x="150" y="106" text-anchor="middle">Navegador</text>
+
+  <!-- Servidor Go: un solo rectángulo que cruza la línea -->
+  <rect class="cluster" x="420" y="80" width="580" height="520" rx="8"/>
+  <text class="cluster-title" x="440" y="106">Servidor Go (un solo binario)</text>
+  <text class="half-label" x="565" y="140" fill="#c4b5fd">presentación</text>
+  <text class="half-label" x="855" y="140" fill="#fdba74">lógica</text>
+
+  <!-- Servicios externos -->
+  <rect class="cluster" x="1100" y="80" width="270" height="530" rx="8"/>
+  <text class="cluster-title" x="1235" y="106" text-anchor="middle">Servicios externos</text>
+
+  <!-- Línea que separa frontend y backend, por encima del servidor Go -->
+  <line x1="710" y1="15" x2="710" y2="645" stroke="#f1ece6" stroke-opacity="0.6" stroke-width="2" stroke-dasharray="9 6"/>
+
+  <!-- Nodos del navegador -->
+  <rect class="node" x="65" y="130" width="170" height="70" rx="6"/>
+  <text class="node-text" x="150" y="160">htmx 4</text>
+  <text class="node-text" x="150" y="180">formularios y fragmentos</text>
+
+  <rect class="node" x="65" y="260" width="170" height="70" rx="6"/>
+  <text class="node-text" x="150" y="290">Alpine.js 3</text>
+  <text class="node-text" x="150" y="310">componentes pequeños</text>
+
+  <rect class="node" x="65" y="400" width="170" height="110" rx="6"/>
+  <text class="node-text" x="150" y="450">HTML renderizado</text>
+  <text class="node-text" x="150" y="470">en el servidor</text>
+
+  <!-- Nodos del servidor: presentación -->
+  <rect class="node" x="455" y="410" width="210" height="60" rx="6"/>
+  <text class="node-text" x="560" y="435">/static/</text>
+  <text class="node-text" x="560" y="455">css y js con go:embed</text>
+
+  <rect class="node" x="455" y="500" width="210" height="60" rx="6"/>
+  <text class="node-text" x="560" y="535">Plantillas templ</text>
+
+  <!-- Nodos del servidor: lógica -->
+  <rect class="node" x="750" y="170" width="210" height="70" rx="6"/>
+  <text class="node-text" x="855" y="200">net/http ServeMux</text>
+  <text class="node-text" x="855" y="220">+ middleware</text>
+
+  <rect class="node" x="750" y="310" width="210" height="100" rx="6"/>
+  <text class="node-text" x="855" y="345">Features</text>
+  <text class="node-text" x="855" y="367">handler → service →</text>
+  <text class="node-text" x="855" y="387">repository</text>
+
+  <!-- Nodos externos -->
+  <path class="node" d="M1150 145 V235 A85 14 0 0 0 1320 235 V145"/>
+  <ellipse class="node" cx="1235" cy="145" rx="85" ry="14"/>
+  <text class="node-text" x="1235" y="198">PostgreSQL en Neon</text>
+  <text class="node-text" x="1235" y="218">pgx/v5</text>
+
+  <rect class="node" x="1150" y="340" width="170" height="70" rx="6"/>
+  <text class="node-text" x="1235" y="370">Cloudinary</text>
+  <text class="node-text" x="1235" y="390">Upload API (REST)</text>
+
+  <rect class="node" x="1130" y="470" width="210" height="120" rx="6"/>
+  <text class="node-text" x="1235" y="502" font-weight="600">Cloudinary CDN</text>
+  <text class="node-text" x="1235" y="524">cover_sm / cover_lg</text>
+  <text class="node-text" x="1235" y="544">avatar_sm / avatar_md /</text>
+  <text class="node-text" x="1235" y="564">avatar_lg, f_auto</text>
+
+  <!-- Flechas -->
+  <!-- htmx → ServeMux -->
+  <path class="edge" d="M235 165 L748 192"/>
+  <!-- HTML → ServeMux -->
+  <path class="edge" d="M235 410 H310 V222 H748"/>
+  <!-- HTML → /static/ -->
+  <path class="edge" d="M235 440 H453"/>
+  <!-- ServeMux → Features -->
+  <path class="edge" d="M855 240 V308"/>
+  <!-- Features → templ -->
+  <path class="edge" d="M790 410 V530 H667"/>
+  <!-- templ → HTML -->
+  <path class="edge" d="M455 530 H285 V490 H237"/>
+  <!-- Features → PostgreSQL -->
+  <path class="edge" d="M960 335 H1050 V190 H1148"/>
+  <!-- Features → Upload API -->
+  <path class="edge" d="M960 375 H1148"/>
+  <!-- Upload API — CDN (originales) -->
+  <path class="edge-dashed" d="M1235 410 V470"/>
+  <!-- HTML → CDN -->
+  <path class="edge" d="M150 510 V627 H1235 V592"/>
+
+  <!-- Etiquetas de las flechas -->
+  <rect class="label-bg" x="277" y="152" width="126" height="38" rx="4"/>
+  <text class="label" x="340" y="167">hx-post / hx-get</text>
+  <text class="label" x="340" y="183">(HX-Request: true)</text>
+
+  <rect class="label-bg" x="327" y="213" width="78" height="20" rx="4"/>
+  <text class="label" x="366" y="227">GET / POST</text>
+
+  <rect class="label-bg" x="352" y="431" width="56" height="20" rx="4"/>
+  <text class="label" x="380" y="445">css, js</text>
+
+  <rect class="label-bg" x="298" y="512" width="112" height="38" rx="4"/>
+  <text class="label" x="354" y="527">página completa</text>
+  <text class="label" x="354" y="543">o fragmento</text>
+
+  <rect class="label-bg" x="757" y="456" width="66" height="20" rx="4"/>
+  <text class="label" x="790" y="470">renderiza</text>
+
+  <rect class="label-bg" x="1030" y="252" width="40" height="20" rx="4"/>
+  <text class="label" x="1050" y="266">SQL</text>
+
+  <rect class="label-bg" x="1004" y="350" width="92" height="52" rx="4"/>
+  <text class="label" x="1050" y="365">subir y borrar</text>
+  <text class="label" x="1050" y="380">portadas y</text>
+  <text class="label" x="1050" y="395">fotos de perfil</text>
+
+  <rect class="label-bg" x="1203" y="430" width="64" height="20" rx="4"/>
+  <text class="label" x="1235" y="444">originales</text>
+
+  <rect class="label-bg" x="482" y="617" width="160" height="20" rx="4"/>
+  <text class="label" x="562" y="631">portadas y fotos de perfil</text>
+</svg>

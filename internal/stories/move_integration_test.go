@@ -38,7 +38,7 @@ func TestMoveChapterHTTPIntegration(t *testing.T) {
 	must(err)
 
 	mux := http.NewServeMux()
-	mux.Handle("POST /chapters/{id}/move", auth.RequireUser(http.HandlerFunc(NewHandler(svc, nil, nil).MoveChapter)))
+	mux.Handle("POST /chapters/{id}/move", auth.RequireUser(http.HandlerFunc(NewHandler(svc, nil, nil, nil).MoveChapter)))
 	srv := auth.LoadUser(users, false)(mux)
 
 	move := func(userID int64, direction, accept string) *httptest.ResponseRecorder {

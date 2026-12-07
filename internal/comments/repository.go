@@ -136,6 +136,33 @@ func (r *Repository) Count(ctx context.Context, chapterID int64) (int, error) {
 	return n, nil
 }
 
+// LastID es el id más alto de los comentarios del capítulo (0 si no tiene), incluidos los
+// borrados. Los ids crecen al crear, así que marca hasta dónde llega lo que ya se ha mostrado.
+func (r *Repository) LastID(ctx context.Context, chapterID int64) (int64, error) {
+	var id int64
+	err := r.db.QueryRow(ctx,
+		`SELECT coalesce(max(id), 0) FROM comments WHERE chapter_id = $1`, chapterID).Scan(&id)
+	if err != nil {
+		return 0, fmt.Errorf("último comentario: %w", err)
+	}
+	return id, nil
+}
+
+// CountNewer cuenta los comentarios sin borrar del capítulo (respuestas incluidas) posteriores
+// a afterID que no escribió exceptUserID (0 para no excluir a nadie): los suyos ya los ve, porque
+// se añaden a la lista al publicarlos.
+func (r *Repository) CountNewer(ctx context.Context, chapterID, afterID, exceptUserID int64) (int, error) {
+	var n int
+	err := r.db.QueryRow(ctx, `
+		SELECT count(*) FROM comments
+		WHERE chapter_id = $1 AND id > $2 AND deleted_at IS NULL
+		  AND user_id IS DISTINCT FROM $3`, chapterID, afterID, exceptUserID).Scan(&n)
+	if err != nil {
+		return 0, fmt.Errorf("contar comentarios nuevos: %w", err)
+	}
+	return n, nil
+}
+
 type CreateParams struct {
 	UserID    int64
 	StoryID   int64

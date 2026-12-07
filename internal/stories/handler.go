@@ -19,6 +19,7 @@ type Handler struct {
 	stories  *Service
 	comments CommentSection
 	library  LibraryHooks
+	follows  FollowHooks
 }
 
 // CommentSection dibuja los comentarios al pie de un capítulo. Lo cumple *comments.Handler:
@@ -40,10 +41,17 @@ type LibraryHooks interface {
 	ProfileFavorites(r *http.Request, user auth.User) templ.Component
 }
 
-// NewHandler crea el handler. library puede ser nil (en las pruebas): entonces no hay botones
-// ni favoritas en los perfiles.
-func NewHandler(stories *Service, comments CommentSection, library LibraryHooks) *Handler {
-	return &Handler{stories: stories, comments: comments, library: library}
+// FollowHooks es lo que dibuja follows en el perfil público. Lo cumple *follows.Handler, por la
+// misma razón que CommentSection. ProfileFollow es el número de seguidores de user con el botón
+// para seguirle, o nil si no se pudo cargar: entonces el perfil no lo muestra.
+type FollowHooks interface {
+	ProfileFollow(r *http.Request, user auth.User) templ.Component
+}
+
+// NewHandler crea el handler. library y follows pueden ser nil (en las pruebas): entonces no hay
+// botones, ni favoritas ni seguidores en los perfiles.
+func NewHandler(stories *Service, comments CommentSection, library LibraryHooks, follows FollowHooks) *Handler {
+	return &Handler{stories: stories, comments: comments, library: library, follows: follows}
 }
 
 // libraryButton es el botón de biblioteca para s, o nada si no hay biblioteca.
@@ -234,11 +242,15 @@ func (h *Handler) AuthorProfile(w http.ResponseWriter, r *http.Request) {
 	if h.library != nil {
 		favorites = h.library.ProfileFavorites(r, view.Author)
 	}
+	var follow templ.Component
+	if h.follows != nil {
+		follow = h.follows.ProfileFollow(r, view.Author)
+	}
 	tab := profileTabStories
 	if favorites != nil && r.URL.Query().Get("tab") == profileTabFavorites {
 		tab = profileTabFavorites
 	}
-	httpx.Render(w, r, http.StatusOK, AuthorPage(view, favorites, tab))
+	httpx.Render(w, r, http.StatusOK, AuthorPage(view, follow, favorites, tab))
 }
 
 // ---------- Ver ----------

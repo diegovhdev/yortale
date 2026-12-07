@@ -5,7 +5,7 @@ import "github.com/diegovhdev/yortale/web"
 // Layout es la estructura HTML común a las páginas: la cabecera, la columna lateral
 // (Biblioteca y Explorar, ver Sidebar) y el contenido.
 templ Layout(title string) {
-	@page(title, loadSidebar(ctx)) {
+	@page(title, loadChrome(ctx, true)) {
 		{ children... }
 	}
 }
@@ -14,12 +14,13 @@ templ Layout(title string) {
 // capítulo, crear cuenta e iniciar sesión, los formularios de historias, capítulos y
 // comentarios, y la moderación.
 templ FocusLayout(title string) {
-	@page(title, nil) {
+	@page(title, loadChrome(ctx, false)) {
 		{ children... }
 	}
 }
 
-// page dibuja la página con la columna lateral sb, o sin ella si es nil.
+// page dibuja la página con la columna lateral de c, o sin ella si es nil, y las notificaciones
+// sin leer en la pestaña de la cuenta.
 // Los scripts con componentes de Alpine (Alpine.data) van antes que alpine.min.js: se
 // registran en el evento alpine:init, y defer los ejecuta en el orden en que aparecen.
 //
@@ -27,7 +28,7 @@ templ FocusLayout(title string) {
 // a la izquierda (va después de <main> en el HTML para que los lectores de pantalla y el
 // teclado lleguen antes al contenido); en pantallas estrechas, un <details> plegado bajo la
 // cabecera, que funciona sin JS.
-templ page(title string, sb *Sidebar) {
+templ page(title string, c chrome) {
 	<!DOCTYPE html>
 	<html lang="es">
 		<head>
@@ -46,12 +47,17 @@ templ page(title string, sb *Sidebar) {
 			<script src={ web.Asset("js/warning-checks.js") } defer></script>
 			<script src={ web.Asset("js/tag-picker.js") } defer></script>
 			<script src={ web.Asset("js/word-count.js") } defer></script>
+			<script src={ web.Asset("js/char-count.js") } defer></script>
+			<script src={ web.Asset("js/comment-clamp.js") } defer></script>
+			<script src={ web.Asset("js/relative-time.js") } defer></script>
 			<script src={ web.Asset("js/chapter-order.js") } defer></script>
 			<script src={ web.Asset("js/cover-picker.js") } defer></script>
 			<script src={ web.Asset("js/avatar-picker.js") } defer></script>
 			<script src={ web.Asset("js/user-menu.js") } defer></script>
 			<script src={ web.Asset("js/profile-tabs.js") } defer></script>
 			<script src={ web.Asset("js/favorite-button.js") } defer></script>
+			<script src={ web.Asset("js/follow-button.js") } defer></script>
+			<script src={ web.Asset("js/comments-news.js") } defer></script>
 			<script src={ web.Asset("js/alpine.min.js") } defer></script>
 		</head>
 		<body>
@@ -67,7 +73,7 @@ templ page(title string, sb *Sidebar) {
 						<span class="header-write-label">Escribir</span>
 					</a>
 					if v := CurrentViewer(ctx); v != nil {
-						@userMenu(*v)
+						@userMenu(*v, c.unread)
 					} else {
 						<p class="guest-links">
 							<a href="/login">Iniciar sesión</a>
@@ -76,7 +82,7 @@ templ page(title string, sb *Sidebar) {
 					}
 				</div>
 			</header>
-			if sb != nil {
+			if sb := c.sidebar; sb != nil {
 				@sidebarDrawer(*sb)
 				<div class="with-sidebar">
 					<main>
@@ -102,7 +108,10 @@ templ page(title string, sb *Sidebar) {
 // pulsarla, un menú flotante. Es un <details>, así que se abre y se cierra sin JavaScript; el
 // componente userMenu de Alpine (web/static/js/user-menu.js) además lo cierra al pulsar fuera o
 // con Escape.
-templ userMenu(v Viewer) {
+//
+// Si hay notificaciones sin leer, su número sale sobre el avatar mientras el menú está cerrado
+// y, al abrirlo, solo junto a «Notificaciones» (app.css oculta el del avatar con [open]).
+templ userMenu(v Viewer, unread int) {
 	<details
 		class="user-menu"
 		x-data="userMenu"
@@ -114,6 +123,12 @@ templ userMenu(v Viewer) {
 		<summary x-ref="toggle" title="Tu cuenta">
 			@Avatar(AvatarProps{URL: v.AvatarURL, Name: v.Name, Seed: v.ID, Medium: true})
 			<span class="user-menu-name">{ v.Name }</span>
+			if unread > 0 {
+				<span class="unread-badge user-menu-badge">
+					<span aria-hidden="true">{ unreadBadge(unread) }</span>
+					<span class="sr-only">{ unreadLabel(unread) }</span>
+				</span>
+			}
 		</summary>
 		<div class="user-menu-panel">
 			<a class="user-menu-who" href={ templ.URL(v.ProfileURL) }>
@@ -122,6 +137,17 @@ templ userMenu(v Viewer) {
 				<small>Ver mi perfil</small>
 			</a>
 			<ul>
+				<li>
+					<a href="/notifications" class="user-menu-notifications">
+						Notificaciones
+						if unread > 0 {
+							<span class="unread-badge">
+								<span aria-hidden="true">{ unreadBadge(unread) }</span>
+								<span class="sr-only">{ unreadLabel(unread) }</span>
+							</span>
+						}
+					</a>
+				</li>
 				<li><a href="/library">Mi biblioteca</a></li>
 				<li><a href="/my/stories">Mis historias</a></li>
 				<li><a href="/settings">Configuración</a></li>

@@ -130,8 +130,8 @@ func (h *Handler) Create(w http.ResponseWriter, r *http.Request) {
 }
 
 // GET /chapters/{id}/comments?comments=N
-// Una página de comentarios del capítulo, para la paginación con htmx (CommentsPage). Sin htmx
-// lleva a esa página dentro del capítulo.
+// Una página de comentarios del capítulo, para la paginación con htmx y para «Mostrar» en el
+// aviso de comentarios nuevos (PageFragment). Sin htmx lleva a esa página dentro del capítulo.
 func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 	id, ok := pathID(r, "id")
 	if !ok {
@@ -148,7 +148,35 @@ func (h *Handler) Page(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, sec.PageURL(sec.Page, "comments"), http.StatusFound)
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, CommentsPage(sec))
+	httpx.Render(w, r, http.StatusOK, PageFragment(sec))
+}
+
+// GET /chapters/{id}/comments/new?after=ID
+// La consulta periódica de la primera página (newPoller): el aviso con cuántos comentarios
+// nuevos hay después de ID, o 204 sin cuerpo si no hay ninguno, y htmx no toca nada. Sin htmx
+// lleva a los comentarios del capítulo.
+func (h *Handler) New(w http.ResponseWriter, r *http.Request) {
+	id, ok := pathID(r, "id")
+	after, err := strconv.ParseInt(r.URL.Query().Get("after"), 10, 64)
+	if !ok || err != nil || after < 0 {
+		http.NotFound(w, r)
+		return
+	}
+	scope, n, err := h.comments.NewComments(r.Context(), auth.CurrentUser(r.Context()), id, after)
+	if err != nil {
+		fail(w, err, "contar comentarios nuevos")
+		return
+	}
+	if !httpx.IsHTMX(r) {
+		http.Redirect(w, r, scope.PageURL(1, "comments"), http.StatusFound)
+		return
+	}
+	if n == 0 {
+		w.Header().Set("Vary", "HX-Request")
+		w.WriteHeader(http.StatusNoContent)
+		return
+	}
+	httpx.Render(w, r, http.StatusOK, NewCommentsNotice(scope, n))
 }
 
 // GET /comments/{id}

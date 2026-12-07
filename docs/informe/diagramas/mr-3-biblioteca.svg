@@ -1,0 +1,107 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="520" viewBox="0 0 1000 520" font-family="Calibri, Carlito, Arial, sans-serif" role="img" aria-labelledby="t d">
+<title id="t">Modelo relacional: biblioteca y progreso de lectura</title>
+<desc id="d">Tablas reading_lists, reading_list_items y reading_progress con sus claves foráneas hacia users, stories y chapters.</desc>
+<defs>
+  <marker id="abierta" viewBox="0 0 12 12" refX="11" refY="6" markerWidth="12" markerHeight="12" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L11 6 L1 11" fill="none" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+  <marker id="llena" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="9" markerHeight="9" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M0 0 L10 5 L0 10 z" fill="#4a3f36"/>
+  </marker>
+  <marker id="hueca" viewBox="0 0 16 16" refX="15" refY="8" markerWidth="16" markerHeight="16" markerUnits="userSpaceOnUse" orient="auto">
+    <path d="M1 1 L15 8 L1 15 z" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+  </marker>
+</defs>
+<rect width="1000" height="520" fill="#ffffff"/>
+<path d="M450.0 107.0 L340.0 107.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M450.0 316.0 L365.0 316.0 L365.0 273.0 L340.0 273.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M50.0 81.0 L22.0 81.0 L22.0 247.0 L50.0 247.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M580.0 107.0 L715.0 107.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M580.0 300.0 L650.0 300.0 L650.0 133.0 L715.0 133.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<path d="M580.0 440.0 L680.0 440.0 L680.0 159.0 L715.0 159.0" fill="none" stroke="#4a3f36" stroke-width="1.5"/>
+<rect x="450" y="70" width="130.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<path d="M450 104 V76 Q450 70 456 70 H574.0 Q580.0 70 580.0 76 V104 Z" fill="#efe9e4" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="462.0" y="93.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">users</text>
+<text x="460.0" y="122.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="510.0" y="122.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<rect x="450" y="270" width="130.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<path d="M450 304 V276 Q450 270 456 270 H574.0 Q580.0 270 580.0 276 V304 Z" fill="#efe9e4" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="462.0" y="293.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">stories</text>
+<text x="460.0" y="322.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="510.0" y="322.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<rect x="450" y="410" width="130.0" height="60" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<path d="M450 444 V416 Q450 410 456 410 H574.0 Q580.0 410 580.0 416 V444 Z" fill="#efe9e4" stroke="#4a3f36" stroke-width="1.4" stroke-dasharray="5 3"/>
+<text x="462.0" y="433.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">chapters</text>
+<text x="460.0" y="462.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="510.0" y="462.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<rect x="50" y="34" width="290.0" height="86" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+<path d="M50 68 V40 Q50 34 56 34 H334.0 Q340.0 34 340.0 40 V68 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
+<text x="62.0" y="57.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">reading_lists</text>
+<text x="60.0" y="86.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK</text>
+<text x="110.0" y="86.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">id</text>
+<line x1="50" y1="94" x2="340.0" y2="94" stroke="#e4dcd4" stroke-width="1"/>
+<text x="60.0" y="112.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="110.0" y="112.0" font-size="15" text-anchor="start" fill="#2b231d">user_id</text>
+<text x="330.0" y="112.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
+<rect x="50" y="200" width="290.0" height="86" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+<path d="M50 234 V206 Q50 200 56 200 H334.0 Q340.0 200 340.0 206 V234 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
+<text x="62.0" y="223.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">reading_list_items</text>
+<text x="60.0" y="252.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
+<text x="110.0" y="252.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">list_id</text>
+<text x="330.0" y="252.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ reading_lists</text>
+<line x1="50" y1="260" x2="340.0" y2="260" stroke="#e4dcd4" stroke-width="1"/>
+<text x="60.0" y="278.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
+<text x="110.0" y="278.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">story_id</text>
+<text x="330.0" y="278.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ stories</text>
+<rect x="715" y="60" width="270.0" height="112" rx="6" fill="#ffffff" stroke="#4a3f36" stroke-width="1.4"/>
+<path d="M715 94 V66 Q715 60 721 60 H979.0 Q985.0 60 985.0 66 V94 Z" fill="#fde4d8" stroke="#4a3f36" stroke-width="1.4"/>
+<text x="727.0" y="83.0" font-size="16" text-anchor="start" fill="#2b231d" font-weight="700">reading_progress</text>
+<text x="725.0" y="112.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
+<text x="775.0" y="112.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">user_id</text>
+<text x="975.0" y="112.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ users</text>
+<line x1="715" y1="120" x2="985.0" y2="120" stroke="#e4dcd4" stroke-width="1"/>
+<text x="725.0" y="138.0" font-size="12" text-anchor="start" fill="#c2562d" font-weight="700">PK, FK</text>
+<text x="775.0" y="138.0" font-size="15" text-anchor="start" fill="#2b231d" font-weight="700">story_id</text>
+<text x="975.0" y="138.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ stories</text>
+<line x1="715" y1="146" x2="985.0" y2="146" stroke="#e4dcd4" stroke-width="1"/>
+<text x="725.0" y="164.0" font-size="12" text-anchor="start" fill="#7b4f96" font-weight="700">FK</text>
+<text x="775.0" y="164.0" font-size="15" text-anchor="start" fill="#2b231d">chapter_id</text>
+<text x="975.0" y="164.0" font-size="14" text-anchor="end" fill="#6b5a4b">→ chapters</text>
+<line x1="442.0" y1="99.0" x2="442.0" y2="115.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="435.0" y1="99.0" x2="435.0" y2="115.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="107.0" x2="340.0" y2="98.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="107.0" x2="340.0" y2="107.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="107.0" x2="340.0" y2="116.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="362.0" cy="107.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="442.0" y1="308.0" x2="442.0" y2="324.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="435.0" y1="308.0" x2="435.0" y2="324.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="273.0" x2="340.0" y2="264.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="273.0" x2="340.0" y2="273.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="355.0" y1="273.0" x2="340.0" y2="282.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="362.0" cy="273.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="42.0" y1="73.0" x2="42.0" y2="89.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="73.0" x2="35.0" y2="89.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="247.0" x2="50.0" y2="256.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="247.0" x2="50.0" y2="247.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="35.0" y1="247.0" x2="50.0" y2="238.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="28.0" cy="247.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="588.0" y1="115.0" x2="588.0" y2="99.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="595.0" y1="115.0" x2="595.0" y2="99.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="107.0" x2="715.0" y2="116.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="107.0" x2="715.0" y2="107.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="107.0" x2="715.0" y2="98.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="693.0" cy="107.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="588.0" y1="308.0" x2="588.0" y2="292.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="595.0" y1="308.0" x2="595.0" y2="292.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="133.0" x2="715.0" y2="142.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="133.0" x2="715.0" y2="133.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="133.0" x2="715.0" y2="124.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="693.0" cy="133.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="588.0" y1="448.0" x2="588.0" y2="432.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="600.0" cy="440.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="159.0" x2="715.0" y2="168.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="159.0" x2="715.0" y2="159.0" stroke="#4a3f36" stroke-width="1.5"/>
+<line x1="700.0" y1="159.0" x2="715.0" y2="150.0" stroke="#4a3f36" stroke-width="1.5"/>
+<circle cx="693.0" cy="159.0" r="5.5" fill="#ffffff" stroke="#4a3f36" stroke-width="1.5"/>
+<text x="500.0" y="505.0" font-size="13" text-anchor="middle" fill="#6b5a4b">Las tablas con borde punteado se describen en la figura de usuarios e historias; aquí solo aparece su clave primaria.</text>
+</svg>

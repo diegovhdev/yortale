@@ -20,6 +20,10 @@ const (
 	// editedAfter: un comentario cambiado después de este margen se marca como editado,
 	// para que corregir una errata justo al publicar no lo marque.
 	editedAfter = time.Minute
+	// pollEvery es cada cuánto pregunta la primera página de comentarios, mientras se ve, si hay
+	// nuevos (newPoller en comments.templ). Si no los hay, cada consulta es un count pequeño y un
+	// 204 sin cuerpo.
+	pollEvery = "5s"
 )
 
 type Comment struct {

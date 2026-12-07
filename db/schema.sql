@@ -199,7 +199,7 @@ CREATE TRIGGER chapters_updated_at BEFORE UPDATE ON chapters
 
 
 -- ---------------------------------------------------------------------
--- INTERACCIÓN: COMENTARIOS Y VALORACIONES
+-- INTERACCIÓN: COMENTARIOS
 -- ---------------------------------------------------------------------
 CREATE TABLE comments (
     id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -218,33 +218,20 @@ CREATE INDEX comments_chapter_idx ON comments (chapter_id, created_at);
 CREATE INDEX comments_story_idx   ON comments (story_id, created_at);
 CREATE INDEX comments_parent_idx  ON comments (parent_id);
 
-CREATE TABLE story_ratings (
-    user_id     bigint NOT NULL REFERENCES users(id)   ON DELETE CASCADE,
-    story_id    bigint NOT NULL REFERENCES stories(id) ON DELETE CASCADE,
-    score       smallint NOT NULL CHECK (score BETWEEN 1 AND 5),
-    created_at  timestamptz NOT NULL DEFAULT now(),
-    PRIMARY KEY (user_id, story_id)
-);
-CREATE INDEX story_ratings_story_idx ON story_ratings (story_id);
-
 
 -- ---------------------------------------------------------------------
 -- BIBLIOTECA PERSONAL Y PROGRESO DE LECTURA
 -- ---------------------------------------------------------------------
+-- Cada usuario tiene como máximo una lista "favorites" y una "library". La de favoritos se crea
+-- pública (sale en su perfil) y la biblioteca, privada.
 CREATE TABLE reading_lists (
     id           bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
     user_id      bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-    name         text NOT NULL CHECK (char_length(name) BETWEEN 1 AND 100),
-    kind         text NOT NULL DEFAULT 'custom'
-                 CHECK (kind IN ('favorites', 'library', 'custom')),
+    kind         text NOT NULL CHECK (kind IN ('favorites', 'library')),
     is_public    boolean NOT NULL DEFAULT false,
     created_at   timestamptz NOT NULL DEFAULT now(),
-    UNIQUE (user_id, name)
+    UNIQUE (user_id, kind)
 );
--- Cada usuario tiene como máximo una lista "favorites" y una "library". La de favoritos se crea
--- pública (sale en su perfil) y la biblioteca, privada.
-CREATE UNIQUE INDEX reading_lists_one_system_list
-    ON reading_lists (user_id, kind) WHERE kind <> 'custom';
 
 CREATE TABLE reading_list_items (
     list_id   bigint NOT NULL REFERENCES reading_lists(id) ON DELETE CASCADE,
@@ -271,7 +258,7 @@ CREATE TABLE notifications (
     user_id     bigint NOT NULL REFERENCES users(id) ON DELETE CASCADE,   -- destinatario
     type        text   NOT NULL CHECK (type IN
                     ('new_chapter', 'new_story', 'new_comment', 'comment_reply',
-                     'new_follower', 'new_rating')),
+                     'new_follower')),
     actor_id    bigint REFERENCES users(id)    ON DELETE SET NULL,
     story_id    bigint REFERENCES stories(id)  ON DELETE CASCADE,
     chapter_id  bigint REFERENCES chapters(id) ON DELETE CASCADE,

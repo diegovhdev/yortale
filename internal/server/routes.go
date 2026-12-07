@@ -6,10 +6,12 @@ import (
 
 	"github.com/diegovhdev/yortale/internal/auth"
 	"github.com/diegovhdev/yortale/internal/comments"
+	"github.com/diegovhdev/yortale/internal/follows"
 	"github.com/diegovhdev/yortale/internal/home"
 	"github.com/diegovhdev/yortale/internal/legal"
 	"github.com/diegovhdev/yortale/internal/library"
 	"github.com/diegovhdev/yortale/internal/moderation"
+	"github.com/diegovhdev/yortale/internal/notifications"
 	"github.com/diegovhdev/yortale/internal/platform/middleware"
 	"github.com/diegovhdev/yortale/internal/stories"
 	"github.com/diegovhdev/yortale/web"
@@ -20,6 +22,8 @@ type Deps struct {
 	Stories       *stories.Service
 	Comments      *comments.Service
 	Library       *library.Service
+	Follows       *follows.Service
+	Notifications *notifications.Service
 	Moderation    *moderation.Service
 	SecureCookies bool
 }
@@ -29,9 +33,11 @@ func NewRouter(d Deps) http.Handler {
 	authHandler := auth.NewHandler(d.Auth, d.SecureCookies)
 	commentHandler := comments.NewHandler(d.Comments)
 	libraryHandler := library.NewHandler(d.Library)
-	storyHandler := stories.NewHandler(d.Stories, commentHandler, libraryHandler)
+	followHandler := follows.NewHandler(d.Follows)
+	storyHandler := stories.NewHandler(d.Stories, commentHandler, libraryHandler, followHandler)
 	homeHandler := home.NewHandler(d.Stories, d.Library)
 	modHandler := moderation.NewHandler(d.Moderation)
+	notifHandler := notifications.NewHandler(d.Notifications)
 
 	// member envuelve las rutas que exigen sesión iniciada; staff, las del equipo de moderación,
 	// y admin, las que solo pueden usar los administradores. El servicio de moderación vuelve
@@ -61,6 +67,9 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("POST /settings/password", member(authHandler.ChangePassword))
 	mux.HandleFunc("GET /users/{username}", storyHandler.AuthorProfile)
 	mux.HandleFunc("GET /users/{username}/favorites", libraryHandler.PublicFavorites)
+	// Seguir a un usuario desde su perfil. «remove» y no «delete», como en la biblioteca.
+	mux.Handle("POST /users/{username}/follow", member(followHandler.Follow))
+	mux.Handle("POST /users/{username}/follow/remove", member(followHandler.Unfollow))
 
 	// Historias. La URL canónica es /stories/{id}/{slug}; las rutas fijas como
 	// /stories/{id}/edit tienen prioridad sobre {slug} porque son más específicas
@@ -80,6 +89,10 @@ func NewRouter(d Deps) http.Handler {
 	// quitar van bajo la historia; no hay GET en esas rutas, así que no compiten con
 	// /stories/{id}/{slug}. «remove» y no «delete», porque los formularios que acaban en
 	// /delete se pintan como acción destructiva.
+	// Notificaciones: abrir la página las marca como leídas. Las crean otras features (ver
+	// notifications.Service); el número sin leer de la cabecera lo prepara notifHandler.Unread.
+	mux.Handle("GET /notifications", member(notifHandler.Show))
+
 	mux.Handle("GET /library", member(libraryHandler.Show))
 	mux.Handle("GET /library/favorites", member(libraryHandler.ShowFavorites))
 	mux.Handle("POST /library/favorites/visibility", member(libraryHandler.SetFavoritesVisibility))
@@ -108,6 +121,7 @@ func NewRouter(d Deps) http.Handler {
 	// Comentarios de los capítulos. Se muestran en la página de lectura (stories llama a
 	// commentHandler.ChapterSection); estas rutas son para escribirlos, editarlos y borrarlos.
 	mux.HandleFunc("GET /chapters/{id}/comments", commentHandler.Page)
+	mux.HandleFunc("GET /chapters/{id}/comments/new", commentHandler.New)
 	mux.Handle("POST /chapters/{id}/comments", member(commentHandler.Create))
 	mux.HandleFunc("GET /comments/{id}", commentHandler.Show)
 	mux.Handle("GET /comments/{id}/edit", member(commentHandler.Edit))
@@ -155,8 +169,9 @@ func NewRouter(d Deps) http.Handler {
 	}))
 
 	// El orden importa: Logger envuelve todo, luego la protección CSRF, luego la sesión y luego
-	// la columna lateral, que necesita saber quién es el usuario.
+	// la columna lateral y el número de notificaciones, que necesitan saber quién es el usuario.
 	var app http.Handler = mux
+	app = notifHandler.Unread(app)
 	app = homeHandler.Sidebar(app)
 	app = auth.LoadUser(d.Auth, d.SecureCookies)(app)
 	app = csrf.Handler(app)

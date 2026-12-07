@@ -11,25 +11,37 @@ htmx y Alpine.js. No hay API JSON ni aplicación de página única: cada página
 
 ```mermaid
 flowchart LR
-    subgraph cliente["Navegador"]
-        html["HTML renderizado en el servidor"]
-        htmx["htmx 4<br/>formularios y fragmentos"]
-        alpine["Alpine.js 3<br/>componentes pequeños"]
+    subgraph frontend["Frontend"]
+        subgraph cliente["Navegador"]
+            html["HTML renderizado en el servidor"]
+            htmx["htmx 4<br/>formularios y fragmentos"]
+            alpine["Alpine.js 3<br/>componentes pequeños"]
+        end
+
+        subgraph vista["Servidor Go: presentación"]
+            templ["Plantillas templ"]
+            static["/static/<br/>css y js con go:embed"]
+        end
     end
 
-    subgraph servidor["Servidor Go (un solo binario)"]
-        mux["net/http ServeMux<br/>+ middleware"]
-        features["Features<br/>handler → service → repository"]
-        templ["Plantillas templ"]
-        static["/static/<br/>css y js con go:embed"]
+    subgraph backend["Backend"]
+        subgraph logica["Servidor Go: lógica"]
+            mux["net/http ServeMux<br/>+ middleware"]
+            features["Features<br/>handler → service → repository"]
+        end
+
+        subgraph externos["Servicios externos"]
+            neon[("PostgreSQL en Neon<br/>pgx/v5")]
+            cdnApi["Cloudinary<br/>Upload API (REST)"]
+            cdn["Cloudinary CDN<br/>cover_sm / cover_lg,<br/>avatar_sm / avatar_md / avatar_lg, f_auto"]
+        end
     end
 
-    subgraph externos["Servicios externos"]
-        neon[("PostgreSQL en Neon<br/>pgx/v5")]
-        cdnApi["Cloudinary<br/>Upload API (REST)"]
-        cdn["Cloudinary CDN<br/>cover_sm / cover_lg,<br/>avatar_sm / avatar_md / avatar_lg, f_auto"]
-    end
-
+    %% Los dos enlaces invisibles van primero a propósito: fijan el orden de las columnas
+    %% (navegador → presentación → lógica → servicios), porque features → templ → html
+    %% apunta hacia la izquierda y, sin ellos, el frontend acaba debajo del backend.
+    html ~~~ templ
+    templ ~~~ mux
     html -- "GET / POST" --> mux
     htmx -- "hx-post / hx-get<br/>(HX-Request: true)" --> mux
     html -- "css, js" --> static
@@ -40,7 +52,22 @@ flowchart LR
     features -- "subir y borrar portadas<br/>y fotos de perfil" --> cdnApi
     html -- "portadas y fotos de perfil" --> cdn
     cdnApi -.-|"originales"| cdn
+
+    style frontend fill:#8b5cf61a,stroke:#8b5cf6,stroke-width:2px,stroke-dasharray:6 4
+    style backend fill:#f973161a,stroke:#f97316,stroke-width:2px,stroke-dasharray:6 4
 ```
+
+Los dos fondos separan lo que acaba en el navegador (**frontend**) de la lógica y los datos (**backend**),
+venga de donde venga. Los dos recuadros «Servidor Go» son **el mismo binario**: aparece partido porque
+las plantillas y los estáticos solo producen lo que el navegador recibe, mientras que el router, los
+handlers, los servicios y los repositorios deciden qué hacer y con qué datos.
+
+Mermaid no deja que un recuadro cruce el borde de otro, así que la misma vista está también dibujada a
+mano en [`architecture-overview.svg`](architecture-overview.svg), con el servidor Go como un solo
+rectángulo atravesado por la línea entre frontend y backend. Ese SVG no se genera: si cambia este
+diagrama, hay que editar sus coordenadas a mano.
+
+![Arquitectura de YorTale: frontend y backend](architecture-overview.svg)
 
 - **Navegador.** Recibe HTML ya renderizado. htmx envía los formularios y sustituye solo el fragmento que
   cambia; Alpine.js da interactividad local (selector de géneros y tags, vista previa de portada y de
@@ -49,7 +76,7 @@ flowchart LR
   estáticos van dentro del binario (`go:embed`) y se sirven fuera de la cadena de sesión.
 - **PostgreSQL (Neon).** Única fuente de datos. La búsqueda usa `tsvector` y `pg_trgm` de PostgreSQL, sin
   motor de búsqueda aparte. El esquema está en [`db/schema.sql`](../db/schema.sql) y el modelo relacional en
-  [`er.md`](er.md).
+  [`relational.md`](relational.md).
 - **Cloudinary.** El servidor sube y borra las portadas y las fotos de perfil con su API REST. Las páginas
   enlazan directamente a la CDN de Cloudinary, que entrega cada tamaño en el formato que acepte el navegador;
   las imágenes no pasan por el servidor. Sin `CLOUDINARY_URL`, la aplicación funciona con portadas y avatares
@@ -65,7 +92,7 @@ flowchart TB
     staticH["web.StaticHandler<br/>archivos embebidos"]
     csrf["http.CrossOriginProtection<br/>rechaza POST de otros sitios"]
     load["auth.LoadUser<br/>cookie yortale_session → *auth.User en el contexto"]
-    side["home.Sidebar<br/>guarda en el contexto cómo cargar la columna lateral"]
+    side["home.Sidebar y notifications.Unread<br/>guardan en el contexto cómo cargar la columna lateral<br/>y contar las notificaciones sin leer"]
     mux["ServeMux<br/>rutas de routes.go"]
     guard["auth.RequireUser / RequireRole<br/>(solo en rutas protegidas)"]
     handler["Handler de la feature<br/>lee el formulario, elige página o fragmento"]
@@ -100,6 +127,8 @@ flowchart TB
         home["home<br/>inicio y columna lateral"]
         legal["legal<br/>términos y privacidad"]
         library["library<br/>biblioteca del lector"]
+        follows["follows<br/>seguir a autores"]
+        notifications["notifications<br/>notificaciones"]
         comments["comments<br/>comentarios"]
         moderation["moderation<br/>reportes y moderación"]
         stories["stories<br/>historias, capítulos, tags,<br/>géneros, idiomas, perfiles"]
@@ -112,17 +141,21 @@ flowchart TB
     end
 
     main --> server
-    server --> home & legal & library & comments & moderation & stories & auth
+    server --> home & legal & library & follows & notifications & comments & moderation & stories & auth
 
     home --> library & stories & auth
     library --> stories & auth
     comments --> stories & auth
     moderation --> stories & auth
     legal --> auth
+    follows --> auth
+    notifications --> auth
     stories --> auth
 
     comments -. "implementa stories.CommentSection" .-> stories
     library -. "implementa stories.LibraryHooks" .-> stories
+    follows -. "implementa stories.FollowHooks" .-> stories
+    notifications -. "implementa los Notifier de<br/>stories, comments y follows" .-> stories & comments & follows
     auth -. "*auth.Service implementa<br/>el authorStore de stories" .-> stories
 
     feat --> platform & web
@@ -133,7 +166,15 @@ flowchart TB
   `platform` no importa ninguna.
 - Las flechas punteadas son **inversiones de dependencia**. `stories` necesita dibujar los comentarios y
   el botón de biblioteca bajo cada capítulo, pero no puede importar `comments` ni `library` (que ya lo
-  importan a él): declara una interfaz pequeña y `main.go`/`routes.go` le pasan la implementación. Del mismo
+  importan a él): declara una interfaz pequeña y `main.go`/`routes.go` le pasan la implementación. Lo
+  mismo con `follows`: no importa `stories`, pero el perfil público lo sirve `stories`, así que este
+  pide el bloque de seguidores a través de `stories.FollowHooks` en lugar de importar `follows`.
+- `notifications` no importa a quienes crean las notificaciones, ni ellos a él: `stories`, `comments` y
+  `follows` declaran cada uno una interfaz `Notifier` con lo que avisan (publicar una historia, comentar,
+  seguir) y `main.go` les pasa `*notifications.Service`. Las consultas de `notifications` leen las tablas
+  de historias, capítulos, comentarios y usuarios para dibujar cada aviso. El número sin leer de la
+  cabecera llega al `Layout` como la columna lateral: el middleware `notifications.Handler.Unread` guarda
+  en el contexto una función que lo cuenta, y el `Layout` la llama a la vez que carga la columna. Del mismo
   modo, `stories` busca autores a través de una interfaz que cumple `*auth.Service`.
 - `web/components` no puede importar `auth` (es `auth` quien lo importa), así que el `Layout` no conoce
   `auth.User`: `auth.LoadUser` guarda además en el contexto un `components.Viewer` (nombre, foto, si es del
