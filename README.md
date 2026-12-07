@@ -11,27 +11,22 @@ Requiere Go y las variables de entorno de la base de datos configuradas. Para le
 
 La aplicación queda disponible en http://localhost:7331.
 
-## Actualizar la moderación de comentarios (HU27)
-
-Antes de desplegar esta versión sobre una base existente, ejecutar
-[`db/migrations/001_comment_moderation.sql`](db/migrations/001_comment_moderation.sql)
-en esa base (en Neon, desde el editor SQL). Permite registrar `delete_comment` en el historial;
-no elimina datos. Las instalaciones nuevas ya incluyen el cambio en `db/schema.sql`.
+## Pruebas de integración
 
 Las pruebas de integración usan `TEST_DATABASE_URL`, una conexión directa a PostgreSQL
 (en Neon, sin `-pooler`), y crean y eliminan esquemas temporales. `go test` no carga `.env`
 automáticamente. Con esa variable configurada, ejecutar:
 
 ```bash
-go test ./internal/comments ./internal/moderation ./internal/server
+go test ./internal/stories ./internal/moderation ./internal/comments ./internal/server -run Integration -count=1
 ```
 
 ## Quitar portadas por moderación (HU28)
 
-Antes de desplegar, aplicar las migraciones en orden: primero `001_comment_moderation.sql`
-(si no se aplicó todavía) y después
-[`002_cover_moderation.sql`](db/migrations/002_cover_moderation.sql). La segunda habilita
-la acción `remove_cover` en el historial. No se aplican automáticamente al iniciar el servidor.
+Antes de desplegar sobre una base existente, aplicar
+[`002_cover_moderation.sql`](db/migrations/002_cover_moderation.sql). Esta migración incluye
+las acciones `delete_comment` y `remove_cover` del historial y no requiere la antigua `001`.
+No se aplica automáticamente al iniciar el servidor.
 Una base nueva creada con `db/schema.sql` ya contiene ambas acciones.
 
 Un moderador o administrador puede abrir `/moderation/stories/{id}`, revisar la portada actual

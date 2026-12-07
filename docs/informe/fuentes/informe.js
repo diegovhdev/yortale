@@ -3,7 +3,7 @@
 // Uso:
 //   python3 docs/informe/fuentes/diagramas.py          # SVG de los diagramas
 //   (pasar cada SVG a PNG a 192 ppp en $PNG_DIR, p. ej. con inkscape: es el respaldo para Word)
-//   NODE_PATH=<carpeta con node_modules/docx> PNG_DIR=<pngs> node docs/informe/fuentes/informe.js
+//   NODE_PATH=<carpeta con node_modules/docx, versión 9.16 o posterior> PNG_DIR=<pngs> node docs/informe/fuentes/informe.js
 "use strict";
 const fs = require("fs");
 const path = require("path");
@@ -12,6 +12,7 @@ const {
   AlignmentType, HeadingLevel, PageOrientation, Header, PageNumber, TableOfContents, ExternalHyperlink,
   BorderStyle, LevelFormat, VerticalAlign, PageBreak,
 } = require("docx");
+const { estimatePageNumbers } = require("docx/layout");
 
 const RAIZ = path.resolve(__dirname, "..");
 const DIAGRAMAS = path.join(RAIZ, "diagramas");
@@ -193,10 +194,6 @@ const portada = [
 const indice = [
   new Paragraph({ alignment: AlignmentType.CENTER, children: [new TextRun({ text: "Tabla de contenido", bold: true })] }),
   new TableOfContents("Tabla de contenido", { hyperlink: true, headingStyleRange: "1-2" }),
-  new Paragraph({
-    spacing: { before: 240 },
-    children: [new TextRun({ text: "Si el índice aparece vacío, haga clic derecho sobre él y elija «Actualizar campo».", italics: true, size: 18, color: "7A6A5C" })],
-  }),
 ];
 
 const introduccion = [
@@ -265,7 +262,7 @@ const arquitectura2 = [
     ["`library`", "Biblioteca del lector: historias seguidas, favoritas, historial y progreso de lectura."],
     ["`follows`", "Seguir a autores desde su perfil y contar sus seguidores."],
     ["`notifications`", "Notificaciones de respuestas, comentarios, seguidores e historias nuevas, que crean las demás funcionalidades; su página y el número sin leer de la cabecera."],
-    ["`moderation`", "Reportes, cola de moderación, ocultar historias, suspender cuentas, roles y registro de acciones."],
+    ["`moderation`", "Reportes de historias, capítulos y comentarios, cola de moderación, ocultar historias, borrar comentarios, suspender cuentas, roles y registro de acciones."],
     ["`home`", "Página de inicio y columna lateral (historia en curso y novedades)."],
     ["`legal`", "Términos de uso y política de privacidad."],
     ["`platform`", "Código compartido sin lógica de negocio: configuración, base de datos, middleware, utilidades HTTP, cliente de Cloudinary y lectura de imágenes."],
@@ -302,7 +299,7 @@ const arquitectura2 = [
   ]),
 ];
 
-// Historias de usuario del tablero de Trello (estado del 5 de diciembre de 2026).
+// Historias de usuario del tablero de Trello (estado del 7 de diciembre de 2026).
 const hu = [
   ["HU1", "Como visitante, quiero registrar un usuario para poder interactuar con las historias.", "Hecha"],
   ["HU2", "Como usuario, quiero iniciar sesión para poder interactuar con las historias.", "Hecha"],
@@ -330,7 +327,7 @@ const hu = [
   ["HU24", "Como moderador, quiero revisar los reportes, ocultar historias y suspender cuentas para mantener la plataforma segura y dentro de las normas.", "Hecha"],
   ["HU25", "Como administrador, quiero cambiar el rol de las cuentas y gestionar los géneros y los idiomas disponibles para organizar el equipo de moderación y el catálogo de la plataforma.", "Hecha"],
   ["HU26", "Como visitante, quiero consultar los términos de uso y la política de privacidad para conocer las normas y cómo se usan mis datos antes de registrarme.", "Hecha"],
-  ["HU27", "Como usuario, quiero reportar un comentario que incumpla las normas para que el equipo de moderación lo revise.", "Product Backlog"],
+  ["HU27", "Como usuario, quiero reportar un comentario que incumpla las normas para que el equipo de moderación lo revise.", "Hecha"],
   ["HU28", "Como moderador, quiero quitar la portada de una historia para retirar una imagen inapropiada sin ocultar toda la historia.", "Product Backlog"],
 ];
 
@@ -354,8 +351,8 @@ const rf = [
   ["RF-17", "Ver el perfil público de un autor con sus historias publicadas, su número de seguidores y, si son públicas, sus favoritas.", "HU21"],
   ["RF-18", "Seguir o dejar de seguir a un autor desde su perfil (nunca a uno mismo).", "HU7"],
   ["RF-19", "Recibir notificaciones de las respuestas a los comentarios propios, de los comentarios en los capítulos propios, de los seguidores nuevos y de las historias nuevas de los autores seguidos, con el número sin leer en la cabecera.", "HU7, HU22"],
-  ["RF-20", "Reportar una historia o un capítulo publicados.", "HU23"],
-  ["RF-21", "Moderar: revisar la cola de reportes, ocultar o volver a mostrar historias, descartar reportes, suspender cuentas y consultar el registro de acciones.", "HU24"],
+  ["RF-20", "Reportar una historia o un capítulo publicados, o el comentario de otra persona.", "HU23, HU27"],
+  ["RF-21", "Moderar: revisar la cola de reportes, ocultar o volver a mostrar historias, borrar comentarios reportados, descartar reportes, suspender cuentas y consultar el registro de acciones.", "HU24, HU27"],
   ["RF-22", "Administrar: cambiar el rol de las cuentas y gestionar los géneros y los idiomas disponibles.", "HU25"],
   ["RF-23", "Consultar los términos de uso y la política de privacidad.", "HU26"],
 ];
@@ -390,16 +387,17 @@ const catalogo = [
   ["CU-15", "Marcar o desmarcar una favorita", "Lector", "`POST /stories/{id}/favorite`"],
   ["CU-16", "Seguir o dejar de seguir a un autor", "Lector", "`POST /users/{username}/follow`"],
   ["CU-17", "Ver sus notificaciones", "Lector", "`GET /notifications`"],
-  ["CU-18", "Reportar una historia o un capítulo", "Lector", "`/reports/new`"],
+  ["CU-18", "Reportar una historia, un capítulo o un comentario", "Lector", "`/reports/new`"],
   ["CU-19", "Ver sus historias", "Autor", "`GET /my/stories`"],
   ["CU-20", "Crear, editar o borrar una historia", "Autor", "`/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete`"],
   ["CU-21", "Escribir, editar o borrar un capítulo", "Autor", "`/stories/{id}/chapters/new`, `/chapters/{id}/edit`"],
   ["CU-22", "Publicar o reordenar capítulos", "Autor", "`POST /chapters/{id}/publish`, `POST /chapters/{id}/move`"],
   ["CU-23", "Revisar la cola y el registro de moderación", "Moderador", "`GET /moderation`, `GET /moderation/log`"],
   ["CU-24", "Ocultar una historia o descartar sus reportes", "Moderador", "`/moderation/stories/{id}`"],
-  ["CU-25", "Suspender o reactivar una cuenta", "Moderador", "`/moderation/users/{username}`"],
-  ["CU-26", "Cambiar el rol de una cuenta", "Administrador", "`POST /moderation/users/{username}/role`"],
-  ["CU-27", "Gestionar géneros e idiomas", "Administrador", "`/admin/genres`, `/admin/languages`"],
+  ["CU-25", "Borrar un comentario reportado o descartar su reporte", "Moderador", "`POST /moderation/comments/{id}/delete`, `POST /moderation/comment-reports/{id}/dismiss`"],
+  ["CU-26", "Suspender o reactivar una cuenta", "Moderador", "`/moderation/users/{username}`"],
+  ["CU-27", "Cambiar el rol de una cuenta", "Administrador", "`POST /moderation/users/{username}/role`"],
+  ["CU-28", "Gestionar géneros e idiomas", "Administrador", "`/admin/genres`, `/admin/languages`"],
 ];
 
 function especificacion(tituloCU, filas) {
@@ -411,7 +409,7 @@ const requerimientos = [
   H2("Historias de usuario"),
   P("Los requerimientos partieron de las historias de usuario del tablero de Trello, escritas con el formato «como… quiero… para…» y repartidas entre el Product Backlog y la lista de terminadas (Tabla 3)."),
   ...tabla("Historias de usuario del proyecto", [["ID", 900], ["Historia de usuario", 6660], ["Estado", 1800]], hu, {
-    nota: "Estado en el tablero «YorTale - Desarrollo» el 5 de diciembre de 2026.",
+    nota: "Estado en el tablero «YorTale - Desarrollo» el 7 de diciembre de 2026.",
   }),
   H2("Requerimientos funcionales"),
   ...tabla("Requerimientos funcionales", [["ID", 1000], ["Requerimiento", 6760], ["Historia", 1600]], rf, {
@@ -486,7 +484,7 @@ const casosDeUso = [
   P("Elegir géneros, etiquetas, idioma y advertencias forma parte de crear y de editar una historia; la portada es opcional. Publicar un capítulo puede hacerse al escribirlo o editarlo, o con su propio botón, por eso es a la vez una extensión y un caso asociado al autor (Figura 11)."),
   ...figura("Casos de uso de escritura", "cu-5-escritura.svg", { maxH: 720 }),
   H2("Moderación y administración"),
-  P("Ocultar o volver a mostrar una historia, descartar reportes, suspender o reactivar una cuenta y cambiar un rol incluyen siempre el registro de la acción, en la misma transacción que el cambio (Figura 12)."),
+  P("Ocultar o volver a mostrar una historia, descartar reportes, borrar un comentario ajeno, suspender o reactivar una cuenta y cambiar un rol incluyen siempre el registro de la acción, en la misma transacción que el cambio (Figura 12). Al borrar un comentario, el registro guarda una copia de su texto y se cierran los reportes que tenía; sus respuestas se conservan. Si quien lo borra es su autor o el autor de la historia, es un borrado normal y no se registra, aunque tenga rol de moderación."),
   ...figura("Casos de uso de moderación y administración", "cu-6-moderacion.svg", {
     maxH: 720,
     nota: "Un moderador solo suspende a usuarios normales y como mucho 30 días; un administrador también suspende a moderadores y cambia roles, nunca el suyo.",
@@ -577,7 +575,7 @@ const evidencias = [
   P(["El trabajo se organizó en el tablero público ", enlace("«YorTale - Desarrollo»", URL_TRELLO), ", con tres listas: Product Backlog (historias pendientes), Sprint Backlog (las elegidas para la iteración en curso) y Done (las terminadas). Cada tarjeta es una historia de usuario con una lista de comprobación de sus tareas. El 5 de diciembre de 2026 había 26 historias terminadas y 2 en el Product Backlog, con el Sprint Backlog vacío (Figura 18)."]),
   ...figura("Tablero del proyecto en Trello", "trello.png", { maxH: 740, nota: "Captura del 5 de diciembre de 2026." }),
   H2("Repositorio en GitHub"),
-  P(["El código fuente está en el repositorio público ", enlace(URL_REPO, URL_REPO), " (Figura 19). Entre el 29 de septiembre y el 4 de diciembre de 2026 se registraron 46 commits, escritos con la convención `tipo: descripción` (`feat`, `docs`, `chore`…) para que el historial se lea como una lista de cambios (Figura 20). El proyecto tiene 96 archivos Go escritos a mano (unas 14 800 líneas, sin contar el código generado por templ), 28 plantillas templ y 26 archivos de pruebas; las pruebas unitarias se ejecutan con `go test ./...` y las de integración prueban los flujos completos contra un esquema temporal de PostgreSQL."]),
+  P(["El código fuente está en el repositorio público ", enlace(URL_REPO, URL_REPO), " (Figura 19). Entre el 29 de septiembre y el 7 de diciembre de 2026 se registraron 56 commits, escritos con la convención `tipo: descripción` (`feat`, `docs`, `chore`…) para que el historial se lea como una lista de cambios (Figura 20). El proyecto tiene 102 archivos Go escritos a mano (unas 15 700 líneas, sin contar el código generado por templ), 28 plantillas templ y 31 archivos de pruebas; las pruebas unitarias se ejecutan con `go test ./...` y las de integración prueban los flujos completos contra un esquema temporal de PostgreSQL."]),
   ...figura("Repositorio del proyecto en GitHub", "github.png", { maxH: 460, nota: "Captura del 4 de diciembre de 2026." }),
   ...figura("Historial de commits en GitHub", "github-commits.png", { maxH: 560, nota: "Commits más recientes de la rama main." }),
   H2("Prototipo en Figma"),
@@ -636,7 +634,8 @@ const doc = new Document({
   creator: integrantes,
   title: titulo,
   description: "Informe del proyecto YorTale",
-  features: { updateFields: true },
+  // Calcula la página de cada título para escribir el índice ya con sus números (coinciden con LibreOffice).
+  pageNumbers: estimatePageNumbers,
   numbering: numeracion,
   styles: {
     default: {

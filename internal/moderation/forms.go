@@ -52,13 +52,7 @@ func (f ReportForm) Reasons() []ReportReason {
 	if f.Target.CommentID == 0 {
 		return ReportReasons
 	}
-	return []ReportReason{
-		{Value: "spam", Label: "Spam o publicidad", Description: "Anuncios, enlaces no deseados o mensajes repetidos."},
-		{Value: "plagiarism", Label: "Plagio", Description: "Copia el texto de otra persona sin su permiso."},
-		{Value: "harassment", Label: "Acoso u odio", Description: "Ataca, amenaza o humilla a una persona o a un colectivo."},
-		{Value: "inappropriate", Label: "Contenido inapropiado", Description: "El comentario infringe las normas de la plataforma."},
-		{Value: ReasonOther, Label: "Otro motivo", Description: "Puedes explicar el problema en los detalles."},
-	}
+	return CommentReportReasons
 }
 
 // HideForm es el formulario para ocultar una historia, con el motivo que verá el autor.

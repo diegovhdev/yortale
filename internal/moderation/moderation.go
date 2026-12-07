@@ -41,8 +41,21 @@ var ReportReasons = []ReportReason{
 		Description: "Explícalo en los detalles."},
 }
 
-func reasonLabel(value string) string {
-	for _, r := range ReportReasons {
+// CommentReportReasons son los mismos motivos, con textos pensados para un comentario.
+var CommentReportReasons = []ReportReason{
+	{Value: "spam", Label: "Spam o publicidad", Description: "Anuncios, enlaces no deseados o mensajes repetidos."},
+	{Value: "plagiarism", Label: "Plagio", Description: "Copia el texto de otra persona sin su permiso."},
+	{Value: "harassment", Label: "Acoso u odio", Description: "Ataca, amenaza o humilla a una persona o a un colectivo."},
+	{Value: "inappropriate", Label: "Contenido inapropiado", Description: "El comentario infringe las normas de la plataforma."},
+	{Value: ReasonOther, Label: "Otro motivo", Description: "Puedes explicar el problema en los detalles."},
+}
+
+func reasonLabel(value string) string { return labelIn(ReportReasons, value) }
+
+func commentReasonLabel(value string) string { return labelIn(CommentReportReasons, value) }
+
+func labelIn(reasons []ReportReason, value string) string {
+	for _, r := range reasons {
 		if r.Value == value {
 			return r.Label
 		}

@@ -87,6 +87,13 @@ func (s Scope) CanDelete(c Comment) bool {
 	return c.IsBy(s.Viewer) || s.Viewer.ID == s.Story.AuthorID || s.Viewer.IsStaff()
 }
 
+// ModeratesDelete dice si borrar c es una acción de moderación, que se registra en el historial:
+// solo cuando el equipo borra un comentario ajeno en una historia que no es suya. Si lo borra
+// quien lo escribió o el autor de la historia, es un borrado normal aunque tenga rol de moderación.
+func (s Scope) ModeratesDelete(c Comment) bool {
+	return s.Viewer != nil && s.Viewer.IsStaff() && !c.IsBy(s.Viewer) && s.Viewer.ID != s.Story.AuthorID
+}
+
 // IsStoryAuthor dice si el comentario es del autor de la historia, para destacarlo.
 func (s Scope) IsStoryAuthor(c Comment) bool {
 	return c.UserID != nil && *c.UserID == s.Story.AuthorID
@@ -336,7 +343,7 @@ func (s *Service) Delete(ctx context.Context, viewer *auth.User, id int64) (Targ
 	if !t.CanDelete(t.Comment) {
 		return t, ErrForbidden
 	}
-	if viewer.IsStaff() {
+	if t.ModeratesDelete(t.Comment) {
 		t.Comment, err = s.store.DeleteByModerator(ctx, viewer.ID, id)
 	} else {
 		t.Comment, err = s.store.Delete(ctx, id)

@@ -273,7 +273,7 @@ def cu_lector():
     lec = actor(s, 62, 515, "Lector\n(con sesión)")
     cu = columna(s, lec, [("comentar", 85, "Comentar un capítulo"),
                           ("editarCom", 165, "Editar o borrar\nsu comentario"),
-                          ("reportar", 255, "Reportar una historia\no un capítulo"),
+                          ("reportar", 255, "Reportar una historia,\nun capítulo o un comentario"),
                           ("guardar", 345, "Añadir o quitar una\nhistoria de su biblioteca"),
                           ("favorita", 435, "Marcar o desmarcar\nuna favorita"),
                           ("verFav", 525, "Ver sus favoritas y elegir\nsi salen en su perfil"),
@@ -328,16 +328,16 @@ def cu_escritura():
 def cu_moderacion():
     alto = 1010
     s = SVG(ANCHO_CU, alto, "Casos de uso: moderación y administración",
-            "El Lector reporta historias o capítulos. El Moderador revisa la cola de reportes, revisa "
+            "El Lector reporta historias, capítulos o comentarios. El Moderador revisa la cola de reportes, revisa "
             "historias reportadas, ve historias ocultas, oculta o vuelve a mostrar historias, descarta "
             "reportes, revisa y suspende cuentas, consulta el registro y borra comentarios. El "
-            "Administrador cambia roles y gestiona géneros e idiomas. Ocultar, descartar, suspender y "
-            "cambiar el rol incluyen registrar la acción.")
+            "Administrador cambia roles y gestiona géneros e idiomas. Ocultar, descartar, suspender, "
+            "borrar un comentario y cambiar el rol incluyen registrar la acción.")
     sistema(s, alto, "YorTale: moderación y administración")
     lec = actor(s, 62, 112, "Lector")
     mod = actor(s, 62, 465, "Moderador")
     adm = actor(s, 62, 868, "Administrador")
-    cu = columna(s, lec, [("reportar", 100, "Reportar una historia\no un capítulo")])
+    cu = columna(s, lec, [("reportar", 100, "Reportar una historia,\nun capítulo o un comentario")])
     cu.update(columna(s, mod, [("cola", 195, "Revisar la cola\nde reportes"),
                                ("ocultas", 275, "Ver y leer\nhistorias ocultas"),
                                ("ocultar", 355, "Ocultar o volver a\nmostrar una historia"),
@@ -352,7 +352,8 @@ def cu_moderacion():
     cu.update(columna(s, None, [("revisarHist", 195, "Revisar una historia\nreportada"),
                                 ("registrar", 570, "Registrar la acción en\nmoderation_actions")], x=COL_DER))
     relacion(s, cu["revisarHist"], cu["cola"], "«extend»")
-    for k, t, dy in [("ocultar", 0.5, -8), ("descartar", 0.5, -8), ("suspender", 0.5, -5), ("roles", 0.5, -8)]:
+    for k, t, dy in [("ocultar", 0.5, -8), ("descartar", 0.5, -8), ("suspender", 0.5, -5), ("borrarCom", 0.25, -8),
+                     ("roles", 0.65, -8)]:
         relacion(s, cu[k], cu["registrar"], "«include»", t=t, dy=dy)
     s.guardar("cu-6-moderacion.svg")
 
