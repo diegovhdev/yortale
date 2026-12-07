@@ -1,8 +1,8 @@
 # Diagrama de arquitectura
 
-Sale de [`cmd/server/main.go`](../cmd/server/main.go), [`internal/server/routes.go`](../internal/server/routes.go)
-y de los imports de cada paquete (`go list -f '{{.ImportPath}}: {{.Imports}}' ./internal/...`). Si se añade
-una feature, un servicio externo o una dependencia entre features, hay que actualizar este archivo.
+Este diagrama se basa en [`cmd/server/main.go`](../cmd/server/main.go), [`internal/server/routes.go`](../internal/server/routes.go)
+y en los imports de cada paquete (`go list -f '{{.ImportPath}}: {{.Imports}}' ./internal/...`). Al añadir
+una funcionalidad, un servicio externo o una dependencia entre funcionalidades, actualiza este archivo.
 
 YorTale es un **monolito** en Go que renderiza HTML en el servidor (templ) y lo mejora en el navegador con
 htmx y Alpine.js. No hay API JSON ni aplicación de página única: cada página funciona sin JavaScript.
