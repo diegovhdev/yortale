@@ -24,6 +24,7 @@ type store interface {
 	Create(ctx context.Context, p CreateParams) (Comment, error)
 	UpdateBody(ctx context.Context, id int64, body string) (Comment, error)
 	Delete(ctx context.Context, id int64) (Comment, error)
+	DeleteByModerator(ctx context.Context, moderatorID, id int64) (Comment, error)
 }
 
 // chapterFinder busca capítulos con las reglas de visibilidad de stories. Lo cumple *stories.Service.
@@ -335,6 +336,10 @@ func (s *Service) Delete(ctx context.Context, viewer *auth.User, id int64) (Targ
 	if !t.CanDelete(t.Comment) {
 		return t, ErrForbidden
 	}
-	t.Comment, err = s.store.Delete(ctx, id)
+	if viewer.IsStaff() {
+		t.Comment, err = s.store.DeleteByModerator(ctx, viewer.ID, id)
+	} else {
+		t.Comment, err = s.store.Delete(ctx, id)
+	}
 	return t, err
 }

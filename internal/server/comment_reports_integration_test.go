@@ -122,6 +122,26 @@ func TestCommentReportsHTTPIntegration(t *testing.T) {
 	if count != 1 {
 		t.Fatalf("reportes guardados = %d; esperado 1", count)
 	}
+	staffID := dbtest.CreateUser(t, pool, "moderadora")
+	_, err = pool.Exec(ctx, `UPDATE users SET role='moderator' WHERE id=$1`, staffID)
+	must(err)
+	staffToken, _, err := authSvc.StartSession(ctx, staffID)
+	must(err)
+	var reportID int64
+	must(pool.QueryRow(ctx, `SELECT id FROM reports WHERE comment_id=$1`, comment.ID).Scan(&reportID))
+	deleteURL := fmt.Sprintf("/moderation/comments/%d/delete", comment.ID)
+	dismissURL := fmt.Sprintf("/moderation/comment-reports/%d/dismiss", reportID)
+	check(do("GET", "/moderation", authorToken, nil, false), http.StatusForbidden)
+	check(do("POST", deleteURL, authorToken, url.Values{}, false), http.StatusForbidden)
+	check(do("POST", dismissURL, authorToken, url.Values{}, false), http.StatusForbidden)
+	check(do("GET", "/moderation", staffToken, nil, false), http.StatusOK,
+		"Comentarios reportados", "&lt;script&gt;", comment.URL(), deleteURL, dismissURL)
+	check(do("POST", dismissURL, staffToken, url.Values{}, false), http.StatusSeeOther)
+	check(do("GET", "/moderation", staffToken, nil, false), http.StatusOK, "No hay reportes pendientes")
+	check(do("POST", "/reports", authorToken, form, false), http.StatusSeeOther)
+	check(do("POST", deleteURL, staffToken, url.Values{}, false), http.StatusSeeOther)
+	check(do("GET", "/moderation", staffToken, nil, false), http.StatusOK, "No hay reportes pendientes")
+	check(do("GET", "/moderation/log", staffToken, nil, false), http.StatusOK, "Borró el comentario", "&lt;script&gt;")
 	_, _, err = storySvc.UpdateChapter(ctx, author, chapter.ID, stories.ChapterInput{Title: "Uno", Content: "Borrador", Publish: false})
 	// La disponibilidad se comprueba otra vez al enviar, aunque el formulario ya estuviera abierto.
 	if err != nil {

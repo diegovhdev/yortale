@@ -150,7 +150,12 @@ func (h *Handler) Queue(w http.ResponseWriter, r *http.Request) {
 		fail(w, err, "listar casos de moderación")
 		return
 	}
-	httpx.Render(w, r, http.StatusOK, QueuePage(cases))
+	comments, err := h.mod.CommentReports(r.Context())
+	if err != nil {
+		fail(w, err, "listar reportes de comentarios")
+		return
+	}
+	httpx.Render(w, r, http.StatusOK, QueuePage(cases, comments))
 }
 
 // GET /moderation/log

@@ -97,10 +97,13 @@ const (
 	ActionSuspendUser    = "suspend_user"
 	ActionUnsuspendUser  = "unsuspend_user"
 	ActionChangeRole     = "change_role"
+	ActionDeleteComment  = "delete_comment"
 )
 
 func actionLabel(action string) string {
 	switch action {
+	case ActionDeleteComment:
+		return "Borró el comentario"
 	case ActionHideStory:
 		return "Ocultó la historia"
 	case ActionUnhideStory:

@@ -22,6 +22,9 @@ const (
 )
 
 type store interface {
+	CommentReports(ctx context.Context, limit int) ([]CommentReport, error)
+	DeleteComment(ctx context.Context, moderatorID, commentID int64) error
+	DismissCommentReport(ctx context.Context, moderatorID, reportID int64) error
 	ReportableComment(ctx context.Context, commentID int64) (ReportComment, error)
 	PublishedChapterTitle(ctx context.Context, storyID, chapterID int64) (string, error)
 	CreateReport(ctx context.Context, p ReportParams) error

@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/diegovhdev/yortale/internal/comments"
+
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 )
@@ -82,7 +84,30 @@ func (r *Repository) CreateReport(ctx context.Context, p ReportParams) error {
 			WHERE reporter_id = $1 AND story_id = $2 AND status = 'open'
 				AND chapter_id IS NOT DISTINCT FROM nullif($3::bigint, 0)
 				AND comment_id IS NOT DISTINCT FROM nullif($6::bigint, 0))`
-	if _, err := r.db.Exec(ctx, q, p.ReporterID, p.StoryID, p.ChapterID, p.Reason, p.Details, p.CommentID); err != nil {
+	args := []any{p.ReporterID, p.StoryID, p.ChapterID, p.Reason, p.Details, p.CommentID}
+	if p.CommentID != 0 {
+		// El bloqueo serializa los envíos del mismo comentario y compite con su borrado:
+		// no puede aparecer un reporte nuevo justo después de que moderación lo elimine.
+		return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+			var id int64
+			err := tx.QueryRow(ctx, `SELECT c.id FROM comments c
+				JOIN chapters ch ON ch.id = c.chapter_id AND ch.story_id = c.story_id
+				JOIN stories s ON s.id = c.story_id
+				WHERE c.id = $1 AND c.story_id = $2 AND c.chapter_id = $3
+				AND c.deleted_at IS NULL AND c.user_id IS DISTINCT FROM $4
+				AND ch.is_published AND s.status <> 'draft' AND s.hidden_at IS NULL
+				FOR UPDATE OF c`, p.CommentID, p.StoryID, p.ChapterID, p.ReporterID).Scan(&id)
+			if errors.Is(err, pgx.ErrNoRows) {
+				return ErrNotFound
+			}
+			if err != nil {
+				return fmt.Errorf("comprobar comentario reportado: %w", err)
+			}
+			_, err = tx.Exec(ctx, q, args...)
+			return err
+		})
+	}
+	if _, err := r.db.Exec(ctx, q, args...); err != nil {
 		return fmt.Errorf("crear reporte: %w", err)
 	}
 	return nil
@@ -96,7 +121,7 @@ func (r *Repository) OpenCases(ctx context.Context, limit int) ([]Case, error) {
 		FROM reports r
 			JOIN stories s ON s.id = r.story_id
 			JOIN users u ON u.id = s.author_id
-		WHERE r.status = 'open'
+		WHERE r.status = 'open' AND r.comment_id IS NULL
 		GROUP BY s.id, u.username
 		ORDER BY min(r.created_at)
 		LIMIT $1`
@@ -121,7 +146,7 @@ func (r *Repository) StoryReports(ctx context.Context, storyID int64, limit int)
 			LEFT JOIN chapters c ON c.id = r.chapter_id
 			LEFT JOIN users ru ON ru.id = r.reporter_id
 			LEFT JOIN users vu ON vu.id = r.reviewed_by
-		WHERE r.story_id = $1
+		WHERE r.story_id = $1 AND r.comment_id IS NULL
 		ORDER BY r.status = 'open' DESC, r.created_at DESC
 		LIMIT $2`
 	rows, err := r.db.Query(ctx, q, storyID, limit)
@@ -226,8 +251,48 @@ func (r *Repository) DismissReports(ctx context.Context, moderatorID, storyID in
 func closeReports(ctx context.Context, tx pgx.Tx, moderatorID, storyID int64, status string) (int64, error) {
 	tag, err := tx.Exec(ctx, `
 		UPDATE reports SET status = $3, reviewed_by = $1, reviewed_at = now()
-		WHERE story_id = $2 AND status IN ('open', 'reviewing')`, moderatorID, storyID, status)
+		WHERE story_id = $2 AND comment_id IS NULL AND status IN ('open', 'reviewing')`, moderatorID, storyID, status)
 	return tag.RowsAffected(), err
+}
+
+// CommentReports muestra cada reporte pendiente con el texto actual y el destino exacto.
+func (r *Repository) CommentReports(ctx context.Context, limit int) ([]CommentReport, error) {
+	rows, err := r.db.Query(ctx, `SELECT r.id, c.id, s.title, coalesce(ch.title, ''), c.body,
+		c.deleted_at IS NOT NULL, r.reason, coalesce(r.details, ''), u.username::text, r.created_at
+		FROM reports r JOIN comments c ON c.id = r.comment_id
+		JOIN stories s ON s.id = c.story_id LEFT JOIN chapters ch ON ch.id = c.chapter_id
+		LEFT JOIN users u ON u.id = r.reporter_id
+		WHERE r.status IN ('open', 'reviewing') ORDER BY r.created_at, r.id LIMIT $1`, limit)
+	if err != nil {
+		return nil, fmt.Errorf("listar reportes de comentarios: %w", err)
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[CommentReport])
+}
+
+func (r *Repository) DeleteComment(ctx context.Context, moderatorID, commentID int64) error {
+	_, err := comments.NewRepository(r.db).DeleteByModerator(ctx, moderatorID, commentID)
+	if errors.Is(err, comments.ErrNotFound) {
+		return ErrNotFound
+	}
+	return err
+}
+
+// DismissCommentReport descarta solo el reporte elegido, sin cerrar otros del mismo comentario.
+func (r *Repository) DismissCommentReport(ctx context.Context, moderatorID, reportID int64) error {
+	return pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		var commentID, storyID int64
+		err := tx.QueryRow(ctx, `UPDATE reports SET status = 'dismissed', reviewed_by = $2, reviewed_at = now()
+			WHERE id = $1 AND comment_id IS NOT NULL AND status IN ('open', 'reviewing')
+			RETURNING comment_id, story_id`, reportID, moderatorID).Scan(&commentID, &storyID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoChange
+		}
+		if err != nil {
+			return err
+		}
+		return logAction(ctx, tx, actionParams{ModeratorID: moderatorID, Action: ActionDismissReports,
+			StoryID: storyID, Details: fmt.Sprintf("Reporte #%d del comentario #%d descartado.", reportID, commentID)})
+	})
 }
 
 // ---------- Acciones sobre cuentas ----------

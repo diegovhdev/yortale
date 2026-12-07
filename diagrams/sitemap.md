@@ -56,7 +56,7 @@ flowchart TD
     end
 
     subgraph reportes["Reportes"]
-        report["Reportar<br/>/reports/new?story=…&chapter=…"]
+        report["Reportar historia, capítulo o comentario<br/>/reports/new?story=…&chapter=…&comment=…"]
         reportSent["Reporte enviado<br/>/reports/sent"]
     end
 

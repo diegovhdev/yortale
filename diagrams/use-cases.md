@@ -83,7 +83,7 @@ flowchart LR
         seguirAutor(["Seguir o dejar de seguir<br/>a un autor"])
         notificaciones(["Ver sus notificaciones"])
         marcarLeidas(["Marcar las notificaciones<br/>como leídas"])
-        reportar(["Reportar una historia<br/>o un capítulo"])
+        reportar(["Reportar una historia,<br/>un capítulo o un comentario"])
     end
 
     visitante --- explorar & novedades & verHistoria & leer & verTag & verPerfil & legal & registrarse & login
@@ -160,7 +160,7 @@ flowchart LR
     admin["«actor»<br/>Administrador"]
 
     subgraph sistema["YorTale: moderación y administración"]
-        reportar(["Reportar una historia<br/>o un capítulo"])
+        reportar(["Reportar una historia,<br/>un capítulo o un comentario"])
         cola(["Revisar la cola de reportes"])
         revisarHistoria(["Revisar una historia reportada"])
         verOcultas(["Ver y leer historias ocultas"])
@@ -186,6 +186,7 @@ flowchart LR
     descartar -.->|"«include»"| registrarAccion
     suspender -.->|"«include»"| registrarAccion
     roles -.->|"«include»"| registrarAccion
+    borrarComentario -.->|"«include»"| registrarAccion
 ```
 
 - Los reportes que envía un lector son los que el equipo revisa en la cola. Son casos de actores
@@ -196,7 +197,9 @@ flowchart LR
   moderadores, de forma indefinida si hace falta. Nadie actúa sobre sí mismo ni suspende a un administrador.
 - Un administrador cambia los roles de las demás cuentas, nunca el suyo, para que siempre quede uno.
 - Los géneros y los idiomas no se borran: se desactivan, y las historias que ya los tienen los conservan.
-- Borrar comentarios de otros todavía no queda en `moderation_actions`.
+- Los borrados de comentarios realizados por el equipo quedan en `moderation_actions`, con
+  una copia del texto y los identificadores del comentario, capítulo e historia. Sus respuestas
+  se conservan. Descartar un reporte no borra el comentario ni cierra otros reportes sobre él.
 
 ## Resumen
 
@@ -229,12 +232,14 @@ flowchart LR
 | Seguir leyendo (ventana Biblioteca de la columna lateral) | Lector | casi todas las páginas, salvo `/library` |
 | Seguir o dejar de seguir a un autor (no a sí mismo) | Lector | `POST /users/{username}/follow`, `…/follow/remove` |
 | Ver sus notificaciones (respuestas, comentarios en sus capítulos, seguidores, historias nuevas de quien sigue) | Lector | `GET /notifications` (y el número sin leer en la cabecera) |
-| Reportar una historia o un capítulo | Lector | `/reports/new` |
+| Reportar una historia, un capítulo o un comentario | Lector | `/reports/new` |
 | Ver sus historias | Autor | `GET /my/stories` |
 | Crear, editar o borrar una historia (con portada) | Autor | `/stories/new`, `/stories/{id}/edit`, `/stories/{id}/delete` |
 | Escribir, editar o borrar un capítulo | Autor | `/stories/{id}/chapters/new`, `/chapters/{id}/edit`, `/chapters/{id}/delete` |
 | Publicar o reordenar capítulos | Autor | `POST /chapters/{id}/publish`, `POST /chapters/{id}/move` |
 | Revisar la cola y el registro | Moderador | `GET /moderation`, `GET /moderation/log` |
+| Borrar un comentario reportado | Moderador | `POST /moderation/comments/{id}/delete` |
+| Descartar un reporte de comentario | Moderador | `POST /moderation/comment-reports/{id}/dismiss` |
 | Ver y leer historias ocultas | Moderador | las mismas rutas de historias y capítulos |
 | Ocultar una historia o descartar reportes | Moderador | `/moderation/stories/{id}/…` |
 | Suspender o reactivar una cuenta | Moderador | `/moderation/users/{username}/…` |

@@ -303,7 +303,7 @@ CREATE TABLE moderation_actions (
     moderator_id    bigint REFERENCES users(id)   ON DELETE SET NULL,
     action          text NOT NULL CHECK (action IN
                         ('hide_story', 'unhide_story', 'dismiss_reports',
-                         'suspend_user', 'unsuspend_user', 'change_role')),
+                         'suspend_user', 'unsuspend_user', 'change_role', 'delete_comment')),
     target_user_id  bigint REFERENCES users(id)   ON DELETE SET NULL,  -- la cuenta afectada (o el autor)
     story_id        bigint REFERENCES stories(id) ON DELETE SET NULL,
     reason          text,

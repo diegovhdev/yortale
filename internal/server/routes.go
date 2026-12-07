@@ -137,6 +137,8 @@ func NewRouter(d Deps) http.Handler {
 
 	// Panel de moderación.
 	mux.Handle("GET /moderation", staff(modHandler.Queue))
+	mux.Handle("POST /moderation/comments/{id}/delete", staff(modHandler.DeleteComment))
+	mux.Handle("POST /moderation/comment-reports/{id}/dismiss", staff(modHandler.DismissCommentReport))
 	mux.Handle("GET /moderation/log", staff(modHandler.Log))
 	mux.Handle("GET /moderation/stories/{id}", staff(modHandler.ShowStory))
 	mux.Handle("POST /moderation/stories/{id}/hide", staff(modHandler.HideStory))

@@ -23,13 +23,41 @@ templ modNav() {
 }
 
 // QueuePage es la cola de moderación: las historias con reportes abiertos.
-templ QueuePage(cases []Case) {
+templ QueuePage(cases []Case, comments []CommentReport) {
 	@components.FocusLayout("Moderación") {
 		<h1>Moderación</h1>
 		@modNav()
-		if len(cases) == 0 {
+		if len(cases) == 0 && len(comments) == 0 {
 			<p>No hay reportes pendientes.</p>
-		} else {
+		}
+		if len(comments) > 0 {
+			<h2>Comentarios reportados</h2>
+			<ul class="report-list">
+				for _, r := range comments {
+					<li class="report report-open">
+						<p><strong>{ r.ReasonLabel() }</strong> · { r.StoryTitle } · { r.ChapterTitle }</p>
+						<blockquote class="comment-body">{ r.Body }</blockquote>
+						<p class="meta">Reportado por { usernameOrDeleted(r.ReporterUsername) } el { formatDateTime(r.CreatedAt) }</p>
+						if r.Details != "" {
+							<p class="report-details">{ r.Details }</p>
+						}
+						if r.Deleted {
+							<p>El comentario ya fue borrado.</p>
+						} else {
+							<p><a href={ templ.URL(r.URL()) }>Ver comentario</a></p>
+							<form method="post" action={ templ.URL(r.DeleteURL()) }>
+								<button type="submit">Borrar comentario</button>
+							</form>
+						}
+						<form method="post" action={ templ.URL(r.DismissURL()) }>
+							<button type="submit">Descartar reporte</button>
+						</form>
+					</li>
+				}
+			</ul>
+		}
+		if len(cases) > 0 {
+			<h2>Historias y capítulos reportados</h2>
 			<ul class="story-list">
 				for _, c := range cases {
 					<li class="story-card">

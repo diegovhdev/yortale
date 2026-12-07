@@ -217,3 +217,35 @@ func (r *Repository) Delete(ctx context.Context, id int64) (Comment, error) {
 	}
 	return c, nil
 }
+
+// DeleteByModerator conserva el hilo y registra una copia del texto eliminado. La eliminación,
+// el cierre de sus reportes y el historial se guardan juntos o se deshacen juntos.
+func (r *Repository) DeleteByModerator(ctx context.Context, moderatorID, id int64) (Comment, error) {
+	err := pgx.BeginFunc(ctx, r.db, func(tx pgx.Tx) error {
+		var storyID, chapterID, userID int64
+		var body string
+		err := tx.QueryRow(ctx, `UPDATE comments SET deleted_at = now()
+			WHERE id = $1 AND deleted_at IS NULL
+			RETURNING story_id, coalesce(chapter_id, 0), coalesce(user_id, 0), body`, id).
+			Scan(&storyID, &chapterID, &userID, &body)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNotFound
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE reports SET status = 'resolved', reviewed_by = $2, reviewed_at = now()
+			WHERE comment_id = $1 AND status IN ('open', 'reviewing')`, id, moderatorID); err != nil {
+			return err
+		}
+		_, err = tx.Exec(ctx, `INSERT INTO moderation_actions
+			(moderator_id, action, target_user_id, story_id, details)
+			VALUES ($1, 'delete_comment', nullif($2::bigint, 0), $3, $4)`, moderatorID, userID, storyID,
+			fmt.Sprintf("Comentario #%d · historia #%d · capítulo #%d: %s", id, storyID, chapterID, body))
+		return err
+	})
+	if err != nil {
+		return Comment{}, fmt.Errorf("borrar comentario por moderación: %w", err)
+	}
+	return r.Get(ctx, id)
+}
