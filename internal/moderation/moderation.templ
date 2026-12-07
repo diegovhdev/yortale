@@ -89,6 +89,7 @@ templ StoryCasePage(v StoryCaseView) {
 			{ v.Story.StatusLabel() } · { v.Story.ContentRatingLabel() } ·
 			{ plural(v.Story.ChapterCount, "capítulo publicado", "capítulos publicados") }
 		</p>
+		@CoverModeration(v.Story, v.Cover)
 		if !v.Story.IsDraft() {
 			<p><a href={ templ.URL(v.Story.URL()) }>Leer la historia</a></p>
 		} else {

@@ -213,6 +213,7 @@ func (s *Service) StoryCase(ctx context.Context, storyID int64) (StoryCaseView, 
 		return StoryCaseView{}, err
 	}
 	v := StoryCaseView{Story: story, Hide: HideForm{Action: hideURL(story.ID)}}
+	v.Cover = RemoveCoverForm{ExpectedURL: story.CoverURL}
 	if v.Reports, err = s.store.StoryReports(ctx, story.ID, maxStoryReports); err != nil {
 		return StoryCaseView{}, err
 	}

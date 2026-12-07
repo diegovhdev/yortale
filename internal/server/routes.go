@@ -142,6 +142,7 @@ func NewRouter(d Deps) http.Handler {
 	mux.Handle("GET /moderation/log", staff(modHandler.Log))
 	mux.Handle("GET /moderation/stories/{id}", staff(modHandler.ShowStory))
 	mux.Handle("POST /moderation/stories/{id}/hide", staff(modHandler.HideStory))
+	mux.Handle("POST /moderation/stories/{id}/cover/remove", staff(modHandler.RemoveCover))
 	mux.Handle("POST /moderation/stories/{id}/unhide", staff(modHandler.UnhideStory))
 	mux.Handle("POST /moderation/stories/{id}/dismiss", staff(modHandler.DismissReports))
 	mux.Handle("GET /moderation/users/{username}", staff(modHandler.ShowUser))

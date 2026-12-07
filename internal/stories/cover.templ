@@ -2,6 +2,13 @@ package stories
 
 import "strconv"
 
+// CoverPreview reutiliza la portada actual o generada en el panel de moderación.
+templ CoverPreview(s Story) {
+	<div class="cover-field-preview">
+		@storyCover(s, "8rem", s.CoverAlt(), false)
+	</div>
+}
+
 // storyCover es la portada de una historia: la imagen subida o, si no tiene, una generada con
 // su título y su autor. sizes le dice al navegador cuánto ocupa en pantalla, para que elija
 // entre cover_sm (200 px de ancho) y cover_lg (600 px). alt vacío la marca como decorativa,

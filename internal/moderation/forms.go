@@ -93,6 +93,7 @@ type RoleForm struct {
 
 // StoryCaseView es la página de moderación de una historia.
 type StoryCaseView struct {
+	Cover   RemoveCoverForm
 	Story   stories.Story
 	Reports []Report // primero los abiertos
 	Actions []Action

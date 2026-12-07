@@ -1,0 +1,33 @@
+package moderation
+
+import (
+	"strconv"
+	"github.com/diegovhdev/yortale/internal/stories"
+	"github.com/diegovhdev/yortale/web/components"
+)
+
+templ CoverModeration(story stories.Story, f RemoveCoverForm) {
+	<section id="cover-moderation">
+		<h2>Portada actual</h2>
+		@stories.CoverPreview(story)
+		if f.General != "" {
+			<p class="error" role="alert">{ f.General }</p>
+		}
+		if story.HasCover() {
+			<form method="post" action={ templ.URL(removeCoverURL(story.ID)) }
+				hx-post={ removeCoverURL(story.ID) } hx-target="#cover-moderation" hx-swap="outerHTML" hx-disable="find button">
+				<input type="hidden" name="cover_url" value={ f.ExpectedURL }/>
+				@components.TextArea(components.FieldProps{
+					Label: "Motivo para quitar la portada", Name: "cover_reason",
+					Value: f.Reason, Error: f.Errors["reason"], Required: true,
+					Attrs: templ.Attributes{"rows": "3", "maxlength": strconv.Itoa(maxModReasonRunes)},
+				})
+				<p class="hint">Se eliminará la imagen y se mostrará la portada generada con el título. La visibilidad de la historia no cambiará y el autor podrá subir otra portada.</p>
+				<button type="submit">Quitar portada</button>
+				<span class="htmx-indicator">Quitando portada…</span>
+			</form>
+		} else {
+			<p>Esta historia usa la portada generada. No hay una imagen subida que quitar.</p>
+		}
+	</section>
+}
