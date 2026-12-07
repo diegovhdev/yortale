@@ -41,8 +41,8 @@
 <text x="345.0" y="161.1" font-size="15" text-anchor="middle" fill="#2b231d">Editar o borrar</text>
 <text x="345.0" y="179.4" font-size="15" text-anchor="middle" fill="#2b231d">su comentario</text>
 <ellipse cx="345" cy="255" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
-<text x="345.0" y="251.1" font-size="15" text-anchor="middle" fill="#2b231d">Reportar una historia</text>
-<text x="345.0" y="269.4" font-size="15" text-anchor="middle" fill="#2b231d">o un capítulo</text>
+<text x="345.0" y="251.1" font-size="15" text-anchor="middle" fill="#2b231d">Reportar una historia,</text>
+<text x="345.0" y="269.4" font-size="15" text-anchor="middle" fill="#2b231d">un capítulo o un comentario</text>
 <ellipse cx="345" cy="345" rx="125.0" ry="37.0" fill="#fff4ec" stroke="#c2562d" stroke-width="1.6"/>
 <text x="345.0" y="341.1" font-size="15" text-anchor="middle" fill="#2b231d">Añadir o quitar una</text>
 <text x="345.0" y="359.4" font-size="15" text-anchor="middle" fill="#2b231d">historia de su biblioteca</text>
