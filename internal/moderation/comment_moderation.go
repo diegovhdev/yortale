@@ -22,6 +22,7 @@ type CommentReport struct {
 	Details          string
 	ReporterUsername *string
 	CreatedAt        time.Time
+	AuthorUsername   *string // quien escribió el comentario; nil si su cuenta se borró
 }
 
 func (r CommentReport) URL() string { return fmt.Sprintf("/comments/%d", r.CommentID) }
@@ -31,7 +32,16 @@ func (r CommentReport) DeleteURL() string {
 func (r CommentReport) DismissURL() string {
 	return fmt.Sprintf("/moderation/comment-reports/%d/dismiss", r.ID)
 }
-func (r CommentReport) ReasonLabel() string { return reasonLabel(r.Reason) }
+func (r CommentReport) ReasonLabel() string { return commentReasonLabel(r.Reason) }
+
+// AuthorModerationURL es la página de moderación de quien escribió el comentario ("" si su
+// cuenta ya no existe), para suspenderla desde ahí si hace falta.
+func (r CommentReport) AuthorModerationURL() string {
+	if r.AuthorUsername == nil {
+		return ""
+	}
+	return userModerationURL(*r.AuthorUsername)
+}
 
 func (s *Service) CommentReports(ctx context.Context) ([]CommentReport, error) {
 	return s.store.CommentReports(ctx, maxCases)

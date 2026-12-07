@@ -186,8 +186,8 @@ flowchart TB
 - `moderation` escribe directamente las columnas de moderación de otras tablas (`stories.hidden_*`,
   `users.suspended_*`, `users.role`) para que el cambio y su registro en `moderation_actions` vayan en
   la misma transacción.
-- El borrado de comentarios por el equipo usa `comments.Repository.DeleteByModerator`, tanto
-  desde el capítulo como desde la cola de moderación. En una transacción marca el comentario
+- Cuando el equipo borra un comentario ajeno en una historia que no es suya, se usa
+  `comments.Repository.DeleteByModerator`, tanto desde el capítulo como desde la cola de moderación. En una transacción marca el comentario
   como borrado, resuelve sus reportes y guarda una copia del texto en `moderation_actions`.
 
 ## Capas dentro de una feature

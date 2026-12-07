@@ -258,10 +258,12 @@ func closeReports(ctx context.Context, tx pgx.Tx, moderatorID, storyID int64, st
 // CommentReports muestra cada reporte pendiente con el texto actual y el destino exacto.
 func (r *Repository) CommentReports(ctx context.Context, limit int) ([]CommentReport, error) {
 	rows, err := r.db.Query(ctx, `SELECT r.id, c.id, s.title, coalesce(ch.title, ''), c.body,
-		c.deleted_at IS NOT NULL, r.reason, coalesce(r.details, ''), u.username::text, r.created_at
+		c.deleted_at IS NOT NULL, r.reason, coalesce(r.details, ''), u.username::text, r.created_at,
+		cu.username::text
 		FROM reports r JOIN comments c ON c.id = r.comment_id
 		JOIN stories s ON s.id = c.story_id LEFT JOIN chapters ch ON ch.id = c.chapter_id
 		LEFT JOIN users u ON u.id = r.reporter_id
+		LEFT JOIN users cu ON cu.id = c.user_id
 		WHERE r.status IN ('open', 'reviewing') ORDER BY r.created_at, r.id LIMIT $1`, limit)
 	if err != nil {
 		return nil, fmt.Errorf("listar reportes de comentarios: %w", err)

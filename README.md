@@ -11,17 +11,12 @@ Requiere Go y las variables de entorno de la base de datos configuradas. Para le
 
 La aplicación queda disponible en http://localhost:7331.
 
-## Actualizar la moderación de comentarios (HU27)
-
-Antes de desplegar esta versión sobre una base existente, ejecutar
-[`db/migrations/001_comment_moderation.sql`](db/migrations/001_comment_moderation.sql)
-en esa base (en Neon, desde el editor SQL). Permite registrar `delete_comment` en el historial;
-no elimina datos. Las instalaciones nuevas ya incluyen el cambio en `db/schema.sql`.
+## Pruebas de integración
 
 Las pruebas de integración usan `TEST_DATABASE_URL`, una conexión directa a PostgreSQL
 (en Neon, sin `-pooler`), y crean y eliminan esquemas temporales. `go test` no carga `.env`
 automáticamente. Con esa variable configurada, ejecutar:
 
 ```bash
-go test ./internal/comments ./internal/moderation ./internal/server
+go test ./internal/stories ./internal/moderation ./internal/comments ./internal/server -run Integration -count=1
 ```

@@ -34,25 +34,7 @@ templ QueuePage(cases []Case, comments []CommentReport) {
 			<h2>Comentarios reportados</h2>
 			<ul class="report-list">
 				for _, r := range comments {
-					<li class="report report-open">
-						<p><strong>{ r.ReasonLabel() }</strong> · { r.StoryTitle } · { r.ChapterTitle }</p>
-						<blockquote class="comment-body">{ r.Body }</blockquote>
-						<p class="meta">Reportado por { usernameOrDeleted(r.ReporterUsername) } el { formatDateTime(r.CreatedAt) }</p>
-						if r.Details != "" {
-							<p class="report-details">{ r.Details }</p>
-						}
-						if r.Deleted {
-							<p>El comentario ya fue borrado.</p>
-						} else {
-							<p><a href={ templ.URL(r.URL()) }>Ver comentario</a></p>
-							<form method="post" action={ templ.URL(r.DeleteURL()) }>
-								<button type="submit">Borrar comentario</button>
-							</form>
-						}
-						<form method="post" action={ templ.URL(r.DismissURL()) }>
-							<button type="submit">Descartar reporte</button>
-						</form>
-					</li>
+					@commentReportCard(r)
 				}
 			</ul>
 		}
@@ -76,6 +58,55 @@ templ QueuePage(cases []Case, comments []CommentReport) {
 			</ul>
 		}
 	}
+}
+
+// commentReportCard es un reporte de comentario en la cola: el motivo y dónde está, el
+// comentario citado con su autor, quién lo reportó y, al pie, las acciones. Descartar es la
+// acción neutra y borrar, la de peligro (por su action en …/delete).
+templ commentReportCard(r CommentReport) {
+	<li class="report report-open comment-report">
+		<header class="comment-report-head">
+			<span class="report-reason">{ r.ReasonLabel() }</span>
+			<span class="meta">
+				en <cite>{ r.StoryTitle }</cite>
+				if r.ChapterTitle != "" {
+					· capítulo <cite>{ r.ChapterTitle }</cite>
+				}
+			</span>
+		</header>
+		<figure class={ "comment-report-quote", templ.KV("is-deleted", r.Deleted) }>
+			<blockquote class="comment-body">{ r.Body }</blockquote>
+			<figcaption class="meta">
+				if r.AuthorUsername != nil {
+					Comentario de <a href={ templ.URL(r.AuthorModerationURL()) }>{ "@" + *r.AuthorUsername }</a>
+				} else {
+					Comentario de una cuenta borrada
+				}
+				if r.Deleted {
+					· <strong>ya borrado</strong>
+				}
+			</figcaption>
+		</figure>
+		<p class="meta">Reportado por { usernameOrDeleted(r.ReporterUsername) } el { formatDateTime(r.CreatedAt) }</p>
+		if r.Details != "" {
+			<p class="report-details"><span class="meta">Detalles:</span> { r.Details }</p>
+		}
+		<div class="comment-report-actions">
+			if !r.Deleted {
+				<a href={ templ.URL(r.URL()) }>Ver en el capítulo</a>
+			}
+			<div class="comment-report-buttons">
+				<form method="post" action={ templ.URL(r.DismissURL()) }>
+					<button type="submit">Descartar reporte</button>
+				</form>
+				if !r.Deleted {
+					<form method="post" action={ templ.URL(r.DeleteURL()) }>
+						<button type="submit">Borrar comentario</button>
+					</form>
+				}
+			</div>
+		</div>
+	</li>
 }
 
 // StoryCasePage es la página de moderación de una historia: su estado, sus reportes, qué

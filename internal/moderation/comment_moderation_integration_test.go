@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 	"strings"
 	"sync"
 	"testing"
@@ -23,17 +22,6 @@ func TestCommentModerationIntegration(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-	}
-	// La migración es repetible y mantiene los registros existentes.
-	_, err := pool.Exec(ctx, `ALTER TABLE moderation_actions DROP CONSTRAINT moderation_actions_action_check;
-		ALTER TABLE moderation_actions ADD CONSTRAINT moderation_actions_action_check CHECK
-		(action IN ('hide_story','unhide_story','dismiss_reports','suspend_user','unsuspend_user','change_role'))`)
-	must(err)
-	migration, err := os.ReadFile("../../db/migrations/001_comment_moderation.sql")
-	must(err)
-	for range 2 {
-		_, err = pool.Exec(ctx, string(migration))
-		must(err)
 	}
 	author := withRole(t, pool, "autora", auth.RoleUser)
 	reader := withRole(t, pool, "lector", auth.RoleUser)

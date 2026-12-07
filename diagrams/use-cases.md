@@ -197,7 +197,7 @@ flowchart LR
   moderadores, de forma indefinida si hace falta. Nadie actúa sobre sí mismo ni suspende a un administrador.
 - Un administrador cambia los roles de las demás cuentas, nunca el suyo, para que siempre quede uno.
 - Los géneros y los idiomas no se borran: se desactivan, y las historias que ya los tienen los conservan.
-- Los borrados de comentarios realizados por el equipo quedan en `moderation_actions`, con
+- Cuando el equipo borra un comentario ajeno (en una historia que no es suya), queda en `moderation_actions`, con
   una copia del texto y los identificadores del comentario, capítulo e historia. Sus respuestas
   se conservan. Descartar un reporte no borra el comentario ni cierra otros reportes sobre él.
 

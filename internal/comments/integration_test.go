@@ -135,9 +135,26 @@ func TestCommentsIntegration(t *testing.T) {
 	if _, _, err := svc.Create(ctx, other, chapter.ID, Input{Body: "Tarde", ParentID: strconv.FormatInt(first.ID, 10)}); !errors.As(err, &verrs) {
 		t.Fatalf("responder a uno borrado: llegó %v", err)
 	}
-	// La moderación puede borrar cualquiera.
+	// La moderación puede borrar cualquiera, y borrar uno ajeno queda en el historial.
+	deleteActions := func() int {
+		t.Helper()
+		var n int
+		must(pool.QueryRow(ctx, `SELECT count(*) FROM moderation_actions WHERE action = 'delete_comment'`).Scan(&n))
+		return n
+	}
 	_, err = svc.Delete(ctx, mod, reply.ID)
 	must(err)
+	if n := deleteActions(); n != 1 {
+		t.Fatalf("borrar uno ajeno como moderación: %d acciones registradas, se esperaba 1", n)
+	}
+	// Borrar el suyo propio no es una acción de moderación.
+	_, own, err := svc.Create(ctx, mod, chapter.ID, Input{Body: "Lo escribo y lo borro."})
+	must(err)
+	_, err = svc.Delete(ctx, mod, own.ID)
+	must(err)
+	if n := deleteActions(); n != 1 {
+		t.Fatalf("borrar el propio quedó en el historial: %d acciones", n)
+	}
 	sec, err = svc.ChapterSection(ctx, nil, story, chapter, 1)
 	must(err)
 	if len(sec.Threads) != 0 || sec.Total != 0 {

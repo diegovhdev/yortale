@@ -1602,7 +1602,7 @@ form[action$="/delete"] button:hover {
   background: var(--color-brand-primary-hover);
 }
 
-/* Solo para lectores de pantalla: Fuera de la vista pero no oculto (p. ej. avisos aria-live). */
+/* Solo para lectores de pantalla: fuera de la vista pero no oculto (p. ej. avisos aria-live). */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -1622,7 +1622,7 @@ form[action$="/delete"] button:hover {
   font-size: 0.9rem;
 }
 
-/* Texto de los capítulos: Cada párrafo en su <p>, y los saltos de línea sueltos se respetan. */
+/* Texto de los capítulos: cada párrafo en su <p>, y los saltos de línea sueltos se respetan. */
 .chapter-content {
   max-width: 38rem;
   margin: 2rem 0;
@@ -2100,6 +2100,102 @@ form[action$="/suspend"] button:hover {
 .report-details {
   white-space: pre-line;
   color: var(--color-text-reading);
+}
+
+/* Reporte de un comentario en la cola: cabecera con el motivo, el comentario citado y una
+   fila de acciones al pie. */
+.comment-report {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.comment-report > p {
+  margin: 0;
+}
+
+.comment-report-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem 0.75rem;
+}
+
+.comment-report-head cite {
+  font-style: normal;
+  color: var(--color-text);
+}
+
+/* El motivo, como una etiqueta en el tono de peligro. */
+.report-reason {
+  padding: 0.15rem 0.65rem;
+  border-radius: var(--radius-full);
+  background: var(--color-danger-soft);
+  border: 1px solid var(--color-danger-border);
+  color: var(--color-danger);
+  font-size: 0.8rem;
+  font-weight: 650;
+}
+
+.comment-report-quote {
+  margin: 0;
+  padding: 0.75rem 1rem;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-left: 3px solid var(--color-border-strong);
+  border-radius: var(--radius-sm);
+}
+
+.comment-report-quote blockquote {
+  margin: 0 0 0.5rem;
+}
+
+.comment-report-quote figcaption {
+  font-size: 0.8rem;
+}
+
+/* Un comentario que su autor ya borró se ve apagado. */
+.comment-report-quote.is-deleted blockquote {
+  color: var(--color-text-subtle);
+  text-decoration: line-through;
+}
+
+/* «Ver en el capítulo» a la izquierda y los botones juntos a la derecha; en pantallas
+   estrechas los botones bajan a otra línea, pero siempre juntos. */
+.comment-report-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6rem 1rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.comment-report-actions > a {
+  font-size: 0.875rem;
+}
+
+.comment-report-buttons {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+
+.comment-report-buttons form {
+  margin: 0;
+}
+
+.comment-report-actions button {
+  padding: 0.4rem 1rem;
+  font-size: 0.875rem;
+  background: var(--color-surface-raised);
+  border-color: var(--color-border);
+  color: var(--color-text);
+}
+
+.comment-report-actions button:hover {
+  background: var(--color-umber-700);
 }
 
 /* Comentarios */
