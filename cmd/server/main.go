@@ -63,6 +63,7 @@ func run() error {
 	libraryService := library.NewService(library.NewRepository(pool), storyService, authService)
 	followService := follows.NewService(follows.NewRepository(pool), authService)
 	modService := moderation.NewService(moderation.NewRepository(pool), storyService, authService)
+	modService.SetCoverStore(covers)
 	// Las notificaciones las crean otras features al comentar, seguir y publicar.
 	notifService := notifications.NewService(notifications.NewRepository(pool))
 	storyService.SetNotifier(notifService)

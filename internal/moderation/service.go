@@ -22,6 +22,7 @@ const (
 )
 
 type store interface {
+	RemoveCover(ctx context.Context, moderatorID, storyID int64, expectedURL, reason string, deleteImage func(context.Context, string) error) error
 	CommentReports(ctx context.Context, limit int) ([]CommentReport, error)
 	DeleteComment(ctx context.Context, moderatorID, commentID int64) error
 	DismissCommentReport(ctx context.Context, moderatorID, reportID int64) error
@@ -51,6 +52,7 @@ type userFinder interface {
 }
 
 type Service struct {
+	covers  coverDeleter
 	store   store
 	stories storyFinder
 	users   userFinder
