@@ -3,7 +3,7 @@ Una plataforma digital de lectura y publicación de historias que permite a los 
 
 ## Desarrollo
 
-Requiere Go y las variables de entorno de la base de datos configuradas. Para levantar el servidor con recarga automática:
+Para ejecutar el servidor con recarga automática, se requiere Go y tener configuradas las variables de entorno de la base de datos:
 
 ```bash
 ./dev.sh
