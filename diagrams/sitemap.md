@@ -1,7 +1,7 @@
 # Mapa del sitio
 
-Sale de las rutas de [`internal/server/routes.go`](../internal/server/routes.go) y de los enlaces de las
-plantillas `.templ`; si se añade una página, hay que actualizar este archivo.
+Este mapa se elaboró a partir de las rutas de [`internal/server/routes.go`](../internal/server/routes.go)
+y de los enlaces de las plantillas `.templ`. Al añadir una página, actualiza este archivo.
 
 Solo aparecen las páginas (rutas `GET`). Las acciones que cambian datos (`POST`: guardar, borrar,
 ocultar, suspender…) se envían desde formularios de estas páginas y vuelven a alguna de ellas.
